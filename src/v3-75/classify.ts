@@ -71,9 +71,13 @@ const BY_CODE: Readonly<Record<string, Classification>> = {
   // Values the unified schema allows and Intuit refuses: 6000 a business rule, such as a number
   // another account has or a parent of another type; 2180 an account name with a colon; 2040 a
   // contact name with a colon; 2210 an email address without @ and a dot; 2050 a text longer than
-  // allowed.
+  // allowed; 6270 a document dated before the start date of an inventory item on it; 6520 an
+  // inventory item line with no quantity.
   ...Object.fromEntries(
-    ['6000', '2180', '2040', '2210', '2050'].map(code => [code, refused(code)]),
+    ['6000', '2180', '2040', '2210', '2050', '6270', '6520'].map(code => [
+      code,
+      refused(code),
+    ]),
   ),
 };
 
