@@ -5,8 +5,36 @@
 import { AdapterId } from 'billfold/connector';
 import type { Adapter } from 'billfold/connector';
 import type { Settings } from '../options';
+import { accountsOf } from './account';
 import { classify } from './classify';
 import { companyOf } from './company';
+
+const READ_ONLY = {
+  read: true,
+  create: 'unsupported',
+  update: 'unsupported',
+} as const;
+
+const ACCOUNT = {
+  fields: {
+    id: READ_ONLY,
+    version: READ_ONLY,
+    createdAt: READ_ONLY,
+    updatedAt: READ_ONLY,
+    status: READ_ONLY,
+    code: READ_ONLY,
+    name: READ_ONLY,
+    description: READ_ONLY,
+    type: READ_ONLY,
+    currency: READ_ONLY,
+    parentId: READ_ONLY,
+    // TaxCodeRef names a tax code, not a tax rate.
+    taxRateId: { ...READ_ONLY, read: false },
+  },
+  createModes: [],
+  modifiedSince: 'reliable',
+  optimisticConcurrency: false,
+} as const;
 
 export function adapterOf(settings: Settings): Adapter {
   return {
@@ -14,7 +42,7 @@ export function adapterOf(settings: Settings): Adapter {
     capabilities: {
       contactRoles: 'separate',
       currencies: 'any',
-      objects: {},
+      objects: { account: ACCOUNT },
       reports: {},
     },
     limits: [
@@ -23,6 +51,6 @@ export function adapterOf(settings: Settings): Adapter {
     ],
     classify,
     company: companyOf(settings),
-    objects: {},
+    objects: { account: accountsOf(settings) },
   };
 }

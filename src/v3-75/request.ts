@@ -30,3 +30,13 @@ export function readOf(
     retrySafe: true,
   };
 }
+
+/** A statement of the query language, for example `select * from Account`. */
+export function queryOf(
+  settings: Settings,
+  ctx: CallContext,
+  statement: string,
+): HttpRequest {
+  const request = readOf(settings, ctx, 'query', 'query');
+  return { ...request, query: { ...request.query, query: statement } };
+}
