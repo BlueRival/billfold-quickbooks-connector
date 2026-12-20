@@ -1,0 +1,16 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/develop/authentication-and-authorization/oauth-2.0",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "token_type": "bearer",
+      "access_token": "access-2",
+      "expires_in": 3600,
+      "refresh_token": "refresh-2",
+      "x_refresh_token_expires_in": 8640000
+    }
+  }
+}

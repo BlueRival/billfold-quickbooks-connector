@@ -1,0 +1,175 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/invoice",
+  "operation": "list",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "QueryResponse": {
+        "Invoice": [
+          {
+            "Id": "130",
+            "SyncToken": "3",
+            "DocNumber": "N-1",
+            "TxnDate": "2026-11-13",
+            "DueDate": "2026-12-13",
+            "CurrencyRef": {
+              "value": "USD",
+              "name": "United States Dollar"
+            },
+            "ExchangeRate": 1.5,
+            "CustomerRef": {
+              "value": "58",
+              "name": "Green Acres"
+            },
+            "PrivateNote": "Gate code 1234",
+            "DepartmentRef": {
+              "value": "2"
+            },
+            "Line": [
+              {
+                "Id": "1",
+                "LineNum": 1,
+                "Description": "Weekly mowing",
+                "Amount": 100,
+                "DetailType": "SalesItemLineDetail",
+                "SalesItemLineDetail": {
+                  "ItemRef": {
+                    "value": "4",
+                    "name": "Lawn Care"
+                  },
+                  "ItemAccountRef": {
+                    "value": "79",
+                    "name": "Sales"
+                  },
+                  "ClassRef": {
+                    "value": "7"
+                  },
+                  "UnitPrice": 25,
+                  "Qty": 4,
+                  "TaxCodeRef": {
+                    "value": "NON"
+                  }
+                }
+              },
+              {
+                "Id": "2",
+                "Amount": 10,
+                "DetailType": "DiscountLineDetail",
+                "DiscountLineDetail": {
+                  "PercentBased": true,
+                  "DiscountPercent": 10,
+                  "DiscountAccountRef": {
+                    "value": "86"
+                  }
+                }
+              },
+              {
+                "Amount": 100,
+                "DetailType": "SubTotalLineDetail",
+                "SubTotalLineDetail": {}
+              }
+            ],
+            "TxnTaxDetail": {
+              "TotalTax": 0
+            },
+            "TotalAmt": 90,
+            "Balance": 40.5,
+            "ApplyTaxAfterDiscount": false,
+            "domain": "QBO",
+            "sparse": false,
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          },
+          {
+            "Id": "131",
+            "SyncToken": "3",
+            "DocNumber": "N-2",
+            "TxnDate": "2026-11-13",
+            "DueDate": "2026-12-13",
+            "CurrencyRef": {
+              "value": "USD",
+              "name": "United States Dollar"
+            },
+            "ExchangeRate": 1.5,
+            "CustomerRef": {
+              "value": "58",
+              "name": "Green Acres"
+            },
+            "PrivateNote": "Gate code 1234",
+            "DepartmentRef": {
+              "value": "2"
+            },
+            "Line": [
+              {
+                "Id": "1",
+                "LineNum": 1,
+                "Description": "Weekly mowing",
+                "Amount": 100,
+                "DetailType": "SalesItemLineDetail",
+                "SalesItemLineDetail": {
+                  "ItemRef": {
+                    "value": "4",
+                    "name": "Lawn Care"
+                  },
+                  "ItemAccountRef": {
+                    "value": "79",
+                    "name": "Sales"
+                  },
+                  "ClassRef": {
+                    "value": "7"
+                  },
+                  "UnitPrice": 25,
+                  "Qty": 4,
+                  "TaxCodeRef": {
+                    "value": "NON"
+                  }
+                }
+              },
+              {
+                "Id": "2",
+                "Amount": 10,
+                "DetailType": "DiscountLineDetail",
+                "DiscountLineDetail": {
+                  "PercentBased": true,
+                  "DiscountPercent": 10,
+                  "DiscountAccountRef": {
+                    "value": "86"
+                  }
+                }
+              },
+              {
+                "Amount": 100,
+                "DetailType": "SubTotalLineDetail",
+                "SubTotalLineDetail": {}
+              }
+            ],
+            "TxnTaxDetail": {
+              "TotalTax": 0
+            },
+            "TotalAmt": 90,
+            "Balance": 40.5,
+            "ApplyTaxAfterDiscount": false,
+            "domain": "QBO",
+            "sparse": false,
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          }
+        ],
+        "startPosition": 1,
+        "maxResults": 2
+      },
+      "time": "2026-12-19T16:44:55.332-08:00"
+    }
+  },
+  "input": {
+    "pageSize": 2
+  },
+  "cursorFromRequest": true
+}
