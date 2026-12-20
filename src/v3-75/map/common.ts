@@ -3,6 +3,12 @@
 import { CountryCode } from 'billfold';
 import type { MetaData } from '../vendor/metadata';
 
+/** Marks a record of a kind that has no unified equivalent. Lists leave it out; a read answers not_found. */
+export const LEFT_OUT = 'left_out';
+
+/** A mapped record, a record left out, or nothing when a value of the record cannot be mapped. */
+export type Mapped<R> = R | typeof LEFT_OUT | undefined;
+
 /** A time with an offset, as the same instant in UTC. */
 export const utc = (time: string): string => new Date(time).toISOString();
 

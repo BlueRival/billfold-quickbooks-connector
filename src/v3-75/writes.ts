@@ -7,6 +7,7 @@ import { ok } from 'billfold/connector';
 import type { CallContext, JsonValue, Result } from 'billfold/connector';
 import type { z } from 'zod';
 import type { Settings } from '../options';
+import type { Mapped } from './map/common';
 import { readOne, sendOne } from './reads';
 import { writeOf } from './request';
 
@@ -18,7 +19,7 @@ export interface Writable<R> {
   /** The entity's path, for example `account`. */
   readonly entity: string;
   /** Reads the saved record from an answer. */
-  readonly saved: z.ZodType<R | undefined>;
+  readonly saved: z.ZodType<Mapped<R>>;
 }
 
 /** One entity that can be changed. */

@@ -25,6 +25,8 @@ import type { ListQuery, Page } from 'billfold';
 import { z } from 'zod';
 import type { Settings } from '../options';
 import { classify } from './classify';
+import { LEFT_OUT } from './map/common';
+import type { Mapped } from './map/common';
 import { queryOf, readOf } from './request';
 
 const MAX_RESULTS = 1000;
@@ -39,13 +41,13 @@ interface Changed {
   readonly updatedAt?: string;
 }
 
-/** One entity of a list. Its schema reads a QueryResponse, with nothing for a record it cannot map. */
+/** One entity of a list. Its schema reads a QueryResponse into mapped records. */
 export interface Entity<R extends Changed> {
   /** The name of the entity in the query language, for example `Account`. */
   readonly name: string;
   /** Whether its records have Active, so that a list can ask for inactive ones too. */
   readonly active: boolean;
-  readonly schema: z.ZodType<readonly (R | undefined)[]>;
+  readonly schema: z.ZodType<readonly Mapped<R>[]>;
 }
 
 /** Where a list goes on: the entity, by its place in the list, and the first record to read. */
@@ -80,14 +82,14 @@ function statementOf<R extends Changed>(
   return `select * from ${entity.name}${where} startposition ${String(position)} maxresults ${size}`;
 }
 
-/** The records, or nothing when one of them could not be mapped. */
-function mapped<R>(
-  records: readonly (R | undefined)[],
-): readonly R[] | undefined {
-  const items = records.flatMap(record =>
-    record === undefined ? [] : [record],
+/** The records less those left out, or nothing when one of them could not be mapped. */
+function mapped<R>(records: readonly Mapped<R>[]): readonly R[] | undefined {
+  if (records.includes(undefined)) {
+    return undefined;
+  }
+  return records.flatMap(record =>
+    record === LEFT_OUT || record === undefined ? [] : [record],
   );
-  return items.length === records.length ? items : undefined;
 }
 
 /** The records shown as changed at or after the time asked for, or all of them. */
@@ -142,7 +144,8 @@ export function listOf<R extends Changed>(
     if (!found.ok || items === undefined) {
       return found.ok ? err(createError('response_invalid')) : found;
     }
-    const next = nextOf(at.value, items.length, query, entities.length);
+    const { length } = found.value.value;
+    const next = nextOf(at.value, length, query, entities.length);
     const kept = changedSince(items, query);
     const page: Page<R> =
       next === undefined ? { items: kept } : { items: kept, nextCursor: next };
@@ -150,20 +153,31 @@ export function listOf<R extends Changed>(
   };
 }
 
-/** Sends one request whose answer holds one record, and refuses an answer without one. */
-export async function sendOne<R>(
-  ctx: CallContext,
-  request: HttpRequest,
-  schema: z.ZodType<R | undefined>,
-): Promise<Result<R>> {
-  const found = await ctx.http.json(request, schema, classify);
+/** The record of an answer, refused when the answer holds none that is unified. */
+function recordOf<R>(
+  found: Result<{ readonly value: Mapped<R> }>,
+  leftOut: 'not_found' | 'response_invalid',
+): Result<R> {
   if (!found.ok) {
     return found;
   }
   const record = found.value.value;
+  if (record === LEFT_OUT) {
+    return err(createError(leftOut));
+  }
   return record === undefined
     ? err(createError('response_invalid'))
     : ok(record);
+}
+
+/** Sends one request whose answer holds one record, and refuses an answer without one. */
+export async function sendOne<R>(
+  ctx: CallContext,
+  request: HttpRequest,
+  schema: z.ZodType<Mapped<R>>,
+): Promise<Result<R>> {
+  const found = await ctx.http.json(request, schema, classify);
+  return recordOf(found, 'response_invalid');
 }
 
 /** Reads one record by its path, for example `account/7`. */
@@ -178,8 +192,10 @@ export async function readOne<R>(
     readonly settings: Settings;
     readonly path: string;
     readonly operation: string;
-    readonly schema: z.ZodType<R | undefined>;
+    readonly schema: z.ZodType<Mapped<R>>;
   },
 ): Promise<Result<R>> {
-  return await sendOne(ctx, readOf(settings, ctx, path, operation), schema);
+  const request = readOf(settings, ctx, path, operation);
+  const found = await ctx.http.json(request, schema, classify);
+  return recordOf(found, 'not_found');
 }

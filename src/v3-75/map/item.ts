@@ -1,14 +1,15 @@
 // Item to the unified Item.
 // Written from https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/item
 // Inventory, NonInventory and Service have unified types. Category, Group, Bundle and the other
-// types do not, and are refused like a Non-Posting account. Description is the item's own
+// types do not, and are left out like a Non-Posting account. Description is the item's own
 // description and PurchaseDesc the purchase description. SalesTaxCodeRef and PurchaseTaxCodeRef
 // name tax codes, not tax rates, and are not read.
 
 import { Item as UnifiedItem } from 'billfold';
 import type { ItemType } from 'billfold';
 import type { Item } from '../vendor/item';
-import { decimal, present, timesOf } from './common';
+import { LEFT_OUT, decimal, present, timesOf } from './common';
+import type { Mapped } from './common';
 
 const TYPES: Readonly<Partial<Record<string, ItemType>>> = {
   Inventory: 'inventory',
@@ -36,8 +37,12 @@ function sides(item: Item): object {
   };
 }
 
-/** The unified item, or nothing when the item has no unified equivalent. */
-export function itemFrom(item: Item): UnifiedItem | undefined {
+/** The unified item, left out when its type has no unified equivalent. */
+export function itemFrom(item: Item): Mapped<UnifiedItem> {
+  const type = TYPES[item.Type];
+  if (type === undefined) {
+    return LEFT_OUT;
+  }
   const found = UnifiedItem.safeParse(
     present({
       id: item.Id,
@@ -47,7 +52,7 @@ export function itemFrom(item: Item): UnifiedItem | undefined {
       name: item.Name,
       code: item.Sku,
       description: item.Description,
-      type: TYPES[item.Type],
+      type,
       ...sides(item),
       quantityOnHand:
         item.TrackQtyOnHand === true ? decimal(item.QtyOnHand) : undefined,

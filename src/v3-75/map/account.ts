@@ -6,14 +6,15 @@
 // sub type OtherCurrentAssets, so that it is not read back as another unified type. Fixed Asset and
 // Equity are sent with a sub type too (sandbox, 2026-12-19); the other types take Intuit's default.
 // Other Current Asset with the sub type Inventory is the unified `inventory`. Non-Posting accounts have
-// no unified type and are refused (question on billfold#7). TaxCodeRef names a tax code, not a rate,
+// no unified type and are left out (decided on billfold#7). TaxCodeRef names a tax code, not a rate,
 // so `taxRateId` is not filled.
 
 import { Account as UnifiedAccount } from 'billfold';
 import type { AccountType, AccountUpdate } from 'billfold';
 import type { JsonValue } from 'billfold/connector';
 import type { Account } from '../vendor/account';
-import { present, timesOf } from './common';
+import { LEFT_OUT, present, timesOf } from './common';
+import type { Mapped } from './common';
 
 const TYPES: Readonly<Record<string, AccountType>> = {
   Bank: 'bank',
@@ -42,9 +43,13 @@ function typeOf({
     : TYPES[type];
 }
 
-/** The unified account, or nothing when the account has no unified equivalent. */
-export function accountFrom(account: Account): UnifiedAccount | undefined {
+/** The unified account, left out when its type has no unified equivalent. */
+export function accountFrom(account: Account): Mapped<UnifiedAccount> {
   const { MetaData, ParentRef, CurrencyRef } = account;
+  const type = typeOf(account);
+  if (type === undefined) {
+    return LEFT_OUT;
+  }
   const found = UnifiedAccount.safeParse(
     present({
       id: account.Id,
@@ -54,7 +59,7 @@ export function accountFrom(account: Account): UnifiedAccount | undefined {
       code: account.AcctNum,
       name: account.Name,
       description: account.Description,
-      type: typeOf(account),
+      type,
       currency: CurrencyRef?.value,
       parentId: ParentRef?.value,
     }),

@@ -120,7 +120,7 @@ describe('the items of QuickBooks v3-75', () => {
   });
 
   it.each(['Category', 'Group', 'Bundle', 'Other Charge', 'Discount'])(
-    'refuses an item of the type %s, which has no unified equivalent',
+    'leaves out an item of the type %s, which has no unified equivalent',
     async type => {
       const record = { ...SERVICE, Type: type };
       const { http } = mockHttp([
@@ -130,9 +130,10 @@ describe('the items of QuickBooks v3-75', () => {
       const listed = await list(http, {});
       const read = await get(http, '4');
       expect([listed, read].map(one => one.ok || one.error.code)).toEqual([
-        'response_invalid',
-        'response_invalid',
+        true,
+        'not_found',
       ]);
+      expect(listed.ok && listed.value.items).toEqual([]);
     },
   );
 

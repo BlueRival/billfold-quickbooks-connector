@@ -133,19 +133,20 @@ describe('the accounts of QuickBooks v3-75', () => {
     },
   );
 
-  it('refuses an account whose type has no unified type', async () => {
+  it('leaves out an account whose type has no unified type, and goes on after a full page', async () => {
     const record = {
       ...BARE,
+      Id: '8',
       AccountType: 'Non-Posting',
       AccountSubType: 'PurchaseOrderAccount',
     };
-    const listed = await listOf({}, found(record));
+    const listed = await listOf({ pageSize: 2 }, found(BARE, record));
     const { http } = mockHttp([reply({ Account: record, time: 'x' })]);
-    const read = await get(http, '7');
-    expect([listed.result, read].map(one => one.ok || one.error.code)).toEqual([
-      'response_invalid',
-      'response_invalid',
-    ]);
+    const read = await get(http, '8');
+    const page = listed.result.ok ? listed.result.value : undefined;
+    expect(page?.items.map(({ id }) => id)).toEqual([BARE.Id]);
+    expect(page?.nextCursor).toBeTypeOf('string');
+    expect(read.ok || read.error.code).toBe('not_found');
   });
 
   it('asks for active accounts, a full page at a time', async () => {
