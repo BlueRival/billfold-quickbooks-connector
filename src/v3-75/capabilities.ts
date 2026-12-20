@@ -215,7 +215,8 @@ const CREATE_REQUIRED = { ...READ, create: 'required' } as const;
 // A document is created and deleted, never changed, and every one is posted. DocNumber holds 21
 // characters and PrivateNote 4000 (sandbox, 2026-12-20: one more is fault 2050). Tax is not
 // written yet, so a document is created without tax. A sales line names its item; a purchase
-// line names an item or an account.
+// line names an item or an account. An account line holds no quantity or unit price, and the
+// table cannot yet say that one line field rules out others, so a purchase line takes neither.
 const DOCUMENT_WRITES = {
   number: { ...CREATE, maxLength: 21 },
   contactId: CREATE_REQUIRED,
@@ -234,6 +235,8 @@ const SALE_LINE = { 'lines.itemId': CREATE_REQUIRED } as const;
 const PURCHASE_LINE = {
   'lines.itemId': CREATE,
   'lines.accountId': CREATE,
+  'lines.quantity': READ,
+  'lines.unitPrice': READ,
 } as const;
 
 /** A document that is read, and created with these fields. */
