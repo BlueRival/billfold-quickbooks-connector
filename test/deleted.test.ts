@@ -94,7 +94,8 @@ describe('QuickBooks deleted records', () => {
         query: {
           minorversion: '75',
           entities: 'JournalEntry',
-          changedSince: SINCE,
+          // Sandbox, 2026-12-20: a change made in the second that changedSince names is left out.
+          changedSince: '2026-11-30T23:59:59.000Z',
         },
       },
     ]);

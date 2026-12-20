@@ -1,5 +1,10 @@
-import { RemoteId } from 'billfold';
-import type { JsonValue } from 'billfold/connector';
+import {
+  CurrencyCode,
+  JournalEntryCreate,
+  JournalLineWrite,
+  RemoteId,
+} from 'billfold';
+import type { HttpClient, HttpRequest, JsonValue } from 'billfold/connector';
 import { describe, expect, it } from 'vitest';
 import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';
@@ -202,4 +207,228 @@ describe('the journal entries of QuickBooks v3-75', () => {
   ])('refuses %s', async (_, record) => {
     expect(await journalsFrom(record)).toBe('response_invalid');
   });
+});
+
+const NEW: JournalEntryCreate = JournalEntryCreate.parse({
+  number: 'J-4',
+  date: '2026-11-30',
+  currency: 'USD',
+  exchangeRate: '1',
+  memo: 'Month end',
+  post: true,
+  lines: [
+    {
+      accountId: '80',
+      side: 'debit',
+      amount: 25050,
+      description: 'Line 0',
+      contactId: 'customer:58',
+      tracking: [
+        { categoryId: 'class', optionId: 'class:7' },
+        { categoryId: 'department', optionId: 'department:2' },
+      ],
+    },
+    {
+      accountId: '81',
+      side: 'credit',
+      amount: 25050,
+      contactId: 'vendor:41',
+      tracking: [],
+    },
+  ],
+});
+
+const detail = (posting: string, account: string, more: object = {}) => ({
+  DetailType: 'JournalEntryLineDetail',
+  JournalEntryLineDetail: {
+    PostingType: posting,
+    AccountRef: { value: account },
+    ...more,
+  },
+});
+
+const create = async (http: HttpClient, input: JournalEntryCreate) => {
+  if (journals.create === undefined) {
+    throw new Error('The adapter has no create of a journal entry.');
+  }
+  return await journals.create(callContext(http), input);
+};
+
+const remove = async (http: HttpClient, id: string) => {
+  if (journals.delete === undefined) {
+    throw new Error('The adapter has no delete of a journal entry.');
+  }
+  return await journals.delete(callContext(http), RemoteId.parse(id), {});
+};
+
+// The form of a Fault as the sandbox returned it on 2026-12-20, with the text shortened.
+const GONE = JSON.stringify({
+  Fault: {
+    Error: [{ Message: 'Message', Detail: 'Detail', code: '610' }],
+    type: 'ValidationFault',
+  },
+});
+
+const bodies = (sent: readonly HttpRequest[]) =>
+  sent.map(({ body }) => body?.kind === 'json' && body.value);
+
+describe('writes of QuickBooks journal entries', () => {
+  it('creates an entry with every field it can write', async () => {
+    const { http, sent } = mockHttp([
+      reply({ JournalEntry: ENTRY, time: 'x' }),
+    ]);
+    const result = await create(http, NEW);
+    expect(sent.map(({ url, operation }) => ({ url, operation }))).toEqual([
+      { url: `${BASE}/journalentry`, operation: 'journalentry.create' },
+    ]);
+    expect(bodies(sent)).toEqual([
+      {
+        DocNumber: 'J-4',
+        TxnDate: '2026-11-30',
+        CurrencyRef: { value: 'USD' },
+        ExchangeRate: 1,
+        PrivateNote: 'Month end',
+        Line: [
+          {
+            Amount: 250.5,
+            Description: 'Line 0',
+            ...detail('Debit', '80', {
+              Entity: { Type: 'Customer', EntityRef: { value: '58' } },
+              ClassRef: { value: '7' },
+              DepartmentRef: { value: '2' },
+            }),
+          },
+          {
+            Amount: 250.5,
+            ...detail('Credit', '81', {
+              Entity: { Type: 'Vendor', EntityRef: { value: '41' } },
+            }),
+          },
+        ],
+      },
+    ]);
+    expect(result.ok && result.value).toEqual(UNIFIED);
+  });
+
+  it('sends only what an entry has', async () => {
+    const { http, sent } = mockHttp([
+      reply({ JournalEntry: ENTRY, time: 'x' }),
+    ]);
+    const { number: _n, exchangeRate: _r, memo: _m, ...bare } = NEW;
+    await create(http, {
+      ...bare,
+      lines: NEW.lines.map(({ accountId, side, amount }) => ({
+        accountId,
+        side,
+        amount,
+        tracking: [],
+      })),
+    });
+    expect(bodies(sent)).toEqual([
+      {
+        TxnDate: '2026-11-30',
+        CurrencyRef: { value: 'USD' },
+        Line: [
+          { Amount: 250.5, ...detail('Debit', '80') },
+          { Amount: 250.5, ...detail('Credit', '81') },
+        ],
+      },
+    ]);
+  });
+
+  it.each([
+    ['a contact id it did not make', { contactId: 'employee:5' }, 'contactId'],
+    [
+      'an option of another category',
+      { tracking: [{ categoryId: 'class', optionId: 'department:2' }] },
+      'tracking.0.optionId',
+    ],
+    [
+      'a second option of one category',
+      {
+        tracking: [
+          { categoryId: 'class', optionId: 'class:7' },
+          { categoryId: 'class', optionId: 'class:8' },
+        ],
+      },
+      'tracking.1.categoryId',
+    ],
+  ])('refuses %s, and sends nothing', async (_, change, path) => {
+    const { http, sent } = mockHttp([]);
+    const [first, ...rest] = NEW.lines;
+    const result = await create(http, {
+      ...NEW,
+      lines: [{ ...first, ...change }, ...rest].map(one =>
+        JournalLineWrite.parse(one),
+      ),
+    });
+    expect(sent).toEqual([]);
+    expect(result.ok || result.error.code).toBe('validation_failed');
+    expect(result.ok || result.error.issues?.map(issue => issue.path)).toEqual([
+      `lines.0.${path}`,
+    ]);
+  });
+
+  it('refuses a saved entry that does not fit the unified model', async () => {
+    const { http } = mockHttp([
+      reply({ JournalEntry: { ...ENTRY, Line: [line('0', 'Both', 1)] } }),
+    ]);
+    const result = await create(http, NEW);
+    expect(result.ok || result.error.code).toBe('response_invalid');
+  });
+
+  // Sandbox, 2026-12-20: the delete is a POST with Id and SyncToken; a deleted or missing entry
+  // gives fault 610 to a read and to a delete.
+  it('deletes an entry at its latest version', async () => {
+    const { http, sent } = mockHttp([
+      reply({ JournalEntry: { ...ENTRY, SyncToken: '3' }, time: 'x' }),
+      reply({
+        JournalEntry: { Id: '9', status: 'Deleted', domain: 'QBO' },
+        time: 'x',
+      }),
+    ]);
+    const result = await remove(http, '9');
+    expect(
+      sent.map(({ method, url, query, operation }) => ({
+        method,
+        url,
+        operation: query?.['operation'] ?? operation,
+      })),
+    ).toEqual([
+      {
+        method: 'GET',
+        url: `${BASE}/journalentry/9`,
+        operation: 'journalentry.delete',
+      },
+      { method: 'POST', url: `${BASE}/journalentry`, operation: 'delete' },
+    ]);
+    expect(bodies(sent)[1]).toEqual({ Id: '9', SyncToken: '3' });
+    expect(result).toEqual({ ok: true, value: undefined });
+  });
+
+  it('gives not found for an entry that is gone, and sends no delete', async () => {
+    const { http, sent } = mockHttp([reply(GONE, 400)]);
+    const result = await remove(http, '9');
+    expect(result.ok || result.error.code).toBe('not_found');
+    expect(sent).toHaveLength(1);
+  });
+
+  it('gives not found for an entry deleted between the read and the delete', async () => {
+    const { http } = mockHttp([
+      reply({ JournalEntry: ENTRY, time: 'x' }),
+      reply(GONE, 400),
+    ]);
+    const result = await remove(http, '9');
+    expect(result.ok || result.error.code).toBe('not_found');
+  });
+});
+
+it('refuses a currency that has no amounts, and sends nothing', async () => {
+  const { http, sent } = mockHttp([]);
+  const result = await create(http, {
+    ...NEW,
+    currency: CurrencyCode.parse('ZZZ'),
+  });
+  expect(sent).toEqual([]);
+  expect(result.ok || result.error.code).toBe('validation_failed');
 });

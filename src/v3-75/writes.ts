@@ -12,10 +12,10 @@ import type {
   JsonValue,
   Result,
 } from 'billfold/connector';
-import type { z } from 'zod';
+import { z } from 'zod';
 import type { Settings } from '../options';
 import type { Mapped } from './map/common';
-import { classifyFor } from './classify';
+import { classify, classifyFor } from './classify';
 import { readOne, recordOf } from './reads';
 import { writeOf } from './request';
 
@@ -99,4 +99,46 @@ export async function changeOne<R>(
   const operation = `${entity}.update`;
   const request = writeOf(settings, ctx, { path: entity, operation, body });
   return await send(ctx, target, request);
+}
+
+// The answer to a delete names the record and its status; nothing in it is used.
+const DELETED = z.looseObject({});
+
+/** One entity that can be deleted. */
+export interface Deletable {
+  readonly settings: Settings;
+  /** The entity's path, for example `journalentry`. */
+  readonly entity: string;
+  /** Reads the SyncToken from an answer. */
+  readonly version: z.ZodType<string>;
+}
+
+/**
+ * Deletes a transaction. The delete carries its Id and SyncToken. Sandbox, 2026-12-20: the
+ * SyncToken is not checked, so it is read first; that read also tells a missing record (fault 610)
+ * before anything is sent.
+ */
+export async function deleteOne(
+  ctx: CallContext,
+  { settings, entity, version }: Deletable,
+  id: string,
+): Promise<Result<void>> {
+  const operation = `${entity}.delete`;
+  const token = await readOne(ctx, {
+    settings,
+    path: `${entity}/${encodeURIComponent(id)}`,
+    operation,
+    schema: version,
+  });
+  if (!token.ok) {
+    return token;
+  }
+  const body = { Id: id, SyncToken: token.value };
+  const request = writeOf(settings, ctx, { path: entity, operation, body });
+  const sent = {
+    ...request,
+    query: { ...request.query, operation: 'delete' },
+  };
+  const found = await ctx.http.json(sent, DELETED, classify);
+  return found.ok ? ok(undefined) : found;
 }

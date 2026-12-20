@@ -23,14 +23,24 @@ const INFO = {
     SyncToken: '4',
   },
 };
-const preferences = (multi?: boolean): JsonValue => ({
+const preferences = (
+  multi?: boolean,
+  tracks: Readonly<Record<string, boolean>> = { ClassTrackingPerTxnLine: true },
+): JsonValue => ({
   Preferences: {
+    AccountingInfoPrefs: tracks,
     CurrencyPrefs: {
       HomeCurrency: { value: 'USD' },
       ...(multi === undefined ? {} : { MultiCurrencyEnabled: multi }),
     },
   },
 });
+
+const TRACKING = [
+  'lines.tracking',
+  'lines.tracking.categoryId',
+  'lines.tracking.optionId',
+];
 
 /** Inspects a company whose Preferences read gives this answer. */
 const inspectWith = async (body: JsonValue, status = 200) => {
@@ -41,6 +51,12 @@ const inspectWith = async (body: JsonValue, status = 200) => {
   const { http } = mockHttp([reply(body, status)]);
   return await configured.value.inspect(callContext(http));
 };
+
+type Inspected = Awaited<ReturnType<typeof inspectWith>>;
+
+/** The values a written field of a journal entry takes. */
+const journalField = (found: Inspected, name: string) =>
+  found.ok && found.value.capabilities.objects.journal_entry?.fields[name];
 
 /** A body with one error of the Accounting API. */
 // The form of a Fault as the sandbox returned it on 2026-12-20, with the text shortened.
@@ -136,6 +152,46 @@ describe('the inspection of a QuickBooks company', () => {
     ).toEqual(['any', 'home_only', 'home_only']);
     expect(on.ok && on.value.adapterId).toBe('v3-75');
   });
+
+  // Sandbox, 2026-12-20: without multicurrency a journal entry sent in EUR, or at a rate of 2,
+  // is saved in USD with no rate, and no error.
+  it('writes only the home currency, and no rate, when multicurrency is off', async () => {
+    const off = await inspectWith(preferences(false));
+    const on = await inspectWith(preferences(true));
+    expect(journalField(off, 'currency')).toMatchObject({ values: ['USD'] });
+    expect(journalField(off, 'exchangeRate')).toEqual({
+      read: true,
+      create: 'unsupported',
+      update: 'unsupported',
+    });
+    expect(journalField(on, 'currency')).not.toHaveProperty('values');
+    expect(journalField(on, 'exchangeRate')).toMatchObject({
+      create: 'optional',
+    });
+    expect(
+      off.ok && off.value.capabilities.objects.invoice?.fields['currency'],
+    ).toEqual({ read: true, create: 'unsupported', update: 'unsupported' });
+  });
+
+  it.each([
+    [{}, 'unsupported'],
+    [
+      { ClassTrackingPerTxnLine: false, TrackDepartments: false },
+      'unsupported',
+    ],
+    [{ ClassTrackingPerTxnLine: true }, 'optional'],
+    [{ TrackDepartments: true }, 'optional'],
+  ])(
+    'writes tracking on journal lines only when the company tracks it: %j',
+    async (tracks, create) => {
+      const found = await inspectWith(preferences(true, tracks));
+      const writes = TRACKING.map(name => {
+        const field = journalField(found, name);
+        return field === false ? undefined : field?.create;
+      });
+      expect(writes).toEqual(TRACKING.map(() => create));
+    },
+  );
 
   it('hands on a failed read', async () => {
     const found = await inspectWith({}, 401);

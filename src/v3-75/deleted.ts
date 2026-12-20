@@ -5,7 +5,8 @@
 // a sandbox call on 2026-12-20 sent 1002 objects in one answer, with totalCount 1002. So one
 // request answers for one entity, and an answer that may have been cut short is refused rather
 // than passed on as complete: one whose totalCount is above what it holds, or one without a
-// totalCount that holds the full 1000.
+// totalCount that holds the full 1000. changedSince leaves out a change made in the second it
+// names (sandbox, 2026-12-20), so it is sent one second early.
 
 import { createError, err, ok } from 'billfold/connector';
 import type { CallContext, ObjectHandler } from 'billfold/connector';
@@ -13,6 +14,7 @@ import { DeletedRecord } from 'billfold';
 import type { Settings } from '../options';
 import { classify } from './classify';
 import { utc } from './map/common';
+import { askedFrom } from './reads';
 import { readOf } from './request';
 import { cdcResponseOf } from './vendor/cdc';
 import type { Changes } from './vendor/cdc';
@@ -44,7 +46,11 @@ export function deletedOf(settings: Settings, entity: string): ListDeleted {
     const found = await ctx.http.json(
       {
         ...request,
-        query: { ...request.query, entities: entity, changedSince: since },
+        query: {
+          ...request.query,
+          entities: entity,
+          changedSince: askedFrom(since),
+        },
       },
       schema,
       classify,

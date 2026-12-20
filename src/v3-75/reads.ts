@@ -27,8 +27,12 @@ import { queryOf, readOf } from './request';
 const MAX_RESULTS = 1000;
 const SECOND = 1000;
 
-/** The time a query asks from: one second before the time the caller asked for. */
-const askedFrom = (since: string): string =>
+/**
+ * The time a query asks from: one second before the time the caller asked for. Times are kept to
+ * the second, and a change made in the second that a filter names can be left out (sandbox,
+ * 2026-12-20, for cdc changedSince).
+ */
+export const askedFrom = (since: string): string =>
   new Date(Date.parse(since) - SECOND).toISOString();
 
 /** What a list needs of a record: the time it was last changed, when it has one. */

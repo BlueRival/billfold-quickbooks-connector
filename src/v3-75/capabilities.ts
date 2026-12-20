@@ -250,34 +250,32 @@ const PAID = { ...TRANSACTION_READS, fields: readOnly(PAYMENT_FIELDS, []) };
 export const PAYMENT = PAID;
 export const BILL_PAYMENT = PAID;
 
-const JOURNAL_LINE = [
-  'id',
-  'accountId',
-  'side',
-  'amount',
-  'description',
-  'contactId',
-  'taxRateId',
-  'tracking',
-  'tracking.categoryId',
-  'tracking.optionId',
-];
+// A journal entry is created and deleted, never changed (sandbox, 2026-12-20: the delete does not
+// check the SyncToken, so there is no optimistic concurrency). Every entry is posted. A tax rate
+// on a line is dropped in the US with no error, so it is not written.
+const CREATE = { ...READ, create: 'optional' } as const;
+const CREATE_REQUIRED = { ...READ, create: 'required' } as const;
 export const JOURNAL_ENTRY = {
   ...TRANSACTION_READS,
-  fields: readOnly(
-    [
-      ...RECORD,
-      'number',
-      'date',
-      'currency',
-      'exchangeRate',
-      'memo',
-      'lines',
-      ...JOURNAL_LINE.map(name => `lines.${name}`),
-    ],
-    [],
-  ),
-};
+  createModes: ['posted'],
+  fields: {
+    ...readOnly([...RECORD, 'lines.id', 'lines.taxRateId'], []),
+    number: { ...CREATE, maxLength: 21 },
+    date: CREATE_REQUIRED,
+    currency: CREATE_REQUIRED,
+    exchangeRate: CREATE,
+    memo: { ...CREATE, maxLength: 4000 },
+    lines: CREATE_REQUIRED,
+    'lines.accountId': CREATE_REQUIRED,
+    'lines.side': CREATE_REQUIRED,
+    'lines.amount': CREATE_REQUIRED,
+    'lines.description': CREATE,
+    'lines.contactId': CREATE,
+    'lines.tracking': CREATE,
+    'lines.tracking.categoryId': CREATE,
+    'lines.tracking.optionId': CREATE,
+  },
+} as const;
 
 // Ledger lines come from the General Ledger report, which carries no change times. Its tracking
 // columns are not settled, so tracking is never filled.
