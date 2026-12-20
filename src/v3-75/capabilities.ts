@@ -209,27 +209,66 @@ const UNREAD_DOCUMENT = [
   'lines.taxAmount',
 ];
 
-/** Invoices and bills. */
-const OWED = {
-  ...TRANSACTION_READS,
-  fields: readOnly([...DOCUMENT, 'dueDate'], UNREAD_DOCUMENT),
-};
-export const INVOICE = OWED;
-export const BILL = OWED;
+const CREATE = { ...READ, create: 'optional' } as const;
+const CREATE_REQUIRED = { ...READ, create: 'required' } as const;
+
+// A document is created and deleted, never changed, and every one is posted. DocNumber holds 21
+// characters and PrivateNote 4000 (sandbox, 2026-12-20: one more is fault 2050). Tax is not
+// written yet, so a document is created without tax. A sales line names its item; a purchase
+// line names an item or an account.
+const DOCUMENT_WRITES = {
+  number: { ...CREATE, maxLength: 21 },
+  contactId: CREATE_REQUIRED,
+  issueDate: CREATE_REQUIRED,
+  currency: CREATE_REQUIRED,
+  exchangeRate: CREATE,
+  taxMode: { ...CREATE_REQUIRED, values: ['none'] },
+  memo: { ...CREATE, maxLength: 4000 },
+  lines: CREATE_REQUIRED,
+  'lines.description': CREATE,
+  'lines.quantity': CREATE,
+  'lines.unitPrice': CREATE,
+  'lines.amount': CREATE_REQUIRED,
+} as const;
+const SALE_LINE = { 'lines.itemId': CREATE_REQUIRED } as const;
+const PURCHASE_LINE = {
+  'lines.itemId': CREATE,
+  'lines.accountId': CREATE,
+} as const;
+
+/** A document that is read, and created with these fields. */
+const documentOf = (
+  read: readonly string[],
+  unread: readonly string[],
+  writes: Readonly<Record<string, FieldCapability>>,
+) =>
+  ({
+    ...TRANSACTION_READS,
+    createModes: ['posted'],
+    fields: { ...readOnly(read, unread), ...DOCUMENT_WRITES, ...writes },
+  }) as const;
+
+const OWED = [...DOCUMENT, 'dueDate'];
+const OWED_WRITES = { dueDate: CREATE } as const;
+export const INVOICE = documentOf(OWED, UNREAD_DOCUMENT, {
+  ...OWED_WRITES,
+  ...SALE_LINE,
+});
+export const BILL = documentOf(OWED, UNREAD_DOCUMENT, {
+  ...OWED_WRITES,
+  ...PURCHASE_LINE,
+});
 
 // Where a credit was used is recorded on the payment that used it.
-const CREDIT = {
-  ...TRANSACTION_READS,
-  fields: readOnly(DOCUMENT, [
-    ...UNREAD_DOCUMENT,
-    'allocations',
-    'allocations.documentId',
-    'allocations.amount',
-    'allocations.date',
-  ]),
-};
-export const CREDIT_NOTE = CREDIT;
-export const VENDOR_CREDIT = CREDIT;
+const UNREAD_CREDIT = [
+  ...UNREAD_DOCUMENT,
+  'allocations',
+  'allocations.documentId',
+  'allocations.amount',
+  'allocations.date',
+];
+export const CREDIT_NOTE = documentOf(DOCUMENT, UNREAD_CREDIT, SALE_LINE);
+export const VENDOR_CREDIT = documentOf(DOCUMENT, UNREAD_CREDIT, PURCHASE_LINE);
 
 const ALLOCATION = ['documentType', 'documentId', 'amount'];
 const PAYMENT_FIELDS = [
@@ -253,8 +292,6 @@ export const BILL_PAYMENT = PAID;
 // A journal entry is created and deleted, never changed (sandbox, 2026-12-20: the delete does not
 // check the SyncToken, so there is no optimistic concurrency). Every entry is posted. A tax rate
 // on a line is dropped in the US with no error, so it is not written.
-const CREATE = { ...READ, create: 'optional' } as const;
-const CREATE_REQUIRED = { ...READ, create: 'required' } as const;
 export const JOURNAL_ENTRY = {
   ...TRANSACTION_READS,
   createModes: ['posted'],

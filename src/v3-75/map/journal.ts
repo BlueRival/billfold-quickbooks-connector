@@ -12,16 +12,17 @@ import {
   JournalLine,
 } from 'billfold';
 import type {
-  BillfoldError,
   JournalEntryCreate,
   JournalLineWrite,
   Side,
   TrackingRef,
 } from 'billfold';
 import { createError, err, ok } from 'billfold/connector';
-import type { JsonValue, Result } from 'billfold/connector';
+import type { Result } from 'billfold/connector';
 import type { JournalEntry, Line } from '../vendor/journal';
-import { decimal, idParts, present } from './common';
+import type { Body } from '../writes';
+import { decimal, idParts, NOT_OURS, present } from './common';
+import type { Issue } from './common';
 import { KINDS } from './tracking';
 import { customer, moneyIn, recordOf, trackingOf, vendor } from './txn';
 import type { Money } from './txn';
@@ -95,14 +96,11 @@ export const journalEntryFrom = (
     }),
   ).data;
 
-type Issue = NonNullable<BillfoldError['issues']>[number];
-type Body = { readonly [key: string]: JsonValue };
 interface Built {
   readonly body: Body;
   readonly issues: readonly Issue[];
 }
 
-const NOT_OURS = 'This id did not come from this connection.';
 const ONE_EACH = 'A line takes at most one option of each category.';
 
 const POSTING: Readonly<Record<Side, string>> = {

@@ -11,11 +11,12 @@
 // connector refuses one.
 
 import { Contact } from 'billfold';
-import type { Address, BillfoldError, ContactUpdate } from 'billfold';
+import type { Address, ContactUpdate } from 'billfold';
 import type { JsonValue } from 'billfold/connector';
 import type { Customer, PhysicalAddress, Vendor } from '../vendor/contact';
 import type { Body } from '../writes';
 import { countryFrom, present, timesOf } from './common';
+import type { Issue } from './common';
 
 export const ROLES = ['customer', 'vendor'] as const;
 export type Role = (typeof ROLES)[number];
@@ -120,7 +121,6 @@ function addressTo(address: Address): Body {
   );
 }
 
-type Issue = NonNullable<BillfoldError['issues']>[number];
 type Entry = readonly [string, JsonValue];
 
 /** Each address where the role keeps it. One of a kind the role does not keep, or a second of one kind, is an issue. */

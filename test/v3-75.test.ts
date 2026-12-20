@@ -169,7 +169,7 @@ describe('the inspection of a QuickBooks company', () => {
       create: 'optional',
     });
     expect(
-      off.ok && off.value.capabilities.objects.invoice?.fields['currency'],
+      off.ok && off.value.capabilities.objects.payment?.fields['currency'],
     ).toEqual({ read: true, create: 'unsupported', update: 'unsupported' });
   });
 
