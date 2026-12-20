@@ -66,6 +66,17 @@ const invoiceRow = row({
   debt_amt: { value: '1234.50' },
 });
 
+/** An answer over the size limit, with the notice the Developer FAQ names at its end. */
+const cut = report([
+  invoiceRow,
+  {
+    type: 'Data',
+    ColData: [
+      { value: 'Unable to display more data. Please reduce the date range.' },
+    ],
+  },
+]);
+
 const NOVEMBER = LedgerQuery.parse({ from: '2026-11-01', to: '2026-11-30' });
 
 /** The page of ledger lines, or the error code, and what was sent. */
@@ -107,29 +118,64 @@ describe('QuickBooks ledger lines', () => {
     });
   });
 
-  it('asks for one calendar month at a time and goes on to the next month', async () => {
+  it('asks for the whole range at once when the answer is whole', async () => {
     const query = LedgerQuery.parse({ from: '2026-10-15', to: '2026-11-20' });
-    const first = await linesOf(query, report([]));
-    expect(first.sent[0]).toMatchObject({
+    const { found, sent } = await linesOf(query, report([invoiceRow]));
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
       method: 'GET',
       url: `${BASE}/reports/GeneralLedger`,
       query: {
         minorversion: '75',
         start_date: '2026-10-15',
-        end_date: '2026-10-31',
+        end_date: '2026-11-20',
         accounting_method: 'Accrual',
         columns: KEYS.join(','),
       },
     });
+    expect(found).toMatchObject({ items: [{ sourceId: '130' }] });
+    expect(found).not.toHaveProperty('nextCursor');
+  });
+
+  it('halves the window while the answer carries the notice of a cut, and goes on from there', async () => {
+    const query = LedgerQuery.parse({ from: '2026-10-15', to: '2026-11-20' });
+    const first = await linesOf(query, cut, cut, report([invoiceRow]));
+    expect(
+      first.sent.map(({ query: q }) => [q?.['start_date'], q?.['end_date']]),
+    ).toEqual([
+      ['2026-10-15', '2026-11-20'],
+      ['2026-10-15', '2026-11-01'],
+      ['2026-10-15', '2026-10-23'],
+    ]);
+    expect(first.found).toMatchObject({ items: [{ sourceId: '130' }] });
     const cursor =
       typeof first.found === 'string' ? '' : (first.found.nextCursor ?? '');
-    expect(cursor).not.toBe('');
     const second = await linesOf({ ...query, cursor }, report([]));
     expect(second.sent[0]?.query).toMatchObject({
-      start_date: '2026-11-01',
-      end_date: '2026-11-20',
+      start_date: '2026-10-24',
+      end_date: '2026-11-10',
     });
-    expect(second.found).toEqual({ items: [] });
+    expect(second.found).toHaveProperty('nextCursor');
+  });
+
+  it('halves the window when the answer holds half the cells a report may have, notice or not', async () => {
+    // 22,223 rows of 9 columns are 200,007 cells.
+    const many = Array.from({ length: 22_223 }, () => ({ type: 'Data' }));
+    const query = LedgerQuery.parse({ from: '2026-11-01', to: '2026-11-04' });
+    const { found, sent } = await linesOf(query, report(many), report([]));
+    expect(sent.map(({ query: q }) => q?.['end_date'])).toEqual([
+      '2026-11-04',
+      '2026-11-02',
+    ]);
+    expect(found).toMatchObject({ items: [] });
+    expect(found).toHaveProperty('nextCursor');
+  });
+
+  it('refuses a day whose answer is still cut', async () => {
+    const day = LedgerQuery.parse({ from: '2026-11-05', to: '2026-11-05' });
+    const { found, sent } = await linesOf(day, cut);
+    expect(found).toBe('response_invalid');
+    expect(sent).toHaveLength(1);
   });
 
   it('asks only for the accounts named', async () => {
@@ -297,11 +343,12 @@ describe('QuickBooks ledger lines', () => {
     });
   });
 
-  it('refuses a report with a row that is not an object, and passes on an error of the call', async () => {
+  it('refuses a report with a row that is not an object, and an answer that is not a report, and passes on an error of the call', async () => {
     expect((await linesOf(NOVEMBER, report(['x']))).found).toBe(
       'response_invalid',
     );
     expect((await linesOf(NOVEMBER, reply({}, 500))).found).toBe('unavailable');
+    expect((await linesOf(NOVEMBER, reply({}))).found).toBe('response_invalid');
   });
 
   it('answers a range that ends before it starts with an empty page, without a call', async () => {
@@ -322,17 +369,26 @@ describe('QuickBooks ledger lines', () => {
     expect(found).toBe('response_invalid');
   });
 
-  it('refuses a cursor it did not make, and one past the end of the range', async () => {
+  it('refuses a cursor it did not make, and one past the end of the range, and keeps a window inside the range', async () => {
     const made = await linesOf(
       LedgerQuery.parse({ from: '2026-10-01', to: '2026-11-30' }),
+      cut,
       report([]),
     );
     const cursor =
       typeof made.found === 'string' ? undefined : made.found.nextCursor;
     const late = await linesOf(
-      LedgerQuery.parse({ from: '2026-10-01', to: '2026-10-31', cursor }),
+      LedgerQuery.parse({ from: '2026-10-01', to: '2026-10-30', cursor }),
     );
     expect(late).toEqual({ found: 'cursor_expired', sent: [] });
+    const shorter = await linesOf(
+      LedgerQuery.parse({ from: '2026-10-01', to: '2026-11-10', cursor }),
+      report([]),
+    );
+    expect(shorter.sent[0]?.query).toMatchObject({
+      start_date: '2026-10-31',
+      end_date: '2026-11-10',
+    });
     const foreign = await linesOf({ ...NOVEMBER, cursor: 'abc' });
     expect(foreign.sent).toEqual([]);
     expect(typeof foreign.found).toBe('string');
