@@ -4,7 +4,8 @@
 // "Voided" before the private note, on documents and payments alike. That is the only sign of a void.
 
 import { CurrencyCode, toMinorUnits } from 'billfold';
-import { present, utc } from './common';
+import { present, timesOf } from './common';
+import type { MetaData } from '../vendor/metadata';
 import type { Kind } from './tracking';
 
 export interface Named {
@@ -66,18 +67,14 @@ export function memoOf(
 interface Recorded {
   readonly Id: string;
   readonly SyncToken: string;
-  readonly MetaData: {
-    readonly CreateTime: string;
-    readonly LastUpdatedTime: string;
-  };
+  readonly MetaData: MetaData;
 }
 
 export const recordOf = (txn: Recorded): object =>
   present({
     id: txn.Id,
     version: txn.SyncToken,
-    createdAt: utc(txn.MetaData.CreateTime),
-    updatedAt: utc(txn.MetaData.LastUpdatedTime),
+    ...timesOf(txn.MetaData),
   });
 
 export const customer = (ref: Named): string => `customer:${ref.value}`;

@@ -308,6 +308,17 @@ describe('writes of QuickBooks Online accounts', () => {
     expect(bodies(sent)).toEqual([{ Name: 'Rent', ...sentType }]);
   });
 
+  // Sandbox, 2026-12-19: the answer to a create has CreateTime and no LastUpdatedTime.
+  it('reads a just created account as last changed when it was made', async () => {
+    const { MetaData, ...rest } = BARE;
+    const record = { ...rest, MetaData: { CreateTime: MetaData.CreateTime } };
+    const { http } = mockHttp([reply({ Account: record, time: 'x' })]);
+    const result = await create(http, { name: 'Rent', type: 'expense' });
+    expect(result.ok && result.value.updatedAt).toBe(
+      '2026-11-13T18:25:02.000Z',
+    );
+  });
+
   it('refuses a saved account that has no unified equivalent', async () => {
     const record = { ...RECORD, AccountType: 'Non-Posting' };
     const { http } = mockHttp([reply({ Account: record, time: 'x' })]);

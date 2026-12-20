@@ -13,7 +13,7 @@ import type { Address, BillfoldError, ContactUpdate } from 'billfold';
 import type { JsonValue } from 'billfold/connector';
 import type { Customer, PhysicalAddress } from '../vendor/contact';
 import type { Body } from '../writes';
-import { countryFrom, present, utc } from './common';
+import { countryFrom, present, timesOf } from './common';
 
 export const ROLES = ['customer', 'vendor'] as const;
 export type Role = (typeof ROLES)[number];
@@ -46,8 +46,7 @@ export function contactFrom(role: Role, record: Customer): Contact | undefined {
     present({
       id: `${role}:${record.Id}`,
       version: record.SyncToken,
-      createdAt: utc(MetaData.CreateTime),
-      updatedAt: utc(MetaData.LastUpdatedTime),
+      ...timesOf(MetaData),
       status: record.Active ? 'active' : 'archived',
       name: record.DisplayName,
       isCustomer: role === 'customer',

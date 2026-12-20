@@ -12,7 +12,7 @@ import { Account as UnifiedAccount } from 'billfold';
 import type { AccountType, AccountUpdate } from 'billfold';
 import type { JsonValue } from 'billfold/connector';
 import type { Account } from '../vendor/account';
-import { present, utc } from './common';
+import { present, timesOf } from './common';
 
 const TYPES: Readonly<Record<string, AccountType>> = {
   Bank: 'bank',
@@ -48,8 +48,7 @@ export function accountFrom(account: Account): UnifiedAccount | undefined {
     present({
       id: account.Id,
       version: account.SyncToken,
-      createdAt: utc(MetaData.CreateTime),
-      updatedAt: utc(MetaData.LastUpdatedTime),
+      ...timesOf(MetaData),
       status: account.Active ? 'active' : 'archived',
       code: account.AcctNum,
       name: account.Name,

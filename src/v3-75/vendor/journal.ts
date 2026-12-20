@@ -4,6 +4,7 @@
 // a customer, vendor or employee in Entity.
 
 import { z } from 'zod';
+import { MetaData } from './metadata';
 
 const Ref = z.object({ value: z.string().min(1) });
 
@@ -38,10 +39,7 @@ export const JournalEntry = z.object({
   ExchangeRate: z.number().optional(),
   PrivateNote: z.string().optional(),
   Line: z.array(Line).readonly().default([]),
-  MetaData: z.object({
-    CreateTime: z.iso.datetime({ offset: true }),
-    LastUpdatedTime: z.iso.datetime({ offset: true }),
-  }),
+  MetaData,
 });
 export type JournalEntry = z.infer<typeof JournalEntry>;
 

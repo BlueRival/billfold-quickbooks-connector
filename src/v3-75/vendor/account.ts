@@ -3,6 +3,7 @@
 // and checked against the sandbox on 2026-12-20.
 
 import { z } from 'zod';
+import { MetaData } from './metadata';
 
 const Ref = z.object({ value: z.string().min(1) });
 
@@ -17,10 +18,7 @@ export const Account = z.object({
   AccountSubType: z.string().optional(),
   ParentRef: Ref.optional(),
   CurrencyRef: Ref.optional(),
-  MetaData: z.object({
-    CreateTime: z.iso.datetime({ offset: true }),
-    LastUpdatedTime: z.iso.datetime({ offset: true }),
-  }),
+  MetaData,
 });
 export type Account = z.infer<typeof Account>;
 

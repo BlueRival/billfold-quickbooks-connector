@@ -5,6 +5,7 @@
 // and checked against the sandbox on 2026-12-20.
 
 import { z } from 'zod';
+import { MetaData } from './metadata';
 
 export const PhysicalAddress = z.object({
   Line1: z.string().optional(),
@@ -31,10 +32,7 @@ export const NameRecord = z.object({
   BillAddr: PhysicalAddress.optional(),
   CurrencyRef: z.object({ value: z.string().min(1) }).optional(),
   Active: z.boolean(),
-  MetaData: z.object({
-    CreateTime: z.iso.datetime({ offset: true }),
-    LastUpdatedTime: z.iso.datetime({ offset: true }),
-  }),
+  MetaData,
 });
 export type NameRecord = z.infer<typeof NameRecord>;
 

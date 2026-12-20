@@ -6,6 +6,7 @@
 // one transaction it was used for in LinkedTxn.
 
 import { z } from 'zod';
+import { MetaData } from './metadata';
 
 const Ref = z.object({ value: z.string().min(1) });
 
@@ -28,10 +29,7 @@ const Txn = z.object({
   PrivateNote: z.string().optional(),
   TotalAmt: z.number(),
   Line: z.array(Line).readonly().default([]),
-  MetaData: z.object({
-    CreateTime: z.iso.datetime({ offset: true }),
-    LastUpdatedTime: z.iso.datetime({ offset: true }),
-  }),
+  MetaData,
 });
 export type Txn = z.infer<typeof Txn>;
 

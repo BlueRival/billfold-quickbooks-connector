@@ -3,6 +3,7 @@
 // and checked against the sandbox on 2026-12-20: amounts and quantities come as JSON numbers.
 
 import { z } from 'zod';
+import { MetaData } from './metadata';
 
 const Ref = z.object({ value: z.string().min(1) });
 
@@ -21,10 +22,7 @@ export const Item = z.object({
   QtyOnHand: z.number().optional(),
   IncomeAccountRef: Ref.optional(),
   ExpenseAccountRef: Ref.optional(),
-  MetaData: z.object({
-    CreateTime: z.iso.datetime({ offset: true }),
-    LastUpdatedTime: z.iso.datetime({ offset: true }),
-  }),
+  MetaData,
 });
 export type Item = z.infer<typeof Item>;
 

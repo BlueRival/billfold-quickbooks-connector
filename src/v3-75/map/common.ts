@@ -1,9 +1,16 @@
 // What every mapping from QuickBooks needs.
 
 import { CountryCode } from 'billfold';
+import type { MetaData } from '../vendor/metadata';
 
 /** A time with an offset, as the same instant in UTC. */
 export const utc = (time: string): string => new Date(time).toISOString();
+
+/** When a record was made and last changed. One just made has not changed since. */
+export const timesOf = ({ CreateTime, LastUpdatedTime }: MetaData) => ({
+  createdAt: utc(CreateTime),
+  updatedAt: utc(LastUpdatedTime ?? CreateTime),
+});
 
 /** The same fields without those that have no value, since an optional field is left out. */
 export const present = (fields: object): object =>

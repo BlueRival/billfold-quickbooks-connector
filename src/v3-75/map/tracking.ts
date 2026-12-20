@@ -8,7 +8,7 @@
 
 import { TrackingCategory, TrackingOption } from 'billfold';
 import type { Segment } from '../vendor/tracking';
-import { present, utc } from './common';
+import { present, timesOf } from './common';
 
 export const KINDS = ['class', 'department'] as const;
 export type Kind = (typeof KINDS)[number];
@@ -37,8 +37,7 @@ export function optionFrom(
     present({
       id: `${kind}:${segment.Id}`,
       version: segment.SyncToken,
-      createdAt: utc(segment.MetaData.CreateTime),
-      updatedAt: utc(segment.MetaData.LastUpdatedTime),
+      ...timesOf(segment.MetaData),
       status: segment.Active ? 'active' : 'archived',
       categoryId: kind,
       name: segment.Name,

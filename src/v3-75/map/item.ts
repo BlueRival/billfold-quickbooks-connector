@@ -8,7 +8,7 @@
 import { Item as UnifiedItem } from 'billfold';
 import type { ItemType } from 'billfold';
 import type { Item } from '../vendor/item';
-import { decimal, present, utc } from './common';
+import { decimal, present, timesOf } from './common';
 
 const TYPES: Readonly<Partial<Record<string, ItemType>>> = {
   Inventory: 'inventory',
@@ -42,8 +42,7 @@ export function itemFrom(item: Item): UnifiedItem | undefined {
     present({
       id: item.Id,
       version: item.SyncToken,
-      createdAt: utc(item.MetaData.CreateTime),
-      updatedAt: utc(item.MetaData.LastUpdatedTime),
+      ...timesOf(item.MetaData),
       status: item.Active ? 'active' : 'archived',
       name: item.Name,
       code: item.Sku,

@@ -4,6 +4,7 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/department
 
 import { z } from 'zod';
+import { MetaData } from './metadata';
 
 export const Segment = z.object({
   Id: z.string().min(1),
@@ -11,10 +12,7 @@ export const Segment = z.object({
   Name: z.string().min(1),
   ParentRef: z.object({ value: z.string().min(1) }).optional(),
   Active: z.boolean(),
-  MetaData: z.object({
-    CreateTime: z.iso.datetime({ offset: true }),
-    LastUpdatedTime: z.iso.datetime({ offset: true }),
-  }),
+  MetaData,
 });
 export type Segment = z.infer<typeof Segment>;
 
