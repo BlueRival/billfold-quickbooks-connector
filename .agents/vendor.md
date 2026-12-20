@@ -121,6 +121,7 @@ Source: DOC learn/limits-and-throttles.
 - Query language (DOC learn/explore-the-quickbooks-online-api/data-queries): SELECT * | count(*) FROM <Entity> [WHERE ...]
   [ORDERBY ...] [STARTPOSITION n] [MAXRESULTS n]. One entity per query. Operators IN, =, <, >, <=, >=, LIKE (only % wildcard).
   Multiple filters joined with AND only; "OR" not supported; no projections, GROUP BY, JOIN. ID filter supports only = and IN.
+  The number of values an IN list may hold: NOT STATED IN DOCS.
   Null is the string ' '. Names and values are not case sensitive. Escape with backslash.
 - Paging: STARTPOSITION (1-based) and MAXRESULTS. "The maximum number of entities that can be returned in a response is 1,000. If the
   result size isn't specified, the default number is 100." Response QueryResponse has startPosition, maxResults (and totalCount
@@ -394,7 +395,9 @@ MetaData {CreateTime, LastUpdatedTime}. Page names under DOC api/accounting/all-
 - Payment (received): POST /payment, GET, query, delete, void, send, pdf. Fields: Id, SyncToken, CustomerRef, TotalAmt, UnappliedAmt
   (read only), TxnDate, PaymentMethodRef, PaymentRefNum, DepositToAccountRef, CurrencyRef, ExchangeRate, PrivateNote,
   CreditCardPayment, Line[] each with Amount and LinkedTxn[{TxnId, TxnType}] (TxnType Invoice, CreditMemo, etc.) linking the payment
-  to invoices. Linkage details are in the Line.LinkedTxn element (XSD LinkedTxn: TxnId, TxnLineId, TxnType).
+  to invoices. Linkage details are in the Line.LinkedTxn element (XSD LinkedTxn: TxnId, TxnLineId, TxnType). The model text
+  says a payment can be "linked to the representative journal entry" (TxnType JournalEntry). Sandbox, 2026-12-20: such a
+  line's Amount is positive whether the entry charged or credited the customer.
 - BillPayment (made): POST /billpayment, GET, query, delete, void. Fields: VendorRef, PayType (BillPaymentTypeEnum: Check, CreditCard),
   CheckPayment {BankAccountRef, PrintStatus...} or CreditCardPayment {CCAccountRef}, TotalAmt, TxnDate, DocNumber, APAccountRef,
   CurrencyRef, ExchangeRate, Line[] with LinkedTxn[{TxnId (Bill), TxnType Bill}]. Overpayment is treated as a credit.

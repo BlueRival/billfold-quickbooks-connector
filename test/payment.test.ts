@@ -1,5 +1,5 @@
 import { RemoteId } from 'billfold';
-import type { HttpClient, JsonValue } from 'billfold/connector';
+import type { HttpClient, HttpResponse, JsonValue } from 'billfold/connector';
 import { describe, expect, it } from 'vitest';
 import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';
@@ -26,6 +26,16 @@ async function paymentsFrom(...records: readonly JsonValue[]) {
     throw new Error('The adapter has no list of payments.');
   }
   const { http } = mockHttp([reply(found('Payment', ...records))]);
+  const page = await payments.list(callContext(http), {});
+  return page.ok ? page.value.items : page.error.code;
+}
+
+/** The payments of one page read with the replies given, or the error code. */
+async function paymentsFromAll(replies: readonly HttpResponse[]) {
+  if (payments.list === undefined) {
+    throw new Error('The adapter has no list of payments.');
+  }
+  const { http } = mockHttp(replies);
   const page = await payments.list(callContext(http), {});
   return page.ok ? page.value.items : page.error.code;
 }
@@ -187,10 +197,7 @@ describe('the payments of QuickBooks v3-75', () => {
   });
 
   it.each<readonly [string, JsonValue]>([
-    [
-      'a line for a journal entry',
-      { ...PAYMENT, Line: [linked(100, 'JournalEntry', '9')] },
-    ],
+    ['a line for a check', { ...PAYMENT, Line: [linked(100, 'Check', '9')] }],
     ['a line for no record', { ...PAYMENT, Line: [{ Amount: 100 }] }],
     ['an amount finer than the currency', { ...PAYMENT, TotalAmt: 125.001 }],
   ])('refuses %s', async (_, record) => {
@@ -287,11 +294,250 @@ describe('the bill payments of QuickBooks v3-75', () => {
     ]);
   });
 
-  it('refuses a line for a journal entry', async () => {
+  it('refuses a line for a check', async () => {
     const items = await billPaymentsFrom({
       ...BILL_PAYMENT,
-      Line: [linked(40, 'JournalEntry', '9')],
+      Line: [linked(40, 'Check', '9')],
     });
     expect(items).toBe('response_invalid');
+  });
+});
+
+// A journal line for a contact on a receivable or payable account, as the sandbox returned it.
+const side = (
+  posting: 'Debit' | 'Credit',
+  amount: number,
+  [type, id]: readonly ['Customer' | 'Vendor', string],
+  account = '84',
+) => ({
+  Id: '0',
+  Amount: amount,
+  DetailType: 'JournalEntryLineDetail',
+  JournalEntryLineDetail: {
+    PostingType: posting,
+    AccountRef: { value: account },
+    Entity: { Type: type, EntityRef: { value: id } },
+  },
+});
+// Every entry also has a line on another account that names no contact, as entries do.
+const BALANCE = {
+  Id: '1',
+  Amount: 50,
+  DetailType: 'JournalEntryLineDetail',
+  JournalEntryLineDetail: { PostingType: 'Credit', AccountRef: { value: '1' } },
+};
+const journal = (id: string, ...lines: readonly JsonValue[]) => ({
+  Id: id,
+  SyncToken: '0',
+  TxnDate: '2026-11-13',
+  CurrencyRef: { value: 'USD' },
+  Line: [...lines, BALANCE],
+  MetaData: META,
+});
+const account = (id: string, type: string) => ({
+  Id: id,
+  SyncToken: '0',
+  Name: type,
+  Active: true,
+  AccountType: type,
+  MetaData: META,
+});
+const CUSTOMER = ['Customer', '58'] as const;
+const VENDOR = ['Vendor', '41'] as const;
+const { Amount: _amount, ...NO_AMOUNT } = side('Debit', 50, CUSTOMER);
+const RECEIVABLE = account('84', 'Accounts Receivable');
+const PAYABLE = account('84', 'Accounts Payable');
+
+// In the sandbox, 2026-12-20: a payment of 30 for a journal entry that charged the customer 50
+// and one that credited the customer 20 left nothing unapplied. Both lines had a positive Amount.
+describe('payments used for journal entries in QuickBooks v3-75', () => {
+  const ON_JOURNALS = {
+    ...PAYMENT,
+    TotalAmt: 30,
+    Line: [linked(50, 'JournalEntry', '70'), linked(20, 'JournalEntry', '71')],
+  };
+  const JOURNALS = found(
+    'JournalEntry',
+    journal('70', side('Debit', 50, CUSTOMER)),
+    journal('71', side('Credit', 20, CUSTOMER)),
+  );
+
+  it('signs each journal entry by the way it moved what the customer owes', async () => {
+    if (payments.list === undefined) {
+      throw new Error('The adapter has no list of payments.');
+    }
+    const { http, sent } = mockHttp([
+      reply(found('Payment', ON_JOURNALS)),
+      reply(JOURNALS),
+      reply(found('Account', RECEIVABLE)),
+    ]);
+    const page = await payments.list(callContext(http), {});
+    expect(page.ok && page.value.items).toMatchObject([
+      {
+        amount: 3000,
+        allocations: [
+          { documentType: 'journal_entry', documentId: '70', amount: 5000 },
+          { documentType: 'journal_entry', documentId: '71', amount: -2000 },
+        ],
+        unallocated: 0,
+      },
+    ]);
+    expect(sent.map(({ query }) => query?.['query'])).toEqual([
+      'select * from Payment startposition 1 maxresults 1000',
+      "select * from JournalEntry where Id in ('70', '71') maxresults 1000",
+      "select * from Account where Id in ('84') maxresults 1000",
+    ]);
+  });
+
+  it('signs a journal entry for a bill payment by what is owed to the vendor', async () => {
+    if (billPayments.get === undefined) {
+      throw new Error('The adapter has no read of a bill payment.');
+    }
+    const { http } = mockHttp([
+      reply({
+        BillPayment: {
+          ...BILL_PAYMENT,
+          TotalAmt: 30,
+          Line: [linked(30, 'JournalEntry', '72')],
+        },
+      }),
+      reply(found('JournalEntry', journal('72', side('Credit', 30, VENDOR)))),
+      reply(found('Account', PAYABLE)),
+    ]);
+    const result = await billPayments.get(
+      callContext(http),
+      RemoteId.parse('170'),
+    );
+    expect(result.ok && result.value).toMatchObject({
+      allocations: [
+        { documentType: 'journal_entry', documentId: '72', amount: 3000 },
+      ],
+      unallocated: 0,
+    });
+  });
+
+  it.each([
+    [
+      'on another account',
+      found(
+        'JournalEntry',
+        journal('70', side('Debit', 50, CUSTOMER, '9')),
+        journal('71', side('Credit', 20, CUSTOMER)),
+      ),
+    ],
+    [
+      'for another contact',
+      found(
+        'JournalEntry',
+        journal('70', side('Debit', 50, ['Customer', '59'])),
+        journal('71', side('Credit', 20, CUSTOMER)),
+      ),
+    ],
+    ['that is not found', found('JournalEntry', journal('71'))],
+    [
+      'that does not change what the customer owes',
+      found(
+        'JournalEntry',
+        journal(
+          '70',
+          side('Debit', 50, CUSTOMER),
+          side('Credit', 50, CUSTOMER),
+        ),
+        journal('71', side('Credit', 20, CUSTOMER)),
+      ),
+    ],
+    [
+      'with a line without an amount',
+      found(
+        'JournalEntry',
+        journal('70', NO_AMOUNT),
+        journal('71', side('Credit', 20, CUSTOMER)),
+      ),
+    ],
+  ])('refuses a payment for a journal entry %s', async (_what, journals) => {
+    const items = await paymentsFromAll([
+      reply(found('Payment', ON_JOURNALS)),
+      reply(journals),
+      reply(found('Account', RECEIVABLE)),
+    ]);
+    expect(items).toBe('response_invalid');
+  });
+
+  it.each([
+    ['the journal entries', [reply('', 503)]],
+    ['their accounts', [reply(JOURNALS), reply('', 503)]],
+  ])('passes on a failure to read %s', async (_what, replies) => {
+    const items = await paymentsFromAll([
+      reply(found('Payment', ON_JOURNALS)),
+      ...replies,
+    ]);
+    expect(items).toBe('unavailable');
+  });
+
+  it('never puts an id with a quote in a query', async () => {
+    const { http, sent } = mockHttp([
+      reply(
+        found('Payment', {
+          ...ON_JOURNALS,
+          Line: [linked(30, 'JournalEntry', "70' or Id > '0")],
+        }),
+      ),
+    ]);
+    if (payments.list === undefined) {
+      throw new Error('The adapter has no list of payments.');
+    }
+    const page = await payments.list(callContext(http), {});
+    expect(page.ok || page.error.code).toBe('response_invalid');
+    expect(sent).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      'not found',
+      [reply({ Fault: { Error: [{ code: '610' }] } }, 400)],
+      'not_found',
+    ],
+    [
+      'unreadable',
+      [reply({ Payment: { ...PAYMENT, Line: [linked(9, 'Check', '9')] } })],
+      'response_invalid',
+    ],
+    [
+      'for journal entries that cannot be read',
+      [reply({ Payment: ON_JOURNALS }), reply('', 503)],
+      'unavailable',
+    ],
+  ])('refuses to read a payment %s', async (_what, replies, code) => {
+    const { http } = mockHttp(replies);
+    const result = await getPayment(http, '160');
+    expect(result.ok || result.error.code).toBe(code);
+  });
+
+  it('asks for at most 100 journal entries at once', async () => {
+    const ids = Array.from({ length: 101 }, (_, index) => String(index + 1));
+    const many = {
+      ...ON_JOURNALS,
+      TotalAmt: 101,
+      Line: ids.map(id => linked(1, 'JournalEntry', id)),
+    };
+    const { http, sent } = mockHttp([
+      reply(found('Payment', many)),
+      reply(
+        found(
+          'JournalEntry',
+          ...ids
+            .slice(0, 100)
+            .map(id => journal(id, side('Debit', 1, CUSTOMER))),
+        ),
+      ),
+      reply(found('JournalEntry', journal('101', side('Debit', 1, CUSTOMER)))),
+      reply(found('Account', RECEIVABLE)),
+    ]);
+    if (payments.list === undefined) {
+      throw new Error('The adapter has no list of payments.');
+    }
+    const page = await payments.list(callContext(http), {});
+    expect(page.ok && page.value.items.length).toBe(1);
+    expect(sent.map(({ query }) => query?.['query']?.length)).toHaveLength(4);
   });
 });
