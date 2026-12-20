@@ -71,8 +71,9 @@ const ADDRESS = [
 // characters, GivenName, FamilyName and CompanyName at most 100; neither page sets a limit on
 // phone and web address that holds for both. A record keeps its role. An address cannot be
 // removed and one sent replaces the whole address (sandbox calls, 2026-12-20), so addresses are
-// written on create only; a vendor keeps a billing address only. CurrencyRef, the tax id and the
-// account number are not written yet.
+// written on create only; a vendor keeps a billing address only, which a case says. The account
+// number is AcctNum, a vendor field of at most 100 characters; a customer has none, which a case
+// says too. CurrencyRef and the tax id are not written yet.
 const ROLE = { ...READ, create: 'required' } as const;
 const NAME_PART = { ...WRITE, maxLength: 100 } as const;
 const ADDRESS_PART = { ...READ, create: 'optional' } as const;
@@ -83,7 +84,7 @@ export const CONTACT = {
   fields: {
     ...readOnly(
       [...RECORD, 'currency', 'addresses.countryCode'],
-      ['taxNumber', 'accountNumber'],
+      ['taxNumber'],
     ),
     name: { ...WRITE, create: 'required' as const, maxLength: 500 },
     isCustomer: ROLE,
@@ -94,6 +95,7 @@ export const CONTACT = {
     email: WRITE,
     phone: WRITE,
     website: WRITE,
+    accountNumber: { ...WRITE, maxLength: 100 },
     addresses: ADDRESS_PART,
     'addresses.kind': {
       ...ADDRESS_PART,
@@ -109,6 +111,19 @@ export const CONTACT = {
       ),
     ),
   },
+  cases: [
+    { when: { isCustomer: true }, fields: { accountNumber: UNREAD } },
+    {
+      when: { isVendor: true },
+      fields: {
+        'addresses.kind': {
+          ...ADDRESS_PART,
+          create: 'required' as const,
+          values: ['billing'],
+        },
+      },
+    },
+  ],
 };
 
 const SIDE = ['unitPrice', 'accountId'];

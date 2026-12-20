@@ -41,7 +41,9 @@ export const Customer = NameRecord.extend({
 });
 export type Customer = z.infer<typeof Customer>;
 
-export const Vendor = NameRecord;
+export const Vendor = NameRecord.extend({
+  AcctNum: z.string().optional(),
+});
 export type Vendor = z.infer<typeof Vendor>;
 
 // A query that finds nothing answers with an empty QueryResponse (sandbox call, 2026-12-20).

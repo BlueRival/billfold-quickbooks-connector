@@ -320,18 +320,43 @@ describe('writes of QuickBooks Online contacts', () => {
     expect(result.ok && result.value.id).toBe('customer:3');
   });
 
-  it('creates a vendor as a vendor', async () => {
-    const { http, sent } = mockHttp([savedVendor]);
+  it('creates a vendor as a vendor, with its account number', async () => {
+    const { http, sent } = mockHttp([
+      reply({ Vendor: { ...VENDOR, AcctNum: '1345' }, time: 'x' }),
+    ]);
     const result = await create(http, {
       ...VENDOR_ROLE,
       name: 'Mill Supply',
+      accountNumber: '1345',
       addresses: [STREET],
     });
     expect(lines(sent)).toEqual([`POST ${BASE}/vendor vendor.create`]);
     expect(bodies(sent)).toEqual([
-      { DisplayName: 'Mill Supply', BillAddr: { Line1: '12 Oak Street' } },
+      {
+        DisplayName: 'Mill Supply',
+        AcctNum: '1345',
+        BillAddr: { Line1: '12 Oak Street' },
+      },
     ]);
-    expect(result.ok && result.value.id).toBe('vendor:3');
+    expect(result.ok && [result.value.id, result.value.accountNumber]).toEqual([
+      'vendor:3',
+      '1345',
+    ]);
+  });
+
+  it('refuses the account number of a customer, and sends nothing', async () => {
+    const { http, sent } = mockHttp([]);
+    const result = await update(http, 'customer:3', { accountNumber: '1345' });
+    expect(result.ok || [result.error.code, result.error.issues]).toEqual([
+      'unsupported',
+      [
+        {
+          path: 'accountNumber',
+          message: 'This connection cannot write this value.',
+        },
+      ],
+    ]);
+    expect(sent).toEqual([]);
   });
 
   it.each([

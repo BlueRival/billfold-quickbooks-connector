@@ -6,12 +6,14 @@
 // names the role: `customer:<Id>` or `vendor:<Id>`. BillAddr is the billing address and ShipAddr
 // the shipping address. Line4 and Line5 have no unified field and are not read.
 // Writes (sandbox calls, 2026-12-20): a vendor has no ShipAddr, and one sent is dropped without an
-// error, so the connector refuses it. An address sent replaces the whole address.
+// error, so the connector refuses it. An address sent replaces the whole address. AcctNum, the
+// account number, is a vendor field of at most 100 characters; a customer has none, so the
+// connector refuses one.
 
 import { Contact } from 'billfold';
 import type { Address, BillfoldError, ContactUpdate } from 'billfold';
 import type { JsonValue } from 'billfold/connector';
-import type { Customer, PhysicalAddress } from '../vendor/contact';
+import type { Customer, PhysicalAddress, Vendor } from '../vendor/contact';
 import type { Body } from '../writes';
 import { countryFrom, present, timesOf } from './common';
 
@@ -40,8 +42,13 @@ function addressesOf(
 }
 
 /** The unified contact, or nothing when the record has no unified equivalent. */
-export function contactFrom(role: Role, record: Customer): Contact | undefined {
+export function contactFrom(
+  role: Role,
+  record: Customer | Vendor,
+): Contact | undefined {
   const { MetaData } = record;
+  // The fields that only one of the two roles has.
+  const { ShipAddr, AcctNum }: Partial<Customer & Vendor> = record;
   const found = Contact.safeParse(
     present({
       id: `${role}:${record.Id}`,
@@ -57,10 +64,11 @@ export function contactFrom(role: Role, record: Customer): Contact | undefined {
       email: record.PrimaryEmailAddr?.Address,
       phone: record.PrimaryPhone?.FreeFormNumber,
       website: record.WebAddr?.URI,
+      accountNumber: AcctNum,
       currency: record.CurrencyRef?.value,
       addresses: [
         ...addressesOf('billing', record.BillAddr),
-        ...addressesOf('shipping', record.ShipAddr),
+        ...addressesOf('shipping', ShipAddr),
       ],
     }),
   );
@@ -131,6 +139,19 @@ function addressesTo(
   };
 }
 
+/** The account number, which only a vendor keeps. */
+function accountNumberTo(
+  role: Role,
+  value: string | undefined,
+): { readonly entries: readonly Entry[]; readonly issues: readonly Issue[] } {
+  if (value === undefined) {
+    return { entries: [], issues: [] };
+  }
+  return role === 'vendor'
+    ? { entries: [['AcctNum', value]], issues: [] }
+    : { entries: [], issues: [{ path: 'accountNumber', message: NO_VALUE }] };
+}
+
 /** The fields of a customer or vendor from the unified fields given, and what cannot be written. */
 export function contactBody(
   role: Role,
@@ -144,9 +165,15 @@ export function contactBody(
     const value = fields[from];
     return value === undefined ? [] : [[to, { [inner]: value }]];
   });
+  const account = accountNumberTo(role, fields.accountNumber);
   const { entries, issues } = addressesTo(role, fields.addresses ?? []);
   return {
-    body: Object.fromEntries([...texts, ...wrapped, ...entries]),
-    issues,
+    body: Object.fromEntries([
+      ...texts,
+      ...wrapped,
+      ...account.entries,
+      ...entries,
+    ]),
+    issues: [...account.issues, ...issues],
   };
 }

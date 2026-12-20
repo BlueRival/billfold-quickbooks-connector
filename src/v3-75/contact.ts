@@ -84,12 +84,16 @@ export function contactsOf(settings: Settings): HandlerOf<'contact'> {
     // Core lets through no change of role and no addresses.
     update: async (ctx, id, changes, { expectedVersion }) => {
       const parts = idParts(id, ROLES);
-      return parts === undefined
-        ? err(createError('not_found'))
+      if (parts === undefined) {
+        return err(createError('not_found'));
+      }
+      const { body, issues } = contactBody(parts.prefix, changes);
+      return issues.length > 0
+        ? err(createError('unsupported', { issues }))
         : await changeOne(ctx, targets[parts.prefix], {
             id: parts.id,
             expectedVersion,
-            body: contactBody(parts.prefix, changes).body,
+            body,
           });
     },
   };
