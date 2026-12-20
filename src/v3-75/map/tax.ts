@@ -26,9 +26,7 @@ function scaled(value: number, scale: number): bigint | undefined {
 const SCALE = 10;
 
 /** The exact sum of the values as a decimal string, or nothing when one is missing or not plain. */
-function sumOf(
-  values: readonly (number | undefined)[],
-): string | undefined {
+function sumOf(values: readonly (number | undefined)[]): string | undefined {
   const parts = values.map(value =>
     value === undefined ? undefined : scaled(value, SCALE),
   );
