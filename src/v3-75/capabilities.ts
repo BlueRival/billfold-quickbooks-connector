@@ -32,13 +32,27 @@ const READS = {
 // Deleted transactions are listed from Change Data Capture, which reaches back 30 days.
 const TRANSACTION_READS = { ...READS, deletedWithinDays: 30 } as const;
 
+const WRITE = { read: true, create: 'optional', update: 'optional' } as const;
+
+// Name and Description hold at most 100 characters (the Account page, and fault 2050 in the
+// sandbox). A type changes only with a sub type to match, and a sparse update that sends a type
+// alone is ignored (sandbox calls, 2026-12-20), so the type is written on create only. CurrencyRef
+// is read only.
 export const ACCOUNT = {
   ...READS,
-  fields: readOnly(
-    [...RECORD, 'code', 'name', 'description', 'type', 'currency', 'parentId'],
-    // TaxCodeRef names a tax code, not a tax rate.
-    ['taxRateId'],
-  ),
+  optimisticConcurrency: true,
+  fields: {
+    ...readOnly(
+      [...RECORD, 'currency'],
+      // TaxCodeRef names a tax code, not a tax rate.
+      ['taxRateId'],
+    ),
+    name: { ...WRITE, create: 'required' as const, maxLength: 100 },
+    description: { ...WRITE, maxLength: 100 },
+    code: WRITE,
+    parentId: WRITE,
+    type: { ...READ, create: 'required' as const },
+  },
 };
 
 const ADDRESS = [

@@ -26,6 +26,34 @@ const BY_CODE: Readonly<Record<string, Classification>> = {
   '610': { kind: 'error', code: 'not_found', vendorCode: '610' },
   // "Stale Object Error": the SyncToken sent is not the latest (sandbox call, 2026-12-20).
   '5010': { kind: 'error', code: 'conflict', vendorCode: '5010' },
+  // Another account has this name (sandbox call, 2026-12-20).
+  '6240': {
+    kind: 'error',
+    code: 'rejected',
+    reason: 'duplicate_name',
+    vendorCode: '6240',
+  },
+  // Values the unified schema allows and Intuit refuses (sandbox calls, 2026-12-20): 6000 a business
+  // rule, such as a number another account has or a parent of another type; 2180 a name with a
+  // colon; 2050 a text longer than allowed.
+  '6000': {
+    kind: 'error',
+    code: 'rejected',
+    reason: 'other',
+    vendorCode: '6000',
+  },
+  '2180': {
+    kind: 'error',
+    code: 'rejected',
+    reason: 'other',
+    vendorCode: '2180',
+  },
+  '2050': {
+    kind: 'error',
+    code: 'rejected',
+    reason: 'other',
+    vendorCode: '2050',
+  },
 };
 
 export function classify({ status, bodyText }: HttpResponse): Classification {

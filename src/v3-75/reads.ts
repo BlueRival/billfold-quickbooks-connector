@@ -12,7 +12,12 @@ import {
   err,
   ok,
 } from 'billfold/connector';
-import type { CallContext, ObjectHandler, Result } from 'billfold/connector';
+import type {
+  CallContext,
+  HttpRequest,
+  ObjectHandler,
+  Result,
+} from 'billfold/connector';
 import type { ListQuery, Page } from 'billfold';
 import { z } from 'zod';
 import type { Settings } from '../options';
@@ -116,6 +121,22 @@ export function listOf<R>(
   };
 }
 
+/** Sends one request whose answer holds one record, and refuses an answer without one. */
+export async function sendOne<R>(
+  ctx: CallContext,
+  request: HttpRequest,
+  schema: z.ZodType<R | undefined>,
+): Promise<Result<R>> {
+  const found = await ctx.http.json(request, schema, classify);
+  if (!found.ok) {
+    return found;
+  }
+  const record = found.value.value;
+  return record === undefined
+    ? err(createError('response_invalid'))
+    : ok(record);
+}
+
 /** Reads one record by its path, for example `account/7`. */
 export async function readOne<R>(
   ctx: CallContext,
@@ -131,16 +152,5 @@ export async function readOne<R>(
     readonly schema: z.ZodType<R | undefined>;
   },
 ): Promise<Result<R>> {
-  const found = await ctx.http.json(
-    readOf(settings, ctx, path, operation),
-    schema,
-    classify,
-  );
-  if (!found.ok) {
-    return found;
-  }
-  const record = found.value.value;
-  return record === undefined
-    ? err(createError('response_invalid'))
-    : ok(record);
+  return await sendOne(ctx, readOf(settings, ctx, path, operation), schema);
 }

@@ -1,5 +1,10 @@
-import type { ListQuery } from 'billfold';
-import type { HttpClient, JsonValue } from 'billfold/connector';
+import type {
+  AccountCreate,
+  AccountUpdate,
+  ListQuery,
+  UpdateOptions,
+} from 'billfold';
+import type { HttpClient, HttpRequest, JsonValue } from 'billfold/connector';
 import { RemoteId } from 'billfold';
 import { encodeCursor } from 'billfold/connector';
 import { describe, expect, it } from 'vitest';
@@ -209,5 +214,181 @@ describe('the accounts of QuickBooks v3-75', () => {
       'not_found',
       'not_found',
     ]);
+  });
+});
+
+const create = async (http: HttpClient, input: AccountCreate) => {
+  if (accounts.create === undefined) {
+    throw new Error('The adapter has no create of an account.');
+  }
+  return await accounts.create(callContext(http), input);
+};
+
+const update = async (
+  http: HttpClient,
+  changes: AccountUpdate,
+  options: UpdateOptions = {},
+) => {
+  if (accounts.update === undefined) {
+    throw new Error('The adapter has no update of an account.');
+  }
+  return await accounts.update(
+    callContext(http),
+    RemoteId.parse('81'),
+    changes,
+    options,
+  );
+};
+
+const saved = reply({ Account: RECORD, time: 'x' });
+const bodies = (sent: readonly HttpRequest[]) =>
+  sent.map(({ body }) => body?.kind === 'json' && body.value);
+
+describe('writes of QuickBooks Online accounts', () => {
+  it('creates an account with every field it can write', async () => {
+    const { http, sent } = mockHttp([saved]);
+    const result = await create(http, {
+      name: 'Flour',
+      code: '1300',
+      description: 'Stock on hand',
+      type: 'inventory',
+      parentId: RemoteId.parse('12'),
+    });
+    expect(sent.map(({ query }) => query?.['minorversion'])).toEqual(['75']);
+    expect(sent.map(({ query: _query, ...rest }) => rest)).toEqual([
+      {
+        method: 'POST',
+        url: `${BASE}/account`,
+        headers: {
+          accept: 'application/json',
+          'content-type': 'application/json',
+        },
+        body: {
+          kind: 'json',
+          value: {
+            Name: 'Flour',
+            AcctNum: '1300',
+            Description: 'Stock on hand',
+            ParentRef: { value: '12' },
+            AccountType: 'Other Current Asset',
+            AccountSubType: 'Inventory',
+          },
+        },
+        operation: 'account.create',
+        retrySafe: true,
+      },
+    ]);
+    expect(result.ok && result.value).toEqual(
+      expect.objectContaining({ id: '81', version: '2', type: 'inventory' }),
+    );
+  });
+
+  it('sends a new request id with each write, so a retry is not a second write', async () => {
+    const { http, sent } = mockHttp([saved, saved]);
+    await create(http, { name: 'Rent', type: 'expense' });
+    await create(http, { name: 'Rent', type: 'expense' });
+    const ids = sent.map(({ query }) => query?.['requestid'] ?? '');
+    expect(ids[0]).toMatch(/^[\da-f-]{36}$/u);
+    expect(ids[1]).not.toBe(ids[0]);
+  });
+
+  it.each([
+    [
+      'current_asset',
+      {
+        AccountType: 'Other Current Asset',
+        AccountSubType: 'OtherCurrentAssets',
+      },
+    ],
+    ['expense', { AccountType: 'Expense' }],
+    ['non_current_liability', { AccountType: 'Long Term Liability' }],
+  ] as const)('creates the type %s', async (type, sentType) => {
+    const { http, sent } = mockHttp([saved]);
+    await create(http, { name: 'Rent', type });
+    expect(bodies(sent)).toEqual([{ Name: 'Rent', ...sentType }]);
+  });
+
+  it('refuses a saved account that has no unified equivalent', async () => {
+    const record = { ...RECORD, AccountType: 'Non-Posting' };
+    const { http } = mockHttp([reply({ Account: record, time: 'x' })]);
+    const result = await create(http, { name: 'Flour', type: 'expense' });
+    expect(result.ok || result.error.code).toBe('response_invalid');
+  });
+
+  it('changes only the fields given, at the version given', async () => {
+    const { http, sent } = mockHttp([saved]);
+    const result = await update(
+      http,
+      {
+        name: 'Rye',
+        code: '1310',
+        description: 'Grain',
+        parentId: RemoteId.parse('14'),
+      },
+      { expectedVersion: '2' },
+    );
+    expect(
+      sent.map(({ method, url, operation, retrySafe }) => ({
+        method,
+        url,
+        operation,
+        retrySafe,
+      })),
+    ).toEqual([
+      {
+        method: 'POST',
+        url: `${BASE}/account`,
+        operation: 'account.update',
+        retrySafe: true,
+      },
+    ]);
+    expect(bodies(sent)).toEqual([
+      {
+        Id: '81',
+        SyncToken: '2',
+        sparse: true,
+        Name: 'Rye',
+        AcctNum: '1310',
+        Description: 'Grain',
+        ParentRef: { value: '14' },
+      },
+    ]);
+    expect(result.ok && result.value.id).toBe('81');
+  });
+
+  it('reads the latest version first when none is given', async () => {
+    const { http, sent } = mockHttp([saved, saved]);
+    await update(http, { name: 'Rye' });
+    expect(sent.map(({ method, url }) => `${method} ${url}`)).toEqual([
+      `GET ${BASE}/account/81`,
+      `POST ${BASE}/account`,
+    ]);
+    expect(bodies(sent)[1]).toEqual({
+      Id: '81',
+      SyncToken: '2',
+      sparse: true,
+      Name: 'Rye',
+    });
+  });
+
+  it('hands on a failed read before an update, and sends nothing more', async () => {
+    const fault = { Fault: { Error: [{ code: '610' }] } };
+    const { http, sent } = mockHttp([reply(fault, 400)]);
+    const result = await update(http, { name: 'Rye' });
+    expect([result.ok || result.error.code, sent.length]).toEqual([
+      'not_found',
+      1,
+    ]);
+  });
+
+  it('hands on a refused write', async () => {
+    const stale = { Fault: { Error: [{ code: '5010' }] } };
+    const { http } = mockHttp([reply(stale, 400)]);
+    const result = await update(
+      http,
+      { name: 'Rye' },
+      { expectedVersion: '1' },
+    );
+    expect(result.ok || result.error.code).toBe('conflict');
   });
 });

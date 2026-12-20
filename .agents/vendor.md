@@ -176,6 +176,9 @@ Source: DOC develop/troubleshooting/error-codes.
   property; 2020 Required param missing; 2030 Invalid ID; 2050 Invalid String Length; 2060 Invalid Date Format; 2090 Invalid Number;
   2120 Invalid Type; 2140 Invalid Amount; 2170 Invalid Enumeration; 2220 Invalid Currency Type. (Stale object / SyncToken mismatch
   code: NOT STATED on page section read; code 5010 "Stale Object Error" is commonly seen but not confirmed in docs read.)
+- Sandbox calls, 2026-12-20, Account writes: 6240 duplicate name (element Name); 2180 a name with a colon; 2050 a string
+  over 100 characters; 6000 business validation (duplicate AcctNum, element AcctNum; ParentRef of another type, element
+  ParentRef.value); 2010 for a missing parent id; 5010 for a stale SyncToken. All with status 400.
 - OAuth errors: error, error_description, invalid_grant (expired/stale/duplicated refresh token or auth code).
 
 ## 9. Data conventions
@@ -232,6 +235,13 @@ MetaData {CreateTime, LastUpdatedTime}. Page names under DOC api/accounting/all-
 - AccountType values (XSD AccountTypeEnum, 16): Bank, Accounts Receivable, Other Current Asset, Fixed Asset, Other Asset,
   Accounts Payable, Credit Card, Other Current Liability, Long Term Liability, Equity, Income, Cost of Goods Sold, Expense,
   Other Income, Other Expense, Non-Posting.
+- Sandbox calls, 2026-12-20: create needs Name plus AccountType (or AccountSubType); Intuit picks a sub type when none
+  is sent (Expense: Travel; Bank: CashOnHand; Other Expense: Depreciation; Other Current Asset: EmployeeCashAdvances).
+  Sparse update (Id, SyncToken, sparse: true) works for Name, AcctNum, Description, ParentRef and Active, although the
+  page shows only a full update. A sparse update with AccountType alone answers 200 and changes nothing (SyncToken
+  unchanged); a type changes with a matching AccountSubType. ParentRef alone makes a sub-account when the types match;
+  SubAccount need not be sent. CurrencyRef on create is ignored without an error in a company without multicurrency.
+  An 8-character AcctNum was accepted in the US sandbox, against the 7 the page states.
 - Parent/sub: types OpeningBalanceEquity, UndepositedFunds, RetainedEarnings, CashReceiptIncome, CashExpenditureExpense,
   ExchangeGainOrLoss cannot have sub accounts nor be sub accounts.
 - AccountSubType values (XSD AccountSubTypeEnum, 298 entries incl. region specific; which are valid per AccountType is on the Account

@@ -1,11 +1,16 @@
-// Account to the unified Account.
+// Account to the unified Account, and the unified fields to the body of a write.
 // Written from https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/account
+// Writes, settled by sandbox calls on 2026-12-20: a create needs Name and AccountType; a sparse
+// update changes Name, AcctNum, Description and ParentRef alone, although the page shows only a
+// full update; a sub-account takes its parent's AccountType. Other Current Asset is sent with the
+// sub type OtherCurrentAssets, so that it is not read back as another unified type.
 // Other Current Asset with the sub type Inventory is the unified `inventory`. Non-Posting accounts have
 // no unified type and are refused (question on billfold#7). TaxCodeRef names a tax code, not a rate,
 // so `taxRateId` is not filled.
 
 import { Account as UnifiedAccount } from 'billfold';
-import type { AccountType } from 'billfold';
+import type { AccountType, AccountUpdate } from 'billfold';
+import type { JsonValue } from 'billfold/connector';
 import type { Account } from '../vendor/account';
 import { present, utc } from './common';
 
@@ -55,4 +60,50 @@ export function accountFrom(account: Account): UnifiedAccount | undefined {
     }),
   );
   return found.data;
+}
+
+// The type and sub type that each unified type is written as.
+const SENT_TYPES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  ...Object.fromEntries(
+    Object.entries(TYPES).map(([vendor, type]) => [
+      type,
+      { AccountType: vendor },
+    ]),
+  ),
+  current_asset: {
+    AccountType: 'Other Current Asset',
+    AccountSubType: 'OtherCurrentAssets',
+  },
+  inventory: {
+    AccountType: 'Other Current Asset',
+    AccountSubType: 'Inventory',
+  },
+};
+
+/** The type of an account to create, as QuickBooks names it. */
+export const sentTypeOf = (
+  type: AccountType,
+): Readonly<Record<string, string>> | undefined => SENT_TYPES[type];
+
+// The text fields, by their unified and their QuickBooks name.
+const TEXTS = [
+  ['name', 'Name'],
+  ['code', 'AcctNum'],
+  ['description', 'Description'],
+] as const;
+
+/** The fields given that both a create and an update write. */
+export function accountBody(fields: AccountUpdate): {
+  readonly [key: string]: JsonValue;
+} {
+  const { parentId } = fields;
+  return {
+    ...Object.fromEntries(
+      TEXTS.flatMap(([from, to]) => {
+        const value = fields[from];
+        return value === undefined ? [] : [[to, value]];
+      }),
+    ),
+    ...(parentId === undefined ? {} : { ParentRef: { value: parentId } }),
+  };
 }

@@ -2,8 +2,10 @@
 // Written from:
 // - https://developer.intuit.com/app/developer/qbo/docs/learn/rest-api-features
 // - https://developer.intuit.com/app/developer/qbo/docs/learn/explore-the-quickbooks-online-api/minor-versions
+// - https://developer.intuit.com/app/developer/qbo/docs/learn/learn-basic-field-definitions (Request ID)
 
-import type { CallContext, HttpRequest } from 'billfold/connector';
+import { randomUUID } from 'node:crypto';
+import type { CallContext, HttpRequest, JsonValue } from 'billfold/connector';
 import type { Settings } from '../options';
 
 const BASE = {
@@ -28,6 +30,35 @@ export function readOf(
     query: { minorversion: MINOR_VERSION },
     operation,
     retrySafe: true,
+  };
+}
+
+/**
+ * A write to one path under the company, for example `account`. Each carries a new `requestid`:
+ * "If our service receives another request with the same request ID, instead of performing the
+ * operation again or returning an error, it can recognize and send the same response for the
+ * original request" (Request ID, at most 50 characters). So a retry never writes twice.
+ */
+export function writeOf(
+  settings: Settings,
+  ctx: CallContext,
+  {
+    path,
+    operation,
+    body,
+  }: {
+    readonly path: string;
+    readonly operation: string;
+    readonly body: JsonValue;
+  },
+): HttpRequest {
+  const read = readOf(settings, ctx, path, operation);
+  return {
+    ...read,
+    method: 'POST',
+    headers: { ...read.headers, 'content-type': 'application/json' },
+    query: { ...read.query, requestid: randomUUID() },
+    body: { kind: 'json', value: body },
   };
 }
 
