@@ -6,35 +6,10 @@ import { AdapterId } from 'billfold/connector';
 import type { Adapter } from 'billfold/connector';
 import type { Settings } from '../options';
 import { accountsOf } from './account';
+import { ACCOUNT, CONTACT } from './capabilities';
 import { classify } from './classify';
 import { companyOf } from './company';
-
-const READ_ONLY = {
-  read: true,
-  create: 'unsupported',
-  update: 'unsupported',
-} as const;
-
-const ACCOUNT = {
-  fields: {
-    id: READ_ONLY,
-    version: READ_ONLY,
-    createdAt: READ_ONLY,
-    updatedAt: READ_ONLY,
-    status: READ_ONLY,
-    code: READ_ONLY,
-    name: READ_ONLY,
-    description: READ_ONLY,
-    type: READ_ONLY,
-    currency: READ_ONLY,
-    parentId: READ_ONLY,
-    // TaxCodeRef names a tax code, not a tax rate.
-    taxRateId: { ...READ_ONLY, read: false },
-  },
-  createModes: [],
-  modifiedSince: 'reliable',
-  optimisticConcurrency: false,
-} as const;
+import { contactsOf } from './contact';
 
 export function adapterOf(settings: Settings): Adapter {
   return {
@@ -42,7 +17,7 @@ export function adapterOf(settings: Settings): Adapter {
     capabilities: {
       contactRoles: 'separate',
       currencies: 'any',
-      objects: { account: ACCOUNT },
+      objects: { account: ACCOUNT, contact: CONTACT },
       reports: {},
     },
     limits: [
@@ -51,6 +26,9 @@ export function adapterOf(settings: Settings): Adapter {
     ],
     classify,
     company: companyOf(settings),
-    objects: { account: accountsOf(settings) },
+    objects: {
+      account: accountsOf(settings),
+      contact: contactsOf(settings),
+    },
   };
 }

@@ -7,18 +7,14 @@
 // DefaultTimeZone (2026-12-20). A value that is not a two-letter code or a time zone this runtime
 // knows is left out.
 
-import { CompanyInfo, CountryCode } from 'billfold';
+import { CompanyInfo } from 'billfold';
 import type { TenantId } from 'billfold';
 import { MONTHS } from '../vendor/company';
+import { countryFrom } from './common';
 import type {
   CompanyInfoResponse,
   PreferencesResponse,
 } from '../vendor/company';
-
-function countryFrom(country: string | undefined): object {
-  const code = CountryCode.safeParse(country);
-  return code.success ? { countryCode: code.data } : {};
-}
 
 function timeZoneFrom(timeZone: string | undefined): object {
   if (timeZone === undefined) {

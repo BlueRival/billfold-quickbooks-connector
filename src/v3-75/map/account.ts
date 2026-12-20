@@ -7,6 +7,7 @@
 import { Account as UnifiedAccount } from 'billfold';
 import type { AccountType } from 'billfold';
 import type { Account } from '../vendor/account';
+import { present, utc } from './common';
 
 const TYPES: Readonly<Record<string, AccountType>> = {
   Bank: 'bank',
@@ -34,15 +35,6 @@ function typeOf({
     ? 'inventory'
     : TYPES[type];
 }
-
-/** A time with an offset, as the same instant in UTC. */
-const utc = (time: string): string => new Date(time).toISOString();
-
-/** The same fields without those that have no value, since an optional field is left out. */
-const present = (fields: object): object =>
-  Object.fromEntries(
-    Object.entries(fields).filter(([, value]) => value !== undefined),
-  );
 
 /** The unified account, or nothing when the account has no unified equivalent. */
 export function accountFrom(account: Account): UnifiedAccount | undefined {

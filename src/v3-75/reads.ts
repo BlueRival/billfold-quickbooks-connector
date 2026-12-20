@@ -1,0 +1,141 @@
+// Reads records through the query language, a page at a time, and one record by its path.
+// Written from https://developer.intuit.com/app/developer/qbo/docs/learn/explore-the-quickbooks-online-api/data-queries:
+// STARTPOSITION counts from 1, MAXRESULTS is at most 1000, and filters are joined with AND.
+// "Active IN (true, false)" also finds inactive list records. A query answers with no totalCount
+// (sandbox call, 2026-12-20), so a full page means there may be more.
+
+import {
+  createError,
+  decodeCursor,
+  encodeCursor,
+  err,
+  ok,
+} from 'billfold/connector';
+import type { CallContext, ObjectHandler, Result } from 'billfold/connector';
+import type { ListQuery, Page } from 'billfold';
+import { z } from 'zod';
+import type { Settings } from '../options';
+import { classify } from './classify';
+import { queryOf, readOf } from './request';
+
+const MAX_RESULTS = 1000;
+
+/** One entity of a list. Its schema reads a QueryResponse, with nothing for a record it cannot map. */
+export interface Entity<R> {
+  /** The name of the entity in the query language, for example `Account`. */
+  readonly name: string;
+  readonly schema: z.ZodType<readonly (R | undefined)[]>;
+}
+
+/** Where a list goes on: the entity, by its place in the list, and the first record to read. */
+const Cursor = z.strictObject({
+  v: z.literal(1),
+  part: z.int().min(0),
+  position: z.int().min(1),
+});
+type Cursor = z.infer<typeof Cursor>;
+
+const START: Cursor = { v: 1, part: 0, position: 1 };
+
+function cursorOf(cursor: string | undefined): Result<Cursor> {
+  return cursor === undefined ? ok(START) : decodeCursor(cursor, Cursor);
+}
+
+function statementOf(
+  entity: string,
+  query: ListQuery,
+  position: number,
+): string {
+  const filters = [
+    ...(query.modifiedSince === undefined
+      ? []
+      : [`MetaData.LastUpdatedTime > '${query.modifiedSince}'`]),
+    ...(query.includeArchived === true ? ['Active in (true, false)'] : []),
+  ];
+  const where = filters.length === 0 ? '' : ` where ${filters.join(' and ')}`;
+  const size = String(query.pageSize ?? MAX_RESULTS);
+  return `select * from ${entity}${where} startposition ${String(position)} maxresults ${size}`;
+}
+
+/** The records, or nothing when one of them could not be mapped. */
+function mapped<R>(
+  records: readonly (R | undefined)[],
+): readonly R[] | undefined {
+  const items = records.flatMap(record =>
+    record === undefined ? [] : [record],
+  );
+  return items.length === records.length ? items : undefined;
+}
+
+/** The cursor of the next page: further on in this entity, the start of the next, or none. */
+function nextOf(
+  at: Cursor,
+  count: number,
+  { pageSize = MAX_RESULTS }: ListQuery,
+  parts: number,
+): string | undefined {
+  if (count === pageSize) {
+    return encodeCursor({ ...at, position: at.position + count });
+  }
+  const part = at.part + 1;
+  return part < parts ? encodeCursor({ v: 1, part, position: 1 }) : undefined;
+}
+
+type List<R> = NonNullable<ObjectHandler<R, never, never>['list']>;
+
+/** Lists each entity to its end, in the order given. */
+export function listOf<R>(
+  settings: Settings,
+  entities: readonly Entity<R>[],
+): List<R> {
+  return async (ctx: CallContext, query: ListQuery) => {
+    const at = cursorOf(query.cursor);
+    const entity = at.ok ? entities[at.value.part] : undefined;
+    if (!at.ok || entity === undefined) {
+      return at.ok ? err(createError('cursor_expired')) : at;
+    }
+    const statement = statementOf(entity.name, query, at.value.position);
+    const found = await ctx.http.json(
+      queryOf(settings, ctx, statement),
+      entity.schema,
+      classify,
+    );
+    const items = found.ok ? mapped(found.value.value) : undefined;
+    if (!found.ok || items === undefined) {
+      return found.ok ? err(createError('response_invalid')) : found;
+    }
+    const next = nextOf(at.value, items.length, query, entities.length);
+    const page: Page<R> =
+      next === undefined ? { items } : { items, nextCursor: next };
+    return ok(page);
+  };
+}
+
+/** Reads one record by its path, for example `account/7`. */
+export async function readOne<R>(
+  ctx: CallContext,
+  {
+    settings,
+    path,
+    operation,
+    schema,
+  }: {
+    readonly settings: Settings;
+    readonly path: string;
+    readonly operation: string;
+    readonly schema: z.ZodType<R | undefined>;
+  },
+): Promise<Result<R>> {
+  const found = await ctx.http.json(
+    readOf(settings, ctx, path, operation),
+    schema,
+    classify,
+  );
+  if (!found.ok) {
+    return found;
+  }
+  const record = found.value.value;
+  return record === undefined
+    ? err(createError('response_invalid'))
+    : ok(record);
+}
