@@ -4,7 +4,6 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/learn/explore-the-quickbooks-online-api/minor-versions
 // - https://developer.intuit.com/app/developer/qbo/docs/learn/learn-basic-field-definitions (Request ID)
 
-import { randomUUID } from 'node:crypto';
 import type { CallContext, HttpRequest, JsonValue } from 'billfold/connector';
 import type { Settings } from '../options';
 
@@ -57,7 +56,7 @@ export function writeOf(
     ...read,
     method: 'POST',
     headers: { ...read.headers, 'content-type': 'application/json' },
-    query: { ...read.query, requestid: randomUUID() },
+    query: { ...read.query, requestid: crypto.randomUUID() },
     body: { kind: 'json', value: body },
   };
 }
