@@ -5,9 +5,9 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/bill
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/vendorcredit
 // A sales line names its item (SalesItemLineDetail), and the item names the account. A purchase
-// line names an item (ItemBasedExpenseLineDetail) or an account (AccountBasedExpenseLineDetail);
-// an account line has no quantity or unit price. Tax, discounts and tracking are not written: the
-// capabilities list them as not writable, so core refuses them before this runs.
+// line names an item (ItemBasedExpenseLineDetail) or an account (AccountBasedExpenseLineDetail).
+// The capabilities say that an account line has no item, quantity or unit price, and that tax,
+// discounts and tracking are not written, so core refuses those before this runs.
 
 import { fromMinorUnits } from 'billfold';
 import type {
@@ -38,9 +38,7 @@ export interface Deal {
 }
 
 const ITEM_ONLY = 'A line of this document names an item and no account.';
-const BOTH = 'A line names an item or an account, not both.';
 const NEITHER = 'A line names an item or an account.';
-const NO_COUNT = 'A line that names an account has no quantity or unit price.';
 
 const numberOf = (name: string, value: string | undefined): Body =>
   value === undefined ? {} : { [name]: Number(value) };
@@ -72,19 +70,14 @@ const ACCOUNT_LINE = 'AccountBasedExpenseLineDetail';
 function purchaseDetail(line: DocumentLineWrite): Body | string {
   const { itemId, accountId } = line;
   if (itemId !== undefined) {
-    return accountId === undefined
-      ? itemDetail('ItemBasedExpenseLineDetail', line, itemId)
-      : BOTH;
+    return itemDetail('ItemBasedExpenseLineDetail', line, itemId);
   }
-  if (accountId === undefined) {
-    return NEITHER;
-  }
-  return line.quantity === undefined && line.unitPrice === undefined
-    ? {
+  return accountId === undefined
+    ? NEITHER
+    : {
         DetailType: ACCOUNT_LINE,
         [ACCOUNT_LINE]: { AccountRef: { value: accountId } },
-      }
-    : NO_COUNT;
+      };
 }
 
 export const PURCHASE: Deal = {

@@ -254,6 +254,16 @@ describe('the meaning of an answer of the Accounting API', () => {
     ],
     [
       400,
+      fault('6270'),
+      { kind: 'error', code: 'rejected', reason: 'other', vendorCode: '6270' },
+    ],
+    [
+      400,
+      fault('6520'),
+      { kind: 'error', code: 'rejected', reason: 'other', vendorCode: '6520' },
+    ],
+    [
+      400,
       fault('2210'),
       { kind: 'error', code: 'rejected', reason: 'other', vendorCode: '2210' },
     ],
