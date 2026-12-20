@@ -179,7 +179,10 @@ describe('creates of QuickBooks payments', () => {
       code: 'rejected',
       reason: 'other',
       issues: [
-        { path: 'allocations.0.documentId', message: 'No invoice has this id.' },
+        {
+          path: 'allocations.0.documentId',
+          message: 'No invoice has this id.',
+        },
       ],
     });
   });
