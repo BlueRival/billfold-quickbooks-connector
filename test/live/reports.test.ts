@@ -3,6 +3,7 @@
 
 import { LocalDate } from 'billfold';
 import type {
+  AgedReport,
   BalanceSheet,
   Connection,
   ProfitAndLoss,
@@ -71,6 +72,24 @@ const YEARS = [
   to: LocalDate.parse(to),
 }));
 
+const agedContacts = ({ contacts }: AgedReport) =>
+  contacts.map(({ contactId, amounts }) => [contactId, amounts]);
+
+// Today in the company's time zone, the one day core can age the open documents for.
+async function companyToday(connection: Connection): Promise<LocalDate> {
+  const company = await connection.company.get();
+  if (!company.ok) {
+    throw new Error('the company could not be read');
+  }
+  return LocalDate.parse(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: company.value.timeZone ?? 'UTC',
+    }).format(new Date()),
+  );
+}
+
+const AGED = ['agedReceivables', 'agedPayables'] as const;
+
 describe('a QuickBooks Online sandbox company', () => {
   let native: Connection;
   let computed: Connection;
@@ -125,4 +144,15 @@ describe('a QuickBooks Online sandbox company', () => {
       expect(sheetTotals(read.value)).toEqual(sheetTotals(made.value));
     },
   );
+
+  test.each(AGED)('gives the %s core computes, today', async report => {
+    const request = { asOf: await companyToday(native) };
+    const read = await native.reports[report](request);
+    const made = await computed.reports[report](request);
+    if (!read.ok || !made.ok) {
+      throw new Error('an aged report failed');
+    }
+    expect(agedContacts(read.value)).toEqual(agedContacts(made.value));
+    expect(read.value.totals).toEqual(made.value.totals);
+  });
 });
