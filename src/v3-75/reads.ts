@@ -192,7 +192,9 @@ export async function readOne<R>(
 }
 
 // An IN list on Id: "Only = and IN are supported for the ID field." The page states no limit
-// on its values; 100 at a time is a choice, not a settled limit.
+// on its values. Sandbox calls, 2026-12-20 (billfold#141): the limit is the length of the URL,
+// not the count. 500 ids (a URL of about 6,000 characters) are answered; 1,000 are refused with
+// 400 and 2,000 with 414. 100 at a time stays well inside it.
 const AT_ONCE = 100;
 // Ids are put in a statement, so only those made of safe characters are asked for.
 const SAFE_ID = /^[A-Za-z0-9-]+$/;

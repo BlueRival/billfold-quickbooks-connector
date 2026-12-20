@@ -242,12 +242,15 @@ const update = async (
 };
 
 const saved = reply({ Account: RECORD, time: 'x' });
+// The parent an input names, as a read by id answers it.
+const parent = reply({ Account: { Id: '12', SyncToken: '0' } });
+const missing = reply({ Fault: { Error: [{ code: '610' }] } }, 400);
 const bodies = (sent: readonly HttpRequest[]) =>
   sent.map(({ body }) => body?.kind === 'json' && body.value);
 
 describe('writes of QuickBooks Online accounts', () => {
   it('creates an account with every field it can write', async () => {
-    const { http, sent } = mockHttp([saved]);
+    const { http, sent: all } = mockHttp([parent, saved]);
     const result = await create(http, {
       name: 'Flour',
       code: '1300',
@@ -255,6 +258,7 @@ describe('writes of QuickBooks Online accounts', () => {
       type: 'inventory',
       parentId: RemoteId.parse('12'),
     });
+    const sent = all.slice(1);
     expect(sent.map(({ query }) => query?.['minorversion'])).toEqual(['75']);
     expect(sent.map(({ query: _query, ...rest }) => rest)).toEqual([
       {
@@ -333,7 +337,7 @@ describe('writes of QuickBooks Online accounts', () => {
   });
 
   it('changes only the fields given, at the version given', async () => {
-    const { http, sent } = mockHttp([saved]);
+    const { http, sent: all } = mockHttp([parent, saved]);
     const result = await update(
       http,
       {
@@ -344,6 +348,7 @@ describe('writes of QuickBooks Online accounts', () => {
       },
       { expectedVersion: '2' },
     );
+    const sent = all.slice(1);
     expect(
       sent.map(({ method, url, operation, retrySafe }) => ({
         method,
@@ -405,6 +410,56 @@ describe('writes of QuickBooks Online accounts', () => {
     const result = await update(http, { name: 'Rye' });
     expect([result.ok || result.error.code, sent.length]).toEqual([
       'not_found',
+      1,
+    ]);
+  });
+
+  // Sandbox, 2026-12-20: a parent that is not there is fault 2010, which names no field, so the
+  // parent is read first.
+  it.each([
+    [
+      'create',
+      async (http: HttpClient) =>
+        await create(http, {
+          name: 'Rye',
+          type: 'expense',
+          parentId: RemoteId.parse('12'),
+        }),
+    ],
+    [
+      'update',
+      async (http: HttpClient) =>
+        await update(
+          http,
+          { parentId: RemoteId.parse('12') },
+          { expectedVersion: '2' },
+        ),
+    ],
+  ])(
+    'refuses a %s whose parent is not there, and writes nothing',
+    async (_name, write) => {
+      const { http, sent } = mockHttp([missing]);
+      const result = await write(http);
+      expect(sent.map(({ method, url }) => `${method} ${url}`)).toEqual([
+        `GET ${BASE}/account/12`,
+      ]);
+      expect(result.ok || result.error).toMatchObject({
+        code: 'rejected',
+        reason: 'other',
+        issues: [{ path: 'parentId', message: 'No account has this id.' }],
+      });
+    },
+  );
+
+  it('hands on a failed read of the parent', async () => {
+    const { http, sent } = mockHttp([reply({}, 500)]);
+    const result = await create(http, {
+      name: 'Rye',
+      type: 'expense',
+      parentId: RemoteId.parse('12'),
+    });
+    expect([result.ok || result.error.code, sent.length]).toEqual([
+      'unavailable',
       1,
     ]);
   });

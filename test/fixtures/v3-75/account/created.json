@@ -8,6 +8,20 @@
     "type": "inventory",
     "parentId": "12"
   },
+  "before": [
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "Account": {
+          "Id": "12",
+          "SyncToken": "0"
+        }
+      }
+    }
+  ],
   "response": {
     "status": 200,
     "headers": {

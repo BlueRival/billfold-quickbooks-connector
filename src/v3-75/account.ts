@@ -10,6 +10,7 @@ import {
   sentTypeOf,
 } from './map/account';
 import { listOf, readOne } from './reads';
+import { checkParent } from './references';
 import { AccountQueryResponse, AccountResponse } from './vendor/account';
 import { changeOne, createOne } from './writes';
 
@@ -40,16 +41,24 @@ export function accountsOf(settings: Settings): HandlerOf<'account'> {
         operation: 'account.get',
         schema: SAVED,
       }),
-    create: async (ctx, input) =>
-      await createOne(ctx, target, {
-        ...accountBody(input),
-        ...sentTypeOf(input.type),
-      }),
-    update: async (ctx, id, changes, { expectedVersion }) =>
-      await changeOne(ctx, target, {
-        id,
-        expectedVersion,
-        body: accountBody(changes),
-      }),
+    create: async (ctx, input) => {
+      const parent = await checkParent(ctx, settings, input.parentId);
+      return parent.ok
+        ? await createOne(ctx, target, {
+            ...accountBody(input),
+            ...sentTypeOf(input.type),
+          })
+        : parent;
+    },
+    update: async (ctx, id, changes, { expectedVersion }) => {
+      const parent = await checkParent(ctx, settings, changes.parentId);
+      return parent.ok
+        ? await changeOne(ctx, target, {
+            id,
+            expectedVersion,
+            body: accountBody(changes),
+          })
+        : parent;
+    },
   };
 }

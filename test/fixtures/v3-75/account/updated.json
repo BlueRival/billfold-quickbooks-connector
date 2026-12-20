@@ -8,6 +8,56 @@
     "parentId": "14",
     "status": "archived"
   },
+  "before": [
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "Account": {
+          "Id": "14",
+          "SyncToken": "0"
+        }
+      }
+    },
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "Account": {
+          "Id": "81",
+          "SyncToken": "2",
+          "Name": "Flour",
+          "AcctNum": "1300",
+          "Description": "Stock on hand",
+          "Active": true,
+          "SubAccount": true,
+          "ParentRef": {
+            "value": "12"
+          },
+          "FullyQualifiedName": "Stock:Flour",
+          "Classification": "Asset",
+          "AccountType": "Other Current Asset",
+          "AccountSubType": "Inventory",
+          "CurrentBalance": 0,
+          "CurrencyRef": {
+            "value": "USD",
+            "name": "United States Dollar"
+          },
+          "MetaData": {
+            "CreateTime": "2026-11-13T10:25:02-08:00",
+            "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+          },
+          "domain": "QBO",
+          "sparse": false
+        },
+        "time": "2026-12-19T16:44:55.332-08:00"
+      }
+    }
+  ],
   "response": {
     "status": 200,
     "headers": {
