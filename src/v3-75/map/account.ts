@@ -104,6 +104,12 @@ const TEXTS = [
   ['description', 'Description'],
 ] as const;
 
+/** The unified path of each field an account write sends, by its QuickBooks name. */
+export const ACCOUNT_FIELDS: ReadonlyMap<string, string> = new Map([
+  ...TEXTS.map(([from, to]) => [to, from] as const),
+  ['ParentRef.value', 'parentId'],
+]);
+
 /** The fields given that both a create and an update write. */
 export function accountBody(fields: AccountUpdate): {
   readonly [key: string]: JsonValue;

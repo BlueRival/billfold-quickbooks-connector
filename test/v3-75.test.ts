@@ -2,7 +2,10 @@ import type { JsonValue } from 'billfold/connector';
 import { describe, expect, it } from 'vitest';
 import { quickbooks } from '../../../connectors/quickbooks/src';
 import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
-import { classify } from '../../../connectors/quickbooks/src/v3-75/classify';
+import {
+  classify,
+  classifyFor,
+} from '../../../connectors/quickbooks/src/v3-75/classify';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';
 
 const adapter = adapterOf(SETTINGS);
@@ -41,10 +44,10 @@ const inspectWith = async (body: JsonValue, status = 200) => {
 
 /** A body with one error of the Accounting API. */
 // The form of a Fault as the sandbox returned it on 2026-12-20, with the text shortened.
-const fault = (code: string): string =>
+const fault = (code: string, element = ''): string =>
   JSON.stringify({
     Fault: {
-      Error: [{ Message: 'Message', Detail: 'Detail', code, element: '' }],
+      Error: [{ Message: 'Message', Detail: 'Detail', code, element }],
       type: 'ValidationFault',
     },
     time: '2026-12-19T16:41:35.098-08:00',
@@ -216,5 +219,42 @@ describe('the meaning of an answer of the Accounting API', () => {
     [400, 'not json', { kind: 'error', code: 'internal', vendorCode: '400' }],
   ])('reads %i %s', (status, bodyText, meaning) => {
     expect(classify({ status, headers: {}, bodyText })).toEqual(meaning);
+  });
+});
+
+const answer = (bodyText: string, status = 400) => ({
+  status,
+  headers: {},
+  bodyText,
+});
+
+describe('the field a refusal of the Accounting API names', () => {
+  const classifyName = classifyFor(new Map([['Name', 'name']]));
+
+  it('gives the unified path of the element the fault names', () => {
+    expect(classifyName(answer(fault('6240', 'Name')))).toEqual({
+      kind: 'error',
+      code: 'rejected',
+      reason: 'duplicate_name',
+      vendorCode: '6240',
+      paths: ['name'],
+    });
+  });
+
+  it.each([
+    ['an element the table does not name', fault('6000', 'Other')],
+    ['an empty element', fault('6000')],
+    ['a name of the table object itself', fault('6000', 'constructor')],
+  ])('gives no path for %s', (_case, bodyText) => {
+    expect(classifyName(answer(bodyText))).toEqual({
+      kind: 'error',
+      code: 'rejected',
+      reason: 'other',
+      vendorCode: '6000',
+    });
+  });
+
+  it('leaves an answer that is not a refusal as it is', () => {
+    expect(classifyName(answer('{}', 200))).toEqual({ kind: 'ok' });
   });
 });

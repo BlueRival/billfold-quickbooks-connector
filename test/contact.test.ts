@@ -263,7 +263,11 @@ const bodies = (sent: readonly HttpRequest[]) =>
 const lines = (sent: readonly HttpRequest[]) =>
   sent.map(({ method, url, operation }) => `${method} ${url} ${operation}`);
 const CUSTOMER_ROLE = { isCustomer: true, isVendor: false } as const;
-const VENDOR_ROLE = { isCustomer: false, isVendor: true } as const;
+const VENDOR_ROLE = {
+  isCustomer: false,
+  isVendor: true,
+  addresses: [],
+} as const;
 const savedCustomer = reply({ Customer: CUSTOMER, time: 'x' });
 const savedVendor = reply({ Vendor: VENDOR, time: 'x' });
 const STREET = { kind: 'billing', line1: '12 Oak Street' } as const;
@@ -430,5 +434,33 @@ describe('writes of QuickBooks Online contacts', () => {
       'not_found',
       0,
     ]);
+  });
+});
+
+describe('the field a refused contact write names', () => {
+  it.each([
+    ['DisplayName', 'name'],
+    ['CompanyName', 'companyName'],
+    ['GivenName', 'firstName'],
+    ['FamilyName', 'lastName'],
+    ['PrimaryEmailAddr', 'email'],
+    ['PrimaryPhone', 'phone'],
+    ['WebAddr', 'website'],
+    ['AcctNum', 'accountNumber'],
+  ])('reads element %s as %s', async (element, path) => {
+    const refused = { Fault: { Error: [{ code: '2210', element }] } };
+    const { http } = mockHttp([reply(refused, 400), reply(refused, 400)]);
+    const results = [
+      await create(http, {
+        name: 'Ada',
+        isCustomer: false,
+        isVendor: true,
+        addresses: [],
+      }),
+      await update(http, 'vendor:5', { name: 'Ada' }, { expectedVersion: '1' }),
+    ];
+    expect(
+      results.map(one => one.ok || one.error.issues?.map(i => i.path)),
+    ).toEqual([[path], [path]]);
   });
 });

@@ -409,3 +409,22 @@ describe('writes of QuickBooks Online accounts', () => {
     expect(result.ok || result.error.code).toBe('conflict');
   });
 });
+
+describe('the field a refused account write names', () => {
+  it.each([
+    ['Name', 'name'],
+    ['AcctNum', 'code'],
+    ['Description', 'description'],
+    ['ParentRef.value', 'parentId'],
+  ])('reads element %s as %s', async (element, path) => {
+    const refused = { Fault: { Error: [{ code: '6000', element }] } };
+    const { http } = mockHttp([reply(refused, 400), reply(refused, 400)]);
+    const results = [
+      await create(http, { name: 'Flour', type: 'inventory' }),
+      await update(http, { name: 'Rye' }, { expectedVersion: '1' }),
+    ];
+    expect(
+      results.map(one => one.ok || one.error.issues?.map(i => i.path)),
+    ).toEqual([[path], [path]]);
+  });
+});

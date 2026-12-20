@@ -15,12 +15,7 @@ import {
   err,
   ok,
 } from 'billfold/connector';
-import type {
-  CallContext,
-  HttpRequest,
-  ObjectHandler,
-  Result,
-} from 'billfold/connector';
+import type { CallContext, ObjectHandler, Result } from 'billfold/connector';
 import type { ListQuery, Page } from 'billfold';
 import { z } from 'zod';
 import type { Settings } from '../options';
@@ -154,7 +149,7 @@ export function listOf<R extends Changed>(
 }
 
 /** The record of an answer, refused when the answer holds none that is unified. */
-function recordOf<R>(
+export function recordOf<R>(
   found: Result<{ readonly value: Mapped<R> }>,
   leftOut: 'not_found' | 'response_invalid',
 ): Result<R> {
@@ -168,16 +163,6 @@ function recordOf<R>(
   return record === undefined
     ? err(createError('response_invalid'))
     : ok(record);
-}
-
-/** Sends one request whose answer holds one record, and refuses an answer without one. */
-export async function sendOne<R>(
-  ctx: CallContext,
-  request: HttpRequest,
-  schema: z.ZodType<Mapped<R>>,
-): Promise<Result<R>> {
-  const found = await ctx.http.json(request, schema, classify);
-  return recordOf(found, 'response_invalid');
 }
 
 /** Reads one record by its path, for example `account/7`. */

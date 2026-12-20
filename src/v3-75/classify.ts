@@ -1,9 +1,13 @@
-// What an answer of the Accounting API means.
+// What an answer of the Accounting API means, and which unified field a refusal names.
 // Written from:
 // - https://developer.intuit.com/app/developer/qbo/docs/develop/troubleshooting/error-codes
 // - https://developer.intuit.com/app/developer/qbo/docs/learn/limits-and-throttles
 
-import type { Classification, HttpResponse } from 'billfold/connector';
+import type {
+  Classification,
+  Classifier,
+  HttpResponse,
+} from 'billfold/connector';
 import { z } from 'zod';
 import { readJson } from '../json';
 
@@ -13,7 +17,14 @@ const THROTTLE_WAIT_MS = 60_000;
 const Fault = z.object({
   Fault: z.object({
     Error: z
-      .array(z.object({ code: z.string(), Message: z.string().optional() }))
+      .array(
+        z.object({
+          code: z.string(),
+          Message: z.string().optional(),
+          // The field the fault is about, by its QuickBooks name (sandbox calls, 2026-12-20).
+          element: z.string().optional(),
+        }),
+      )
       .min(1),
   }),
 });
@@ -60,9 +71,11 @@ const BY_CODE: Readonly<Record<string, Classification>> = {
   ),
 };
 
+const errorOf = (bodyText: string) => readJson(bodyText, Fault)?.Fault.Error[0];
+
 /** The code of a fault, or the first word of its message when the code is empty. */
 function faultCode(bodyText: string): string | undefined {
-  const error = readJson(bodyText, Fault)?.Fault.Error[0];
+  const error = errorOf(bodyText);
   return [error?.code, error?.Message?.split(' ')[0]].find(
     word => word !== undefined && word !== '',
   );
@@ -81,4 +94,19 @@ export function classify({ status, bodyText }: HttpResponse): Classification {
   }
   const vendorCode = faultCode(bodyText) ?? String(status);
   return BY_CODE[vendorCode] ?? { kind: 'error', code: 'internal', vendorCode };
+}
+
+/**
+ * Classifies like `classify`, and adds the unified path of the field a refusal names. `fields`
+ * maps a QuickBooks field name to its unified path; a name it does not hold adds no path.
+ */
+export function classifyFor(fields: ReadonlyMap<string, string>): Classifier {
+  return response => {
+    const meaning = classify(response);
+    const element = errorOf(response.bodyText)?.element;
+    const path = element === undefined ? undefined : fields.get(element);
+    return meaning.kind === 'error' && path !== undefined
+      ? { ...meaning, paths: [path] }
+      : meaning;
+  };
 }

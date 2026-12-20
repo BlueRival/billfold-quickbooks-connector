@@ -28,8 +28,18 @@ export const reply = (body: JsonValue, status = 200): HttpResponse => ({
 });
 
 // What core makes of a classification that is not `ok`, as far as these tests need.
-const failure = (meaning: Classification): BillfoldError =>
-  createError(meaning.kind === 'error' ? meaning.code : 'unavailable');
+// Paths become issues, as core makes them.
+function failure(meaning: Classification): BillfoldError {
+  if (meaning.kind !== 'error') {
+    return createError('unavailable');
+  }
+  const { code, paths } = meaning;
+  return paths === undefined
+    ? createError(code)
+    : createError(code, {
+        issues: paths.map(path => ({ path, message: 'Refused.' })),
+      });
+}
 
 export function mockHttp(replies: readonly HttpResponse[]): MockHttp {
   const sent: HttpRequest[] = [];

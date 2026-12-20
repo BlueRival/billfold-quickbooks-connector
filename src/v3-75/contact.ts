@@ -8,7 +8,7 @@ import { createError, err } from 'billfold/connector';
 import type { HandlerOf } from 'billfold/connector';
 import type { Settings } from '../options';
 import { idParts } from './map/common';
-import { contactBody, contactFrom, ROLES } from './map/contact';
+import { CONTACT_FIELDS, contactBody, contactFrom, ROLES } from './map/contact';
 import type { Role } from './map/contact';
 import { listOf, readOne } from './reads';
 import {
@@ -27,6 +27,7 @@ function targetsOf(
     customer: {
       settings,
       entity: 'customer',
+      fields: CONTACT_FIELDS,
       saved: CustomerResponse.transform(({ Customer }) =>
         contactFrom('customer', Customer),
       ),
@@ -35,6 +36,7 @@ function targetsOf(
     vendor: {
       settings,
       entity: 'vendor',
+      fields: CONTACT_FIELDS,
       saved: VendorResponse.transform(({ Vendor }) =>
         contactFrom('vendor', Vendor),
       ),

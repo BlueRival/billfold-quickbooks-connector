@@ -3,7 +3,12 @@
 
 import type { HandlerOf } from 'billfold/connector';
 import type { Settings } from '../options';
-import { accountBody, accountFrom, sentTypeOf } from './map/account';
+import {
+  ACCOUNT_FIELDS,
+  accountBody,
+  accountFrom,
+  sentTypeOf,
+} from './map/account';
 import { listOf, readOne } from './reads';
 import { AccountQueryResponse, AccountResponse } from './vendor/account';
 import { changeOne, createOne } from './writes';
@@ -15,6 +20,7 @@ export function accountsOf(settings: Settings): HandlerOf<'account'> {
     settings,
     entity: 'account',
     saved: SAVED,
+    fields: ACCOUNT_FIELDS,
     version: AccountResponse.transform(({ Account }) => Account.SyncToken),
   };
   return {

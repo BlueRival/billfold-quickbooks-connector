@@ -88,6 +88,12 @@ const WRAPPED = [
   ['website', 'WebAddr', 'URI'],
 ] as const;
 
+/** The unified path of each field a contact write sends, by its QuickBooks name. */
+export const CONTACT_FIELDS: ReadonlyMap<string, string> = new Map([
+  ...[...TEXTS, ...WRAPPED].map(([from, to]) => [to, from] as const),
+  ['AcctNum', 'accountNumber'],
+]);
+
 /** Where each kind of address goes, for each role. */
 const SLOTS: Readonly<Record<Role, Partial<Record<Address['kind'], string>>>> =
   {

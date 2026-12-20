@@ -2,13 +2,21 @@
 // Written from https://developer.intuit.com/app/developer/qbo/docs/learn/learn-basic-field-definitions
 // (SyncToken). An update is sparse (sandbox calls, 2026-12-20: Account, Customer, Vendor) and
 // carries the SyncToken it changes: the version the host expects, or else the one just read.
+// A refusal names the field it is about by its QuickBooks name; each entity's table turns it into
+// the unified path.
 
 import { ok } from 'billfold/connector';
-import type { CallContext, JsonValue, Result } from 'billfold/connector';
+import type {
+  CallContext,
+  HttpRequest,
+  JsonValue,
+  Result,
+} from 'billfold/connector';
 import type { z } from 'zod';
 import type { Settings } from '../options';
 import type { Mapped } from './map/common';
-import { readOne, sendOne } from './reads';
+import { classifyFor } from './classify';
+import { readOne, recordOf } from './reads';
 import { writeOf } from './request';
 
 export type Body = { readonly [key: string]: JsonValue };
@@ -20,6 +28,8 @@ export interface Writable<R> {
   readonly entity: string;
   /** Reads the saved record from an answer. */
   readonly saved: z.ZodType<Mapped<R>>;
+  /** The unified path of each field, by its QuickBooks name. */
+  readonly fields: ReadonlyMap<string, string>;
 }
 
 /** One entity that can be changed. */
@@ -34,14 +44,24 @@ export interface Change {
   readonly body: Body;
 }
 
+async function send<R>(
+  ctx: CallContext,
+  { saved, fields }: Writable<R>,
+  request: HttpRequest,
+): Promise<Result<R>> {
+  const found = await ctx.http.json(request, saved, classifyFor(fields));
+  return recordOf(found, 'response_invalid');
+}
+
 export async function createOne<R>(
   ctx: CallContext,
-  { settings, entity, saved }: Writable<R>,
+  target: Writable<R>,
   body: Body,
 ): Promise<Result<R>> {
+  const { settings, entity } = target;
   const operation = `${entity}.create`;
   const request = writeOf(settings, ctx, { path: entity, operation, body });
-  return await sendOne(ctx, request, saved);
+  return await send(ctx, target, request);
 }
 
 async function versionOf<R>(
@@ -69,7 +89,7 @@ export async function changeOne<R>(
   if (!version.ok) {
     return version;
   }
-  const { settings, entity, saved } = target;
+  const { settings, entity } = target;
   const body = {
     Id: change.id,
     SyncToken: version.value,
@@ -78,5 +98,5 @@ export async function changeOne<R>(
   };
   const operation = `${entity}.update`;
   const request = writeOf(settings, ctx, { path: entity, operation, body });
-  return await sendOne(ctx, request, saved);
+  return await send(ctx, target, request);
 }
