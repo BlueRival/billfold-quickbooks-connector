@@ -71,3 +71,26 @@ export const CONTACT = {
     ['taxNumber', 'accountNumber'],
   ),
 };
+
+const SIDE = ['unitPrice', 'accountId'];
+
+export const ITEM = {
+  ...READS,
+  fields: readOnly(
+    [
+      ...RECORD,
+      'name',
+      'code',
+      'description',
+      'type',
+      'quantityOnHand',
+      'sales',
+      'purchase',
+      ...SIDE.map(name => `sales.${name}`),
+      ...SIDE.map(name => `purchase.${name}`),
+      'purchase.description',
+    ],
+    // Tax code references name tax codes, not tax rates; Description is the item's own.
+    ['sales.taxRateId', 'purchase.taxRateId', 'sales.description'],
+  ),
+};

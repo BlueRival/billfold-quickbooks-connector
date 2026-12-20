@@ -16,3 +16,7 @@ export function countryFrom(country: string | undefined): object {
   const code = CountryCode.safeParse(country);
   return code.success ? { countryCode: code.data } : {};
 }
+
+/** A number from QuickBooks as a decimal string. One too large for plain notation fails the unified check. */
+export const decimal = (value: number | undefined): string | undefined =>
+  value === undefined ? undefined : String(value);

@@ -6,10 +6,11 @@ import { AdapterId } from 'billfold/connector';
 import type { Adapter } from 'billfold/connector';
 import type { Settings } from '../options';
 import { accountsOf } from './account';
-import { ACCOUNT, CONTACT } from './capabilities';
+import { ACCOUNT, CONTACT, ITEM } from './capabilities';
 import { classify } from './classify';
 import { companyOf } from './company';
 import { contactsOf } from './contact';
+import { itemsOf } from './item';
 
 export function adapterOf(settings: Settings): Adapter {
   return {
@@ -17,7 +18,7 @@ export function adapterOf(settings: Settings): Adapter {
     capabilities: {
       contactRoles: 'separate',
       currencies: 'any',
-      objects: { account: ACCOUNT, contact: CONTACT },
+      objects: { account: ACCOUNT, contact: CONTACT, item: ITEM },
       reports: {},
     },
     limits: [
@@ -29,6 +30,7 @@ export function adapterOf(settings: Settings): Adapter {
     objects: {
       account: accountsOf(settings),
       contact: contactsOf(settings),
+      item: itemsOf(settings),
     },
   };
 }

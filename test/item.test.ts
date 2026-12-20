@@ -1,0 +1,185 @@
+import { RemoteId } from 'billfold';
+import type { ListQuery } from 'billfold';
+import type { HttpClient, JsonValue } from 'billfold/connector';
+import { describe, expect, it } from 'vitest';
+import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
+import { callContext, mockHttp, reply, SETTINGS } from './mock';
+
+const BASE = 'https://sandbox-quickbooks.api.intuit.com/v3/company/4620816365';
+const items = adapterOf(SETTINGS).objects.item ?? {};
+
+const list = async (http: HttpClient, query: ListQuery) => {
+  if (items.list === undefined) {
+    throw new Error('The adapter has no list of items.');
+  }
+  return await items.list(callContext(http), query);
+};
+
+const get = async (http: HttpClient, id: string) => {
+  if (items.get === undefined) {
+    throw new Error('The adapter has no read of an item.');
+  }
+  return await items.get(callContext(http), RemoteId.parse(id));
+};
+
+const META = {
+  CreateTime: '2026-11-13T10:25:02-08:00',
+  LastUpdatedTime: '2026-11-14T09:00:00-08:00',
+};
+// The fields as the sandbox returned them on 2026-12-20, with invented names and amounts.
+const INVENTORY = {
+  Id: '11',
+  SyncToken: '2',
+  Name: 'Garden Hose',
+  FullyQualifiedName: 'Garden Hose',
+  Sku: 'GH-50',
+  Description: 'Fifty feet of hose',
+  PurchaseDesc: 'Hose, bulk',
+  Active: true,
+  Type: 'Inventory',
+  Taxable: true,
+  UnitPrice: 24.5,
+  PurchaseCost: 12.75,
+  TrackQtyOnHand: true,
+  QtyOnHand: 40,
+  InvStartDate: '2026-01-01',
+  IncomeAccountRef: { value: '79', name: 'Sales' },
+  ExpenseAccountRef: { value: '80', name: 'Cost of Goods Sold' },
+  AssetAccountRef: { value: '81', name: 'Inventory Asset' },
+  domain: 'QBO',
+  sparse: false,
+  MetaData: META,
+};
+const SERVICE = {
+  Id: '4',
+  SyncToken: '0',
+  Name: 'Lawn Care',
+  FullyQualifiedName: 'Lawn Care',
+  Active: false,
+  Type: 'Service',
+  Taxable: false,
+  UnitPrice: 0,
+  PurchaseCost: 0,
+  TrackQtyOnHand: false,
+  IncomeAccountRef: { value: '45', name: 'Services' },
+  domain: 'QBO',
+  sparse: false,
+  MetaData: META,
+};
+const found = (...records: readonly JsonValue[]): JsonValue => ({
+  QueryResponse: {
+    Item: records,
+    startPosition: 1,
+    maxResults: records.length,
+  },
+  time: 'x',
+});
+
+describe('the items of QuickBooks v3-75', () => {
+  it('maps every field of an inventory item and of a bare service', async () => {
+    const { http } = mockHttp([reply(found(INVENTORY, SERVICE))]);
+    const result = await list(http, {});
+    expect(result.ok && result.value.items).toEqual([
+      {
+        id: '11',
+        version: '2',
+        createdAt: '2026-11-13T18:25:02.000Z',
+        updatedAt: '2026-11-14T17:00:00.000Z',
+        status: 'active',
+        name: 'Garden Hose',
+        code: 'GH-50',
+        description: 'Fifty feet of hose',
+        type: 'inventory',
+        sales: { unitPrice: '24.5', accountId: '79' },
+        purchase: {
+          unitPrice: '12.75',
+          accountId: '80',
+          description: 'Hose, bulk',
+        },
+        quantityOnHand: '40',
+      },
+      {
+        id: '4',
+        version: '0',
+        createdAt: '2026-11-13T18:25:02.000Z',
+        updatedAt: '2026-11-14T17:00:00.000Z',
+        status: 'archived',
+        name: 'Lawn Care',
+        type: 'service',
+        sales: { unitPrice: '0', accountId: '45' },
+        purchase: { unitPrice: '0' },
+      },
+    ]);
+  });
+
+  it('maps a non-inventory item', async () => {
+    const record = { ...SERVICE, Type: 'NonInventory' };
+    const { http } = mockHttp([reply({ Item: record, time: 'x' })]);
+    const result = await get(http, '4');
+    expect(result.ok && result.value.type).toBe('non_inventory');
+  });
+
+  it.each(['Category', 'Group', 'Bundle', 'Other Charge', 'Discount'])(
+    'refuses an item of the type %s, which has no unified equivalent',
+    async type => {
+      const record = { ...SERVICE, Type: type };
+      const { http } = mockHttp([
+        reply(found(record)),
+        reply({ Item: record, time: 'x' }),
+      ]);
+      const listed = await list(http, {});
+      const read = await get(http, '4');
+      expect([listed, read].map(one => one.ok || one.error.code)).toEqual([
+        'response_invalid',
+        'response_invalid',
+      ]);
+    },
+  );
+
+  it('leaves out a side with nothing on it', async () => {
+    const record = Object.fromEntries(
+      Object.entries(SERVICE).filter(
+        ([key]) => key !== 'UnitPrice' && key !== 'PurchaseCost',
+      ),
+    );
+    const { http } = mockHttp([reply({ Item: record, time: 'x' })]);
+    const result = await get(http, '4');
+    expect(result.ok && [result.value.sales, result.value.purchase]).toEqual([
+      { accountId: '45' },
+      undefined,
+    ]);
+  });
+
+  it('refuses a price that is not a plain decimal', async () => {
+    const record = { ...SERVICE, UnitPrice: 1e21 };
+    const { http } = mockHttp([reply(found(record))]);
+    const result = await list(http, {});
+    expect(result.ok || result.error.code).toBe('response_invalid');
+  });
+
+  it('queries items, archived ones too when asked', async () => {
+    const { http, sent } = mockHttp([reply(found())]);
+    await list(http, { includeArchived: true, pageSize: 5 });
+    expect(sent.map(({ query }) => query?.['query'])).toEqual([
+      'select * from Item where Active in (true, false) startposition 1 maxresults 5',
+    ]);
+  });
+
+  it('reads an item by its id', async () => {
+    const { http, sent } = mockHttp([reply({ Item: INVENTORY, time: 'x' })]);
+    const result = await get(http, '11');
+    expect([sent.map(({ url }) => url), result.ok && result.value.id]).toEqual([
+      [`${BASE}/item/11`],
+      '11',
+    ]);
+  });
+
+  it('answers not_found for an item QuickBooks does not have', async () => {
+    const fault = {
+      Fault: { Error: [{ code: '610' }], type: 'ValidationFault' },
+    };
+    const { http } = mockHttp([reply(fault, 400)]);
+    const result = await get(http, '99');
+    expect(result.ok || result.error.code).toBe('not_found');
+  });
+});
