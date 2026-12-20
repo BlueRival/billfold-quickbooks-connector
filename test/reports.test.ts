@@ -84,6 +84,7 @@ async function trialOf(
   const found = await read?.(callContext(http), {
     kind: 'trial_balance',
     asOf: day('2026-11-30'),
+    fiscalYearStart: day('2026-01-01'),
     basis,
   });
   return { found: found?.ok === true ? found.value : found?.error.code, sent };
@@ -134,6 +135,9 @@ const retained = (ids: readonly string[]) =>
     },
   });
 
+/** The replies after a trial balance when no earlier year earned anything. */
+const unclosed = () => [retained(['34']), statement('ProfitAndLoss', [])];
+
 const sheet = statement('BalanceSheet', [
   group('TotalAssets', [group('BankAccounts', [data('35', '1250.00')])]),
   group('TotalLiabilitiesAndEquity', [
@@ -160,6 +164,7 @@ describe('QuickBooks reports', () => {
         trialRow('84', '.5', ''),
         { type: 'Section', group: 'GrandTotal', Summary: { ColData: [] } },
       ]),
+      ...unclosed(),
     );
     expect(found).toEqual({
       balances: [
@@ -182,8 +187,92 @@ describe('QuickBooks reports', () => {
   });
 
   it('asks for the cash basis by name', async () => {
-    const { sent } = await trialOf('cash', trial([]));
+    const { sent } = await trialOf('cash', trial([]), ...unclosed());
     expect(sent[0]?.query).toMatchObject({ accounting_method: 'Cash' });
+    expect(sent[2]?.query).toMatchObject({ accounting_method: 'Cash' });
+  });
+
+  it('moves the net income of earlier years out of retained earnings and back to its accounts', async () => {
+    const earlier = statement('ProfitAndLoss', [
+      group('Income', [data('41', '120.00')]),
+      group('Expenses', [data('60', '20.00')]),
+    ]);
+    const { found, sent } = await trialOf(
+      'accrual',
+      trial([
+        trialRow('35', '1250.00', ''),
+        trialRow('34', '', '150.00'),
+        trialRow('60', '5.00', ''),
+      ]),
+      retained(['34']),
+      earlier,
+    );
+    expect(found).toEqual({
+      balances: [
+        { accountId: '35', balance: 125000 },
+        { accountId: '34', balance: -5000 },
+        { accountId: '60', balance: 2500 },
+        { accountId: '41', balance: -12000 },
+      ],
+    });
+    expect(sent.map(({ url, operation }) => [url, operation])).toEqual([
+      [`${BASE}/reports/TrialBalance`, 'report.trial_balance'],
+      [`${BASE}/query`, 'report.trial_balance'],
+      [`${BASE}/reports/ProfitAndLoss`, 'report.trial_balance'],
+    ]);
+    expect(sent[2]?.query).toMatchObject({
+      start_date: '1900-01-01',
+      end_date: '2025-12-31',
+      accounting_method: 'Accrual',
+    });
+    const emptied = await trialOf(
+      'accrual',
+      trial([trialRow('34', '', '100.00')]),
+      retained(['34']),
+      earlier,
+    );
+    expect(emptied.found).toEqual({
+      balances: [
+        { accountId: '41', balance: -12000 },
+        { accountId: '60', balance: 2000 },
+      ],
+    });
+    const unshown = await trialOf(
+      'accrual',
+      trial([]),
+      retained(['34']),
+      earlier,
+    );
+    expect(unshown.found).toEqual({
+      balances: [
+        { accountId: '41', balance: -12000 },
+        { accountId: '60', balance: 2000 },
+        { accountId: '34', balance: 10000 },
+      ],
+    });
+  });
+
+  it('refuses a trial balance whose sums are too large to be exact', async () => {
+    const { found } = await trialOf(
+      'accrual',
+      trial([trialRow('60', '90071992547409.91', '')]),
+      retained(['34']),
+      statement('ProfitAndLoss', [group('Expenses', [data('60', '1.00')])]),
+    );
+    expect(found).toBe('response_invalid');
+  });
+
+  it('passes on a failed call or a missing retained earnings account for the trial balance', async () => {
+    expect((await trialOf('accrual', reply({}, 503))).found).toBe(
+      'unavailable',
+    );
+    expect((await trialOf('accrual', trial([]), retained([]))).found).toBe(
+      'response_invalid',
+    );
+    expect(
+      (await trialOf('accrual', trial([]), retained(['34']), reply({}, 503)))
+        .found,
+    ).toBe('unavailable');
   });
 
   it('refuses a report whose amounts it cannot read', async () => {

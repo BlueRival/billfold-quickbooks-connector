@@ -5,8 +5,9 @@
 // GET reports/<name> with start_date and end_date (YYYY-MM-DD) and accounting_method (Cash or
 // Accrual); and from https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/account
 // (AccountSubType RetainedEarnings). Settled in the sandbox on 2026-12-20:
-// - the balance sheet folds the net income of every earlier fiscal year into the retained earnings
-//   account, so that account shows its own balance plus that income;
+// - the trial balance and the balance sheet fold the net income of every earlier fiscal year into
+//   the retained earnings account, so that account shows its own balance plus that income, and the
+//   trial balance shows the income and expense accounts for the current fiscal year only;
 // - a profit and loss may start on 1900-01-01, which takes in every earlier year;
 // - without start_date, end_date is ignored and the report covers a period up to today. The trial
 //   balance and the balance sheet are the same for any start_date, so they send 1900-01-01.
@@ -15,12 +16,13 @@ import { createError, err, ok } from 'billfold/connector';
 import type {
   CallContext,
   HttpRequest,
+  NativeBalances as Balances,
   NativeBalanceSheet as Sheet,
   NativeRequests,
   ReportHandlers,
   Result,
 } from 'billfold/connector';
-import { NativeBalanceSheet } from 'billfold/connector';
+import { NativeBalances, NativeBalanceSheet } from 'billfold/connector';
 import type { LocalDate, ReportBasis } from 'billfold';
 import type { z } from 'zod';
 import type { Settings } from '../options';
@@ -89,12 +91,51 @@ async function read<T>(
   return value === undefined ? err(createError('response_invalid')) : ok(value);
 }
 
+/** What the vendor folded into retained earnings: the balances of every earlier fiscal year. */
+interface Folded {
+  readonly retainedId: string;
+  readonly prior: Balances['balances'];
+}
+
+/** The sum of balances, debit positive. */
+const sumOf = (balances: Balances['balances']): number =>
+  balances.reduce((sum, one) => sum + one.balance, 0);
+
+/** The trial balance with the earlier years moved out of retained earnings and back to their accounts. */
+function unfold(
+  shown: Balances,
+  { retainedId, prior }: Folded,
+): Balances | undefined {
+  const earlier = new Map(prior.map(one => [one.accountId, one.balance]));
+  const folded = sumOf(prior);
+  const shownIds = new Set<string>(
+    shown.balances.map(({ accountId }) => accountId),
+  );
+  const moved = shown.balances.map(({ accountId, balance }) => ({
+    accountId,
+    balance:
+      balance +
+      (earlier.get(accountId) ?? 0) -
+      (accountId === retainedId ? folded : 0),
+  }));
+  const retained = shownIds.has(retainedId)
+    ? []
+    : [{ accountId: retainedId, balance: 0 - folded }];
+  const added = prior.filter(({ accountId }) => !shownIds.has(accountId));
+  return NativeBalances.safeParse({
+    balances: [...moved, ...added, ...retained].filter(
+      ({ balance }) => balance !== 0,
+    ),
+  }).data;
+}
+
 /** The balance sheet with the net income of earlier years moved out of retained earnings. */
 function split(
   shown: Statement,
-  retainedId: string,
-  priorIncome: number,
+  { retainedId, prior }: Folded,
 ): Sheet | undefined {
+  // The net income is the credit balance of the income and expense accounts together.
+  const priorIncome = 0 - sumOf(prior);
   const stated = shown.balances.find(
     ({ accountId }) => accountId === retainedId,
   );
@@ -110,18 +151,17 @@ function split(
   }).data;
 }
 
-const OPERATION = 'report.balance_sheet';
-
 /** The id of the one retained earnings account, or `response_invalid`. */
 async function retainedOf(
   settings: Settings,
   ctx: CallContext,
+  operation: string,
 ): Promise<Result<string>> {
   const statement =
     "select * from Account where AccountSubType = 'RetainedEarnings'";
   const ids = await read(
     ctx,
-    { ...queryOf(settings, ctx, statement), operation: OPERATION },
+    { ...queryOf(settings, ctx, statement), operation },
     retainedSchema,
   );
   const [id, ...more] = ids.ok ? ids.value : [];
@@ -131,67 +171,86 @@ async function retainedOf(
   return ok(id);
 }
 
-async function balanceSheet(
+interface Day {
+  readonly operation: string;
+  readonly request: NativeRequests['trial_balance' | 'balance_sheet'];
+}
+
+/** What the vendor folded into retained earnings before the fiscal year of the day. */
+async function foldedOf(
   settings: Settings,
   ctx: CallContext,
-  { asOf, basis, fiscalYearStart }: NativeRequests['balance_sheet'],
-): Promise<Result<Sheet>> {
-  const method = { accounting_method: METHOD[basis] };
-  const shown = await read(
-    ctx,
-    reportOf(settings, ctx, {
-      name: 'BalanceSheet',
-      operation: OPERATION,
-      query: { start_date: FIRST_DAY, end_date: asOf, ...method },
-    }),
-    sheetSchema,
-  );
-  if (!shown.ok) {
-    return shown;
-  }
-  const retained = await retainedOf(settings, ctx);
-  if (!retained.ok) {
-    return retained;
+  { operation, request: { basis, fiscalYearStart } }: Day,
+): Promise<Result<Folded>> {
+  const retainedId = await retainedOf(settings, ctx, operation);
+  if (!retainedId.ok) {
+    return retainedId;
   }
   const prior = await read(
     ctx,
     reportOf(settings, ctx, {
       name: 'ProfitAndLoss',
-      operation: OPERATION,
+      operation,
       query: {
         start_date: FIRST_DAY,
         end_date: dayBefore(fiscalYearStart),
-        ...method,
+        accounting_method: METHOD[basis],
       },
     }),
     profitSchema,
   );
-  if (!prior.ok) {
-    return prior;
+  return prior.ok
+    ? ok({ retainedId: retainedId.value, prior: prior.value.balances })
+    : prior;
+}
+
+/** A report of one day, read from the vendor with the earlier years taken out of retained earnings. */
+async function onDay<S, T>(
+  settings: Settings,
+  ctx: CallContext,
+  day: Day & {
+    readonly name: string;
+    readonly schema: z.ZodType<S | undefined>;
+    readonly unfold: (shown: S, folded: Folded) => T | undefined;
+  },
+): Promise<Result<T>> {
+  const { name, operation, schema, request } = day;
+  const shown = await read(
+    ctx,
+    reportOf(settings, ctx, {
+      name,
+      operation,
+      query: {
+        start_date: FIRST_DAY,
+        end_date: request.asOf,
+        accounting_method: METHOD[request.basis],
+      },
+    }),
+    schema,
+  );
+  if (!shown.ok) {
+    return shown;
   }
-  // The net income is the credit balance of the income and expense accounts together.
-  const income =
-    0 - prior.value.balances.reduce((sum, one) => sum + one.balance, 0);
-  const sheet = split(shown.value, retained.value, income);
-  return sheet === undefined ? err(createError('response_invalid')) : ok(sheet);
+  const folded = await foldedOf(settings, ctx, day);
+  if (!folded.ok) {
+    return folded;
+  }
+  const report = day.unfold(shown.value, folded.value);
+  return report === undefined
+    ? err(createError('response_invalid'))
+    : ok(report);
 }
 
 export function reportsOf(settings: Settings): ReportHandlers {
   return {
-    trial_balance: async (ctx, { asOf, basis }) =>
-      await read(
-        ctx,
-        reportOf(settings, ctx, {
-          name: 'TrialBalance',
-          operation: 'report.trial_balance',
-          query: {
-            start_date: FIRST_DAY,
-            end_date: asOf,
-            accounting_method: METHOD[basis],
-          },
-        }),
-        trialSchema,
-      ),
+    trial_balance: async (ctx, request) =>
+      await onDay(settings, ctx, {
+        name: 'TrialBalance',
+        operation: 'report.trial_balance',
+        schema: trialSchema,
+        unfold,
+        request,
+      }),
     profit_and_loss: async (ctx, { from, to, basis }) => {
       const statement = await read(
         ctx,
@@ -211,6 +270,12 @@ export function reportsOf(settings: Settings): ReportHandlers {
         : statement;
     },
     balance_sheet: async (ctx, request) =>
-      await balanceSheet(settings, ctx, request),
+      await onDay(settings, ctx, {
+        name: 'BalanceSheet',
+        operation: 'report.balance_sheet',
+        schema: sheetSchema,
+        unfold: split,
+        request,
+      }),
   };
 }
