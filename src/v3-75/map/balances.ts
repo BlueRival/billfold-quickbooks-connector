@@ -13,11 +13,10 @@
 // - a statement shows amounts as it reads: income, liabilities and equity are positive for a credit;
 // - the balance sheet shows the net income of the year so far as a Data row of group NetIncome, with
 //   no id, positive for a profit;
-// - an amount can come without its leading zero, as ".50" or "-.50".
 
-import { CurrencyCode, toMinorUnits } from 'billfold';
-import { NativeBalances, ok } from 'billfold/connector';
-import type { Result } from 'billfold/connector';
+import type { CurrencyCode } from 'billfold';
+import { NativeBalances } from 'billfold/connector';
+import { currencyOf, minorOf } from './amounts';
 import { ReportRow } from '../vendor/report';
 import type { Report } from '../vendor/report';
 
@@ -54,16 +53,6 @@ interface Placed {
   readonly group: string;
   readonly row: ReportRow;
 }
-
-/** Minor units of an amount; an empty amount is zero. */
-function minorOf(text: string, currency: CurrencyCode): Result<number> {
-  return text === ''
-    ? ok(0)
-    : toMinorUnits(text.replace(/^(-?)\./, '$10.'), currency);
-}
-
-const currencyOf = (report: Report): CurrencyCode | undefined =>
-  CurrencyCode.safeParse(report.Header.Currency).data;
 
 /** The rows of a report at the top level, or nothing when one is not a row. */
 function topRows(report: Report): readonly ReportRow[] | undefined {

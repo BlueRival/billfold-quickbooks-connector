@@ -17,6 +17,7 @@ import type {
   CallContext,
   HttpRequest,
   NativeBalances as Balances,
+  NativeAging,
   NativeBalanceSheet as Sheet,
   NativeRequests,
   ReportHandlers,
@@ -34,6 +35,8 @@ import {
   trialBalancesOf,
 } from './map/balances';
 import type { Statement } from './map/balances';
+import { agingOf, CUSTOMERS, VENDORS } from './map/aging';
+import type { Side } from './map/aging';
 import { queryOf, readOf } from './request';
 import { AccountQueryResponse } from './vendor/account';
 import { Report } from './vendor/report';
@@ -241,6 +244,41 @@ async function onDay<S, T>(
     : ok(report);
 }
 
+interface AgedAsked {
+  readonly name: string;
+  readonly operation: string;
+  readonly side: Side;
+}
+
+/** What each contact owes or is owed on the day, aged by that day. */
+async function agedOf(
+  settings: Settings,
+  ctx: CallContext,
+  { name, operation, side, asOf }: AgedAsked & { readonly asOf: LocalDate },
+): Promise<Result<NativeAging>> {
+  return await read(
+    ctx,
+    reportOf(settings, ctx, {
+      name,
+      operation,
+      query: { report_date: asOf, aging_method: 'Report_Date' },
+    }),
+    Report.transform(report => agingOf(report, side)),
+  );
+}
+
+const RECEIVABLES: AgedAsked = {
+  name: 'AgedReceivables',
+  operation: 'report.aged_receivables',
+  side: CUSTOMERS,
+};
+
+const PAYABLES: AgedAsked = {
+  name: 'AgedPayables',
+  operation: 'report.aged_payables',
+  side: VENDORS,
+};
+
 export function reportsOf(settings: Settings): ReportHandlers {
   return {
     trial_balance: async (ctx, request) =>
@@ -277,5 +315,9 @@ export function reportsOf(settings: Settings): ReportHandlers {
         unfold: split,
         request,
       }),
+    aged_receivables: async (ctx, { asOf }) =>
+      await agedOf(settings, ctx, { ...RECEIVABLES, asOf }),
+    aged_payables: async (ctx, { asOf }) =>
+      await agedOf(settings, ctx, { ...PAYABLES, asOf }),
   };
 }
