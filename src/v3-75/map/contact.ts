@@ -15,7 +15,7 @@ import type { Address, ContactUpdate } from 'billfold';
 import type { JsonValue } from 'billfold/connector';
 import type { Customer, PhysicalAddress, Vendor } from '../vendor/contact';
 import type { Body } from '../writes';
-import { countryFrom, present, timesOf } from './common';
+import { activeOf, countryFrom, present, timesOf } from './common';
 import type { Issue } from './common';
 
 export const ROLES = ['customer', 'vendor'] as const;
@@ -93,6 +93,7 @@ const WRAPPED = [
 export const CONTACT_FIELDS: ReadonlyMap<string, string> = new Map([
   ...[...TEXTS, ...WRAPPED].map(([from, to]) => [to, from] as const),
   ['AcctNum', 'accountNumber'],
+  ['Active', 'status'],
 ]);
 
 /** Where each kind of address goes, for each role. */
@@ -175,6 +176,7 @@ export function contactBody(
   const { entries, issues } = addressesTo(role, fields.addresses ?? []);
   return {
     body: Object.fromEntries([
+      ...Object.entries(activeOf(fields.status)),
       ...texts,
       ...wrapped,
       ...account.entries,

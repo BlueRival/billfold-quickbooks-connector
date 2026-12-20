@@ -13,7 +13,7 @@ import { Account as UnifiedAccount } from 'billfold';
 import type { AccountType, AccountUpdate } from 'billfold';
 import type { JsonValue } from 'billfold/connector';
 import type { Account } from '../vendor/account';
-import { LEFT_OUT, present, timesOf } from './common';
+import { LEFT_OUT, activeOf, present, timesOf } from './common';
 import type { Mapped } from './common';
 
 const TYPES: Readonly<Record<string, AccountType>> = {
@@ -108,14 +108,16 @@ const TEXTS = [
 export const ACCOUNT_FIELDS: ReadonlyMap<string, string> = new Map([
   ...TEXTS.map(([from, to]) => [to, from] as const),
   ['ParentRef.value', 'parentId'],
+  ['Active', 'status'],
 ]);
 
 /** The fields given that both a create and an update write. */
 export function accountBody(fields: AccountUpdate): {
   readonly [key: string]: JsonValue;
 } {
-  const { parentId } = fields;
+  const { parentId, status } = fields;
   return {
+    ...activeOf(status),
     ...Object.fromEntries(
       TEXTS.flatMap(([from, to]) => {
         const value = fields[from];

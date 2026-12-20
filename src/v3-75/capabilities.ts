@@ -22,6 +22,13 @@ function readOnly(
 
 const RECORD = ['id', 'version', 'createdAt', 'updatedAt', 'status'];
 
+// A record is archived by a sparse update with Active false (sandbox calls, 2026-12-20).
+const ARCHIVE = {
+  read: true,
+  create: 'unsupported',
+  update: 'optional',
+} as const;
+
 /** Lists that are read by query, without writes. */
 const READS = {
   createModes: [],
@@ -52,6 +59,7 @@ export const ACCOUNT = {
     code: WRITE,
     parentId: WRITE,
     type: { ...READ, create: 'required' as const },
+    status: ARCHIVE,
   },
 };
 
@@ -96,6 +104,7 @@ export const CONTACT = {
     phone: WRITE,
     website: WRITE,
     accountNumber: { ...WRITE, maxLength: 100 },
+    status: ARCHIVE,
     addresses: ADDRESS_PART,
     'addresses.kind': {
       ...ADDRESS_PART,

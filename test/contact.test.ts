@@ -406,6 +406,19 @@ describe('writes of QuickBooks Online contacts', () => {
     expect(result.ok && result.value.version).toBe('1');
   });
 
+  it('archives a contact by sending Active false', async () => {
+    const { http, sent } = mockHttp([savedCustomer]);
+    await update(
+      http,
+      'customer:3',
+      { status: 'archived' },
+      { expectedVersion: '1' },
+    );
+    expect(bodies(sent)).toEqual([
+      { Id: '3', SyncToken: '1', sparse: true, Active: false },
+    ]);
+  });
+
   it.each([
     ['vendor', savedVendor, '0'],
     ['customer', savedCustomer, '1'],
