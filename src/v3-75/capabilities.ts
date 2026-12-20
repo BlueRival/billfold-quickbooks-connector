@@ -290,9 +290,41 @@ const PAYMENT_FIELDS = [
   ...ALLOCATION.map(name => `allocations.${name}`),
   'unallocated',
 ];
-const PAID = { ...TRANSACTION_READS, fields: readOnly(PAYMENT_FIELDS, []) };
-export const PAYMENT = PAID;
-export const BILL_PAYMENT = PAID;
+
+// A payment is created and deleted, never changed, and every one is posted. A line pays an
+// invoice or a bill; how a credit or a journal entry is used is not settled yet. PaymentRefNum
+// and DocNumber hold 21 characters (sandbox, 2026-12-19: 22 is fault 6000), PrivateNote 4000. A
+// bill payment names the account it is paid from and pays at least one bill (fault 2020 without
+// a line).
+const PAYMENT_WRITES = {
+  contactId: CREATE_REQUIRED,
+  date: CREATE_REQUIRED,
+  currency: CREATE_REQUIRED,
+  exchangeRate: CREATE,
+  amount: CREATE_REQUIRED,
+  reference: { ...CREATE, maxLength: 21 },
+  memo: { ...CREATE, maxLength: 4000 },
+  allocations: CREATE_REQUIRED,
+  'allocations.documentId': CREATE_REQUIRED,
+  'allocations.amount': CREATE_REQUIRED,
+} as const;
+
+/** A payment that is read, and created with these fields. */
+const paidOf = (writes: Readonly<Record<string, FieldCapability>>) =>
+  ({
+    ...TRANSACTION_READS,
+    createModes: ['posted'],
+    fields: { ...readOnly(PAYMENT_FIELDS, []), ...PAYMENT_WRITES, ...writes },
+  }) as const;
+
+export const PAYMENT = paidOf({
+  accountId: CREATE,
+  'allocations.documentType': { ...CREATE_REQUIRED, values: ['invoice'] },
+});
+export const BILL_PAYMENT = paidOf({
+  accountId: CREATE_REQUIRED,
+  'allocations.documentType': { ...CREATE_REQUIRED, values: ['bill'] },
+});
 
 // A journal entry is created and deleted, never changed (sandbox, 2026-12-20: the delete does not
 // check the SyncToken, so there is no optimistic concurrency). Every entry is posted. A tax rate

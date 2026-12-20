@@ -45,7 +45,8 @@ export const VENDOR_SIDE: Side = {
   debit: -1,
 };
 
-const NOTHING: Owed = () => undefined;
+/** Nothing is known about any journal entry. */
+export const NOTHING: Owed = () => undefined;
 
 /** A journal line for a contact: the account and what it adds to what the contact owes. */
 interface Part {
