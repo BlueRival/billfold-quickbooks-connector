@@ -1,0 +1,132 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/payment",
+  "operation": "create",
+  "input": {
+    "contactId": "customer:58",
+    "date": "2026-12-11",
+    "currency": "USD",
+    "exchangeRate": "1",
+    "amount": 5000,
+    "accountId": "35",
+    "reference": "R-1",
+    "memo": "Thanks",
+    "allocations": [
+      {
+        "documentType": "invoice",
+        "documentId": "130",
+        "amount": 4000
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "Invoice": {
+        "Id": "130",
+        "SyncToken": "0",
+        "Balance": 100
+      },
+      "Bill": {
+        "Id": "25",
+        "SyncToken": "0",
+        "Balance": 50
+      },
+      "Account": {
+        "Id": "35",
+        "SyncToken": "0",
+        "Name": "Paying",
+        "AccountType": "Bank",
+        "Active": true,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        }
+      },
+      "Payment": {
+        "Id": "130",
+        "SyncToken": "0",
+        "TxnDate": "2026-11-13",
+        "CurrencyRef": {
+          "value": "USD",
+          "name": "United States Dollar"
+        },
+        "ExchangeRate": 1.5,
+        "CustomerRef": {
+          "value": "58",
+          "name": "Green Acres"
+        },
+        "DepositToAccountRef": {
+          "value": "35"
+        },
+        "PaymentRefNum": "N-1",
+        "PrivateNote": "Paid at the door",
+        "TotalAmt": 125,
+        "UnappliedAmt": 5,
+        "ProcessPayment": false,
+        "Line": [
+          {
+            "Amount": 100,
+            "LinkedTxn": [
+              {
+                "TxnId": "130",
+                "TxnType": "Invoice"
+              }
+            ],
+            "LineEx": {
+              "any": []
+            }
+          },
+          {
+            "Amount": 20,
+            "LinkedTxn": [
+              {
+                "TxnId": "131",
+                "TxnType": "CreditMemo"
+              }
+            ],
+            "LineEx": {
+              "any": []
+            }
+          }
+        ],
+        "domain": "QBO",
+        "sparse": false,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        }
+      },
+      "time": "2026-12-19T16:44:55.332-08:00"
+    }
+  },
+  "request": {
+    "CustomerRef": {
+      "value": "58"
+    },
+    "TotalAmt": 50,
+    "TxnDate": "2026-12-11",
+    "CurrencyRef": {
+      "value": "USD"
+    },
+    "ExchangeRate": 1,
+    "PaymentRefNum": "R-1",
+    "PrivateNote": "Thanks",
+    "Line": [
+      {
+        "Amount": 40,
+        "LinkedTxn": [
+          {
+            "TxnId": "130",
+            "TxnType": "Invoice"
+          }
+        ]
+      }
+    ],
+    "DepositToAccountRef": {
+      "value": "35"
+    }
+  }
+}
