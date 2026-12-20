@@ -62,6 +62,12 @@ const BY_CODE: Readonly<Record<string, Classification>> = {
     reason: 'duplicate_name',
     vendorCode: '6240',
   },
+  // The company has as many accounts as its plan allows; the message says to upgrade.
+  '-11283': {
+    kind: 'error',
+    code: 'plan_restricted',
+    vendorCode: '-11283',
+  },
   // Values the unified schema allows and Intuit refuses: 6000 a business rule, such as a number
   // another account has or a parent of another type; 2180 an account name with a colon; 2040 a
   // contact name with a colon; 2210 an email address without @ and a dot; 2050 a text longer than

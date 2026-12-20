@@ -229,6 +229,11 @@ describe('the meaning of an answer of the Accounting API', () => {
     ],
     [
       400,
+      fault('-11283'),
+      { kind: 'error', code: 'plan_restricted', vendorCode: '-11283' },
+    ],
+    [
+      400,
       fault('6000'),
       { kind: 'error', code: 'rejected', reason: 'other', vendorCode: '6000' },
     ],
