@@ -1,0 +1,138 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/taxcode",
+  "operation": "get",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "QueryResponse": {
+        "TaxCode": [
+          {
+            "SyncToken": "0",
+            "TaxGroup": true,
+            "Name": "Code 2",
+            "Taxable": true,
+            "PurchaseTaxRateList": {
+              "TaxRateDetail": []
+            },
+            "Active": true,
+            "Hidden": false,
+            "Description": "Code 2",
+            "Id": "2",
+            "SalesTaxRateList": {
+              "TaxRateDetail": [
+                {
+                  "TaxRateRef": {
+                    "value": "3",
+                    "name": "x"
+                  },
+                  "TaxTypeApplicable": "TaxOnAmount",
+                  "TaxOrder": 0
+                }
+              ]
+            },
+            "TaxCodeConfigType": "USER_DEFINED",
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          },
+          {
+            "SyncToken": "0",
+            "TaxGroup": true,
+            "Name": "Code 3",
+            "Taxable": true,
+            "PurchaseTaxRateList": {
+              "TaxRateDetail": []
+            },
+            "Active": true,
+            "Hidden": false,
+            "Description": "Code 3",
+            "Id": "3",
+            "SalesTaxRateList": {
+              "TaxRateDetail": [
+                {
+                  "TaxRateRef": {
+                    "value": "1",
+                    "name": "x"
+                  },
+                  "TaxTypeApplicable": "TaxOnAmount",
+                  "TaxOrder": 0
+                },
+                {
+                  "TaxRateRef": {
+                    "value": "2",
+                    "name": "x"
+                  },
+                  "TaxTypeApplicable": "TaxOnAmount",
+                  "TaxOrder": 0
+                }
+              ]
+            },
+            "TaxCodeConfigType": "USER_DEFINED",
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          }
+        ],
+        "TaxRate": [
+          {
+            "Id": "1",
+            "SyncToken": "0",
+            "Name": "Rate 1",
+            "Active": true,
+            "RateValue": 7.1,
+            "AgencyRef": {
+              "value": "1"
+            },
+            "SpecialTaxType": "NONE",
+            "DisplayType": "ReadOnly",
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          },
+          {
+            "Id": "2",
+            "SyncToken": "0",
+            "Name": "Rate 2",
+            "Active": true,
+            "RateValue": 2,
+            "AgencyRef": {
+              "value": "1"
+            },
+            "SpecialTaxType": "NONE",
+            "DisplayType": "ReadOnly",
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          },
+          {
+            "Id": "3",
+            "SyncToken": "0",
+            "Name": "Rate 3",
+            "Active": true,
+            "RateValue": 8,
+            "AgencyRef": {
+              "value": "1"
+            },
+            "SpecialTaxType": "NONE",
+            "DisplayType": "ReadOnly",
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          }
+        ],
+        "startPosition": 1,
+        "maxResults": 2
+      },
+      "time": "2026-12-19T16:44:55.332-08:00"
+    }
+  },
+  "id": "2"
+}

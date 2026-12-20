@@ -1,0 +1,190 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/journalentry",
+  "operation": "create",
+  "input": {
+    "number": "J-4",
+    "date": "2026-11-30",
+    "currency": "USD",
+    "exchangeRate": "1",
+    "memo": "Month end",
+    "post": true,
+    "lines": [
+      {
+        "accountId": "80",
+        "side": "debit",
+        "amount": 25050,
+        "description": "Line 0",
+        "contactId": "customer:58",
+        "tracking": [
+          {
+            "categoryId": "class",
+            "optionId": "class:7"
+          },
+          {
+            "categoryId": "department",
+            "optionId": "department:2"
+          }
+        ]
+      },
+      {
+        "accountId": "81",
+        "side": "credit",
+        "amount": 25050,
+        "description": "Line 1",
+        "contactId": "vendor:41",
+        "tracking": []
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "Invoice": {
+        "Id": "130",
+        "SyncToken": "0",
+        "Balance": 100
+      },
+      "Bill": {
+        "Id": "25",
+        "SyncToken": "0",
+        "Balance": 50
+      },
+      "Account": {
+        "Id": "35",
+        "SyncToken": "0",
+        "Name": "Paying",
+        "AccountType": "Bank",
+        "Active": true,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        }
+      },
+      "JournalEntry": {
+        "Id": "130",
+        "SyncToken": "0",
+        "DocNumber": "N-1",
+        "TxnDate": "2026-11-30",
+        "CurrencyRef": {
+          "value": "USD",
+          "name": "United States Dollar"
+        },
+        "ExchangeRate": 1.5,
+        "PrivateNote": "Month end",
+        "Adjustment": false,
+        "TotalAmt": 0,
+        "TxnTaxDetail": {},
+        "Line": [
+          {
+            "Id": "0",
+            "Description": "Line 0",
+            "Amount": 250.5,
+            "DetailType": "JournalEntryLineDetail",
+            "JournalEntryLineDetail": {
+              "PostingType": "Debit",
+              "AccountRef": {
+                "value": "80",
+                "name": "An account"
+              },
+              "ClassRef": {
+                "value": "7"
+              },
+              "DepartmentRef": {
+                "value": "2"
+              },
+              "Entity": {
+                "Type": "Customer",
+                "EntityRef": {
+                  "value": "58"
+                }
+              }
+            }
+          },
+          {
+            "Id": "1",
+            "Description": "Line 1",
+            "Amount": 250.5,
+            "DetailType": "JournalEntryLineDetail",
+            "JournalEntryLineDetail": {
+              "PostingType": "Credit",
+              "AccountRef": {
+                "value": "81",
+                "name": "An account"
+              },
+              "TaxCodeRef": {
+                "value": "NON"
+              },
+              "Entity": {
+                "Type": "Vendor",
+                "EntityRef": {
+                  "value": "41"
+                }
+              }
+            }
+          }
+        ],
+        "domain": "QBO",
+        "sparse": false,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        }
+      },
+      "time": "2026-12-19T16:44:55.332-08:00"
+    }
+  },
+  "request": {
+    "DocNumber": "J-4",
+    "TxnDate": "2026-11-30",
+    "CurrencyRef": {
+      "value": "USD"
+    },
+    "ExchangeRate": 1,
+    "PrivateNote": "Month end",
+    "Line": [
+      {
+        "Amount": 250.5,
+        "Description": "Line 0",
+        "DetailType": "JournalEntryLineDetail",
+        "JournalEntryLineDetail": {
+          "PostingType": "Debit",
+          "AccountRef": {
+            "value": "80"
+          },
+          "Entity": {
+            "Type": "Customer",
+            "EntityRef": {
+              "value": "58"
+            }
+          },
+          "ClassRef": {
+            "value": "7"
+          },
+          "DepartmentRef": {
+            "value": "2"
+          }
+        }
+      },
+      {
+        "Amount": 250.5,
+        "Description": "Line 1",
+        "DetailType": "JournalEntryLineDetail",
+        "JournalEntryLineDetail": {
+          "PostingType": "Credit",
+          "AccountRef": {
+            "value": "81"
+          },
+          "Entity": {
+            "Type": "Vendor",
+            "EntityRef": {
+              "value": "41"
+            }
+          }
+        }
+      }
+    ]
+  }
+}
