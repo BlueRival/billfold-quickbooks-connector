@@ -36,6 +36,7 @@ import type {
   VendorCredit,
 } from '../vendor/document';
 import { decimal, present } from './common';
+import { DOCUMENT_CODE } from './tax';
 import {
   customer,
   memoOf,
@@ -131,7 +132,7 @@ interface LineContext {
 
 /** The tax code of a line. TAX on a line stands for the one tax code of the document. */
 const taxRateIdOf = (part: Part, ctx: LineContext): string | undefined =>
-  part.taxCodeRef?.value === 'TAX'
+  part.taxCodeRef?.value === DOCUMENT_CODE
     ? ctx.txnTaxCodeRef?.value
     : part.taxCodeRef?.value;
 

@@ -2,13 +2,17 @@
 // Written from https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/item
 // Inventory, NonInventory and Service have unified types. Category, Group, Bundle and the other
 // types do not, and are left out like a Non-Posting account. Description is the item's own
-// description and PurchaseDesc the purchase description. SalesTaxCodeRef and PurchaseTaxCodeRef
-// name tax codes, not tax rates, and are not read.
+// description and PurchaseDesc the purchase description. A unified tax rate is a tax code (see
+// ./tax), so SalesTaxCodeRef and PurchaseTaxCodeRef are the item's tax rates, apart from TAX, which
+// stands for the code of the document it is used on. A US item names no code: one that is not
+// Taxable is sold with NON by default (sandbox, 2026-12-20: 31 of 38 lines of such items were NON).
+// Its purchase side has no code.
 
 import { Item as UnifiedItem } from 'billfold';
 import type { ItemType } from 'billfold';
 import type { Item } from '../vendor/item';
 import { LEFT_OUT, decimal, present, timesOf } from './common';
+import { DOCUMENT_CODE, NOT_TAXABLE } from './tax';
 import type { Mapped } from './common';
 
 const TYPES: Readonly<Partial<Record<string, ItemType>>> = {
@@ -23,16 +27,30 @@ function side(name: string, fields: object): object {
   return Object.keys(filled).length === 0 ? {} : { [name]: filled };
 }
 
+/** The tax code an item names, apart from the code of the document. */
+function codeOf(ref: Item['SalesTaxCodeRef']): string | undefined {
+  return ref?.value === DOCUMENT_CODE ? undefined : ref?.value;
+}
+
+/** The tax code an item is sold with. */
+function salesCodeOf(item: Item): string | undefined {
+  return item.SalesTaxCodeRef === undefined && item.Taxable === false
+    ? NOT_TAXABLE
+    : codeOf(item.SalesTaxCodeRef);
+}
+
 function sides(item: Item): object {
   return {
     ...side('sales', {
       unitPrice: decimal(item.UnitPrice),
       accountId: item.IncomeAccountRef?.value,
+      taxRateId: salesCodeOf(item),
     }),
     ...side('purchase', {
       unitPrice: decimal(item.PurchaseCost),
       accountId: item.ExpenseAccountRef?.value,
       description: item.PurchaseDesc,
+      taxRateId: codeOf(item.PurchaseTaxCodeRef),
     }),
   };
 }

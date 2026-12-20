@@ -106,7 +106,7 @@ describe('the items of QuickBooks v3-75', () => {
         status: 'archived',
         name: 'Lawn Care',
         type: 'service',
-        sales: { unitPrice: '0', accountId: '45' },
+        sales: { unitPrice: '0', accountId: '45', taxRateId: 'NON' },
         purchase: { unitPrice: '0' },
       },
     ]);
@@ -146,8 +146,29 @@ describe('the items of QuickBooks v3-75', () => {
     const { http } = mockHttp([reply({ Item: record, time: 'x' })]);
     const result = await get(http, '4');
     expect(result.ok && [result.value.sales, result.value.purchase]).toEqual([
-      { accountId: '45' },
+      { accountId: '45', taxRateId: 'NON' },
       undefined,
+    ]);
+  });
+
+  it('reads the tax codes an item names, apart from TAX', async () => {
+    const coded = {
+      ...SERVICE,
+      SalesTaxCodeRef: { value: '7' },
+      PurchaseTaxCodeRef: { value: '8' },
+    };
+    const deferred = { ...INVENTORY, SalesTaxCodeRef: { value: 'TAX' } };
+    const { http } = mockHttp([reply(found(coded, deferred))]);
+    const result = await list(http, {});
+    expect(
+      result.ok &&
+        result.value.items.map(item => [
+          item.sales?.taxRateId,
+          item.purchase?.taxRateId,
+        ]),
+    ).toEqual([
+      ['7', '8'],
+      [undefined, undefined],
     ]);
   });
 

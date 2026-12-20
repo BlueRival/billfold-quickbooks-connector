@@ -126,7 +126,7 @@ export const CONTACT = {
   ],
 };
 
-const SIDE = ['unitPrice', 'accountId'];
+const SIDE = ['unitPrice', 'accountId', 'taxRateId'];
 
 export const ITEM = {
   ...READS,
@@ -144,8 +144,8 @@ export const ITEM = {
       ...SIDE.map(name => `purchase.${name}`),
       'purchase.description',
     ],
-    // Tax code references name tax codes, not tax rates; Description is the item's own.
-    ['sales.taxRateId', 'purchase.taxRateId', 'sales.description'],
+    // Description is the item's own.
+    ['sales.description'],
   ),
 };
 

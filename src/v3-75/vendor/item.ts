@@ -16,12 +16,15 @@ export const Item = z.object({
   PurchaseDesc: z.string().optional(),
   Active: z.boolean(),
   Type: z.string(),
+  Taxable: z.boolean().optional(),
   UnitPrice: z.number().optional(),
   PurchaseCost: z.number().optional(),
   TrackQtyOnHand: z.boolean().optional(),
   QtyOnHand: z.number().optional(),
   IncomeAccountRef: Ref.optional(),
   ExpenseAccountRef: Ref.optional(),
+  SalesTaxCodeRef: Ref.optional(),
+  PurchaseTaxCodeRef: Ref.optional(),
   MetaData,
 });
 export type Item = z.infer<typeof Item>;

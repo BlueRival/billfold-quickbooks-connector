@@ -13,6 +13,11 @@ import type { Detail, TaxCode } from '../vendor/tax';
 import { LEFT_OUT, present, timesOf } from './common';
 import type { Mapped } from './common';
 
+/** The pseudo code of a taxable US line. It stands for the one tax code of the document. */
+export const DOCUMENT_CODE = 'TAX';
+/** The pseudo code of a line that is not taxable. */
+export const NOT_TAXABLE = 'NON';
+
 const DIGITS = /^(\d+)(?:\.(\d+))?$/;
 
 /** The number times ten to the power of the scale, or nothing when it is not plain or too fine. */
