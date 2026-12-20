@@ -5,6 +5,10 @@
 // Rows hold rows, so each level is read as JSON here and checked by `ReportRow` as it is reached.
 // A section of a statement can carry a group (for example Income) and a header whose cells name an
 // account and its own amount (sandbox calls, 2026-12-20).
+// The Developer FAQ (https://help.developer.intuit.com/s/faqs, Reports and LinkedTransactions, read
+// 2026-12-20) states that reports have no pagination, that an answer holds at most 400,000 cells, and
+// that an answer over the limit should end with the notice in `CUT_NOTICE`. It does not say how cells
+// are counted or where the notice sits.
 
 import type { JsonValue } from 'billfold/connector';
 import { z } from 'zod';
@@ -17,6 +21,14 @@ export const Cell = z
   .readonly();
 export type Cell = z.infer<typeof Cell>;
 
+/** The notice at the end of an answer that was cut at the size limit. */
+export const CUT_NOTICE = 'Unable to display more data';
+
+const Line = z
+  .object({ ColData: z.array(Cell).readonly().default([]) })
+  .readonly()
+  .optional();
+
 const Rows = z
   .object({ Row: z.array(Json).readonly().default([]) })
   .readonly()
@@ -26,10 +38,8 @@ export const ReportRow = z
   .object({
     type: z.string().optional(),
     group: z.string().optional(),
-    Header: z
-      .object({ ColData: z.array(Cell).readonly().default([]) })
-      .readonly()
-      .optional(),
+    Header: Line,
+    Summary: Line,
     ColData: z.array(Cell).readonly().default([]),
     Rows,
   })
@@ -61,10 +71,8 @@ export const columnKeys = ({ Columns }: Report): readonly string[] =>
       MetaData.find(({ Name }) => Name === 'ColKey')?.Value ?? '',
   );
 
-/** The data rows of a report, in the order it shows them, inside every section. */
-export function dataRows({
-  Rows: top,
-}: Report): readonly ReportRow[] | undefined {
+/** Every row of a report, sections included, in the order it shows them. */
+function allRows({ Rows: top }: Report): readonly ReportRow[] | undefined {
   const found: ReportRow[] = [];
   const stack = top.Row.toReversed();
   for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
@@ -72,10 +80,28 @@ export function dataRows({
     if (!parsed.success) {
       return undefined;
     }
-    if (parsed.data.type === 'Data') {
-      found.push(parsed.data);
-    }
+    found.push(parsed.data);
     stack.push(...parsed.data.Rows.Row.toReversed());
   }
   return found;
+}
+
+/** The data rows of a report, in the order it shows them, inside every section. */
+export const dataRows = (report: Report): readonly ReportRow[] | undefined =>
+  allRows(report)?.filter(({ type }) => type === 'Data');
+
+/**
+ * The cells of a report, counted as its columns times its lines: each data row, and the header and
+ * the summary of each section.
+ */
+export function cellCount(report: Report): number | undefined {
+  const lines = allRows(report)?.reduce(
+    (sum, { type, Header, Summary }) =>
+      sum +
+      (type === 'Data' ? 1 : 0) +
+      (Header === undefined ? 0 : 1) +
+      (Summary === undefined ? 0 : 1),
+    0,
+  );
+  return lines === undefined ? undefined : lines * report.Columns.Column.length;
 }

@@ -181,7 +181,8 @@
   },
   "input": {
     "from": "2026-11-01",
-    "to": "2026-12-31"
+    "to": "2026-12-31",
+    "cursor": "eyJjb25uZWN0b3JJZCI6InF1aWNrYm9va3MiLCJhZGFwdGVySWQiOiJ2My03NSIsImN1cnNvciI6ImV5SjJJam95TENKbWNtOXRJam9pTWpBeU5pMHhNUzB3TVNJc0ltUmhlWE1pT2pNd2ZRIn0"
   },
   "cursorFromRequest": true
 }
