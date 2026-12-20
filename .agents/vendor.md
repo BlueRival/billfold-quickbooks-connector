@@ -474,7 +474,12 @@ Rows {Row[]} (nested sections), Summary {ColData[]}, and ColData[{value, id, hre
   summarize_column_by, department. No accounting_method parameter listed.
 - Other report entities listed: AccountListDetail, CustomerBalance(Detail), CustomerIncome, InventoryValuationDetail/Summary,
   SalesByClassSummary, SalesByCustomer, SalesByDepartment, SalesByProduct, TaxSummary, VendorBalance(Detail), VendorExpenses.
-- Report row limits/pagination: NOT STATED IN DOCS on pages read.
+- Report size and paging: the Developer FAQ (https://help.developer.intuit.com/s/faqs, section "Reports and
+  LinkedTransactions", read 2026-12-20; the page needs JavaScript) answers "do you support pagination for reports?"
+  with "No, we do not support pagination", states "The Reports API response has a max cell limit of 400,000", and says
+  an answer over the limit should end with "Unable to display more data. Please reduce the date range." It does not
+  say how cells are counted, or where in the answer the notice sits. NOT SETTLED in the sandbox: its data is far
+  below the limit.
 - GeneralLedger, settled by sandbox calls on 2026-12-20 (source page:
   https://developer.intuit.com/app/developer/qbo/docs/api/accounting/report-entities/generalledger):
   - With `columns=tx_date,txn_type,cust_name,vend_name,name,memo,account_name,debt_amt,credit_amt` the answer holds
