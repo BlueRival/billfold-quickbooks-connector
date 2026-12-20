@@ -72,12 +72,12 @@ const BY_CODE: Readonly<Record<string, Classification>> = {
   // another account has or a parent of another type; 2180 an account name with a colon; 2040 a
   // contact name with a colon; 2210 an email address without @ and a dot; 2050 a text longer than
   // allowed; 6270 a document dated before the start date of an inventory item on it; 6520 an
-  // inventory item line with no quantity.
+  // inventory item line with no quantity; 6430 an account of the wrong type for a payment (sandbox,
+  // 2026-12-19: an expense account to deposit to or to pay a check from).
   ...Object.fromEntries(
-    ['6000', '2180', '2040', '2210', '2050', '6270', '6520'].map(code => [
-      code,
-      refused(code),
-    ]),
+    ['6000', '2180', '2040', '2210', '2050', '6270', '6520', '6430'].map(
+      code => [code, refused(code)],
+    ),
   ),
 };
 
