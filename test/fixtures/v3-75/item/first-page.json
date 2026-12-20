@@ -1,0 +1,85 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/item",
+  "operation": "list",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "QueryResponse": {
+        "Item": [
+          {
+            "Id": "11",
+            "SyncToken": "2",
+            "Name": "Garden Hose",
+            "FullyQualifiedName": "Garden Hose",
+            "Sku": "GH-50",
+            "Description": "Fifty feet of hose",
+            "PurchaseDesc": "Hose, bulk",
+            "Active": true,
+            "Type": "Inventory",
+            "Taxable": true,
+            "UnitPrice": 24.5,
+            "PurchaseCost": 12.75,
+            "TrackQtyOnHand": true,
+            "QtyOnHand": 40,
+            "InvStartDate": "2026-01-01",
+            "SalesTaxCodeRef": {
+              "value": "3"
+            },
+            "PurchaseTaxCodeRef": {
+              "value": "3"
+            },
+            "IncomeAccountRef": {
+              "value": "79",
+              "name": "Sales"
+            },
+            "ExpenseAccountRef": {
+              "value": "80",
+              "name": "Cost of Goods Sold"
+            },
+            "AssetAccountRef": {
+              "value": "81",
+              "name": "Inventory Asset"
+            },
+            "domain": "QBO",
+            "sparse": false,
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          },
+          {
+            "Id": "4",
+            "SyncToken": "0",
+            "Name": "Lawn Care",
+            "FullyQualifiedName": "Lawn Care",
+            "Active": false,
+            "Type": "Service",
+            "Taxable": false,
+            "UnitPrice": 0,
+            "PurchaseCost": 0,
+            "TrackQtyOnHand": false,
+            "IncomeAccountRef": {
+              "value": "45",
+              "name": "Services"
+            },
+            "domain": "QBO",
+            "sparse": false,
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          }
+        ],
+        "startPosition": 1,
+        "maxResults": 2
+      },
+      "time": "2026-12-19T16:44:55.332-08:00"
+    }
+  },
+  "input": {
+    "pageSize": 2
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/report-entities/generalledger",
+  "operation": "list",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "Header": {
+        "Time": "2026-12-19T17:24:37-08:00",
+        "ReportName": "GeneralLedger",
+        "ReportBasis": "Accrual",
+        "StartPeriod": "2026-11-01",
+        "EndPeriod": "2026-11-30",
+        "Currency": "USD",
+        "Option": [
+          {
+            "Name": "NoReportData",
+            "Value": "false"
+          }
+        ]
+      },
+      "Columns": {
+        "Column": [
+          {
+            "ColTitle": "tx_date",
+            "ColType": "String",
+            "MetaData": [
+              {
+                "Name": "ColKey",
+                "Value": "tx_date"
+              }
+            ]
+          },
+          {
+            "ColTitle": "txn_type",
+            "ColType": "String",
+            "MetaData": [
+              {
+                "Name": "ColKey",
+                "Value": "txn_type"
+              }
+            ]
+          },
+          {
+            "ColTitle": "cust_name",
+            "ColType": "String",
+            "MetaData": [
+              {
+                "Name": "ColKey",
+                "Value": "cust_name"
+              }
+            ]
+          },
+          {
+            "ColTitle": "vend_name",
+            "ColType": "String",
+            "MetaData": [
+              {
+                "Name": "ColKey",
+                "Value": "vend_name"
+              }
+            ]
+          },
+          {
+            "ColTitle": "name",
+            "ColType": "String",
+            "MetaData": [
+              {
+                "Name": "ColKey",
+                "Value": "name"
+              }
+            ]
+          },
+          {
+            "ColTitle": "memo",
+            "ColType": "String",
+            "MetaData": [
+              {
+                "Name": "ColKey",
+                "Value": "memo"
+              }
+            ]
+          },
+          {
+            "ColTitle": "account_name",
+            "ColType": "String",
+            "MetaData": [
+              {
+                "Name": "ColKey",
+                "Value": "account_name"
+              }
+            ]
+          },
+          {
+            "ColTitle": "debt_amt",
+            "ColType": "String",
+            "MetaData": [
+              {
+                "Name": "ColKey",
+                "Value": "debt_amt"
+              }
+            ]
+          },
+          {
+            "ColTitle": "credit_amt",
+            "ColType": "String",
+            "MetaData": [
+              {
+                "Name": "ColKey",
+                "Value": "credit_amt"
+              }
+            ]
+          }
+        ]
+      },
+      "Rows": {
+        "Row": [
+          {
+            "type": "Section",
+            "Header": {
+              "ColData": [
+                {
+                  "value": "Accounts Receivable (A/R)",
+                  "id": "84"
+                }
+              ]
+            },
+            "Rows": {
+              "Row": [
+                {
+                  "type": "Data",
+                  "ColData": [
+                    {
+                      "value": "2026-11-05"
+                    },
+                    {
+                      "value": "Invoice",
+                      "id": "130"
+                    },
+                    {
+                      "value": "Ada Shop",
+                      "id": "58"
+                    },
+                    {
+                      "value": ""
+                    },
+                    {
+                      "value": "Ada Shop",
+                      "id": "58"
+                    },
+                    {
+                      "value": "Garden design"
+                    },
+                    {
+                      "value": "Accounts Receivable (A/R)",
+                      "id": "84"
+                    },
+                    {
+                      "value": "1234.50"
+                    },
+                    {
+                      "value": ""
+                    }
+                  ]
+                }
+              ]
+            },
+            "Summary": {
+              "ColData": [
+                {
+                  "value": "Total"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "input": {
+    "from": "2026-11-01",
+    "to": "2026-12-31"
+  },
+  "cursorFromRequest": true
+}
