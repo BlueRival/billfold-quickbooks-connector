@@ -1,0 +1,90 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/changedatacapture",
+  "operation": "list_deleted",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "CDCResponse": [
+        {
+          "QueryResponse": [
+            {
+              "Payment": [
+                {
+                  "domain": "QBO",
+                  "status": "Deleted",
+                  "Id": "132",
+                  "MetaData": {
+                    "LastUpdatedTime": "2026-12-03T08:00:00-08:00"
+                  }
+                },
+                {
+                  "Id": "133",
+                  "SyncToken": "0",
+                  "TxnDate": "2026-11-13",
+                  "CurrencyRef": {
+                    "value": "USD",
+                    "name": "United States Dollar"
+                  },
+                  "ExchangeRate": 1.5,
+                  "CustomerRef": {
+                    "value": "58",
+                    "name": "Green Acres"
+                  },
+                  "DepositToAccountRef": {
+                    "value": "35"
+                  },
+                  "PaymentRefNum": "N-3",
+                  "PrivateNote": "Paid at the door",
+                  "TotalAmt": 125,
+                  "UnappliedAmt": 5,
+                  "ProcessPayment": false,
+                  "Line": [
+                    {
+                      "Amount": 100,
+                      "LinkedTxn": [
+                        {
+                          "TxnId": "130",
+                          "TxnType": "Invoice"
+                        }
+                      ],
+                      "LineEx": {
+                        "any": []
+                      }
+                    },
+                    {
+                      "Amount": 20,
+                      "LinkedTxn": [
+                        {
+                          "TxnId": "131",
+                          "TxnType": "CreditMemo"
+                        }
+                      ],
+                      "LineEx": {
+                        "any": []
+                      }
+                    }
+                  ],
+                  "domain": "QBO",
+                  "sparse": false,
+                  "MetaData": {
+                    "CreateTime": "2026-11-13T10:25:02-08:00",
+                    "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+                  }
+                }
+              ],
+              "startPosition": 1,
+              "maxResults": 2
+            }
+          ]
+        }
+      ],
+      "time": "2026-12-19T17:20:00.000-08:00"
+    }
+  },
+  "input": {
+    "since": "2026-12-01T00:00:00.000Z"
+  }
+}

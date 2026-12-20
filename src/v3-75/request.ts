@@ -1,0 +1,72 @@
+// The address and query of a request to the Accounting API, version 3 at minor version 75.
+// Written from:
+// - https://developer.intuit.com/app/developer/qbo/docs/learn/rest-api-features
+// - https://developer.intuit.com/app/developer/qbo/docs/learn/explore-the-quickbooks-online-api/minor-versions
+// - https://developer.intuit.com/app/developer/qbo/docs/learn/learn-basic-field-definitions (Request ID)
+
+import type { CallContext, HttpRequest, JsonValue } from 'billfold/connector';
+import type { Settings } from '../options';
+
+const BASE = {
+  sandbox: 'https://sandbox-quickbooks.api.intuit.com',
+  production: 'https://quickbooks.api.intuit.com',
+} as const;
+
+// Sent on every request, so that a change of Intuit's default cannot change what is read.
+const MINOR_VERSION = '75';
+
+/** A read of one path under the company, for example `preferences`. */
+export function readOf(
+  { environment }: Settings,
+  { tenant }: CallContext,
+  path: string,
+  operation: string,
+): HttpRequest {
+  return {
+    method: 'GET',
+    url: `${BASE[environment]}/v3/company/${encodeURIComponent(tenant.tenantId)}/${path}`,
+    headers: { accept: 'application/json' },
+    query: { minorversion: MINOR_VERSION },
+    operation,
+    retrySafe: true,
+  };
+}
+
+/**
+ * A write to one path under the company, for example `account`. Each carries a new `requestid`:
+ * "If our service receives another request with the same request ID, instead of performing the
+ * operation again or returning an error, it can recognize and send the same response for the
+ * original request" (Request ID, at most 50 characters). So a retry never writes twice.
+ */
+export function writeOf(
+  settings: Settings,
+  ctx: CallContext,
+  {
+    path,
+    operation,
+    body,
+  }: {
+    readonly path: string;
+    readonly operation: string;
+    readonly body: JsonValue;
+  },
+): HttpRequest {
+  const read = readOf(settings, ctx, path, operation);
+  return {
+    ...read,
+    method: 'POST',
+    headers: { ...read.headers, 'content-type': 'application/json' },
+    query: { ...read.query, requestid: crypto.randomUUID() },
+    body: { kind: 'json', value: body },
+  };
+}
+
+/** A statement of the query language, for example `select * from Account`. */
+export function queryOf(
+  settings: Settings,
+  ctx: CallContext,
+  statement: string,
+): HttpRequest {
+  const request = readOf(settings, ctx, 'query', 'query');
+  return { ...request, query: { ...request.query, query: statement } };
+}

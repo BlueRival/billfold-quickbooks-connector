@@ -1,0 +1,51 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/department",
+  "operation": "list",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "QueryResponse": {
+        "Department": [
+          {
+            "Id": "2",
+            "SyncToken": "0",
+            "Name": "East",
+            "FullyQualifiedName": "North:East",
+            "SubDepartment": true,
+            "ParentRef": {
+              "value": "1"
+            },
+            "Active": true,
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          },
+          {
+            "Id": "3",
+            "SyncToken": "0",
+            "Name": "West",
+            "FullyQualifiedName": "West",
+            "SubDepartment": false,
+            "Active": true,
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          }
+        ],
+        "startPosition": 1,
+        "maxResults": 2
+      },
+      "time": "2026-12-19T16:44:55.332-08:00"
+    }
+  },
+  "input": {
+    "pageSize": 2,
+    "cursor": "eyJjb25uZWN0b3JJZCI6InF1aWNrYm9va3MiLCJhZGFwdGVySWQiOiJ2My03NSIsImN1cnNvciI6ImV5SjJJam94TENKd1lYSjBJam94TENKd2IzTnBkR2x2YmlJNk1YMCJ9"
+  },
+  "cursorFromRequest": true
+}
