@@ -9,6 +9,8 @@ import {
 import type { HttpClient, HttpRequest, JsonValue } from 'billfold/connector';
 import { describe, expect, it } from 'vitest';
 import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
+import { SALE as SALE_DEAL } from '../../../connectors/quickbooks/src/v3-75/map/document-body';
+import { checkReferences } from '../../../connectors/quickbooks/src/v3-75/references';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';
 
 const BASE = 'https://sandbox-quickbooks.api.intuit.com/v3/company/4620816365';
@@ -19,8 +21,20 @@ const {
   vendor_credit: vendorCredits = {},
 } = adapterOf(SETTINGS).objects;
 
+// The write, after the reads of the records the document names.
+const writes = (sent: readonly HttpRequest[]) =>
+  sent.filter(({ method }) => method === 'POST');
 const bodies = (sent: readonly HttpRequest[]) =>
-  sent.map(({ body }) => body?.kind === 'json' && body.value);
+  writes(sent).map(({ body }) => body?.kind === 'json' && body.value);
+// The records SALE and PURCHASE name, as a read by id answers them.
+const exists = (record: string, id: string) =>
+  reply({ [record]: { Id: id, SyncToken: '0' } });
+const SALE_READS = [exists('Customer', '58'), exists('Item', '4')];
+const PURCHASE_READS = [
+  exists('Vendor', '41'),
+  exists('Account', '56'),
+  exists('Item', '11'),
+];
 
 const META = {
   CreateTime: '2026-11-13T10:25:02-08:00',
@@ -129,11 +143,14 @@ const createBill = async (http: HttpClient, input: BillCreate) => {
 
 describe('creates of QuickBooks invoices', () => {
   it('creates an invoice with every field it can write', async () => {
-    const { http, sent } = mockHttp([reply({ Invoice: SAVED_SALE })]);
-    const result = await createInvoice(http, SALE);
-    expect(sent.map(({ url, operation }) => ({ url, operation }))).toEqual([
-      { url: `${BASE}/invoice`, operation: 'invoice.create' },
+    const { http, sent } = mockHttp([
+      ...SALE_READS,
+      reply({ Invoice: SAVED_SALE }),
     ]);
+    const result = await createInvoice(http, SALE);
+    expect(
+      writes(sent).map(({ url, operation }) => ({ url, operation })),
+    ).toEqual([{ url: `${BASE}/invoice`, operation: 'invoice.create' }]);
     expect(bodies(sent)).toEqual([
       {
         CustomerRef: { value: '58' },
@@ -166,7 +183,10 @@ describe('creates of QuickBooks invoices', () => {
   });
 
   it('sends only what an invoice has', async () => {
-    const { http, sent } = mockHttp([reply({ Invoice: SAVED_SALE })]);
+    const { http, sent } = mockHttp([
+      ...SALE_READS,
+      reply({ Invoice: SAVED_SALE }),
+    ]);
     const {
       number: _n,
       dueDate: _d,
@@ -251,7 +271,7 @@ describe('creates of QuickBooks invoices', () => {
     const refused = {
       Fault: { Error: [{ code: '2050', element: 'DueDate' }] },
     };
-    const { http } = mockHttp([reply(refused, 400)]);
+    const { http } = mockHttp([...SALE_READS, reply(refused, 400)]);
     const result = await createInvoice(http, SALE);
     expect(result.ok || result.error.issues?.map(({ path }) => path)).toEqual([
       'dueDate',
@@ -261,9 +281,12 @@ describe('creates of QuickBooks invoices', () => {
 
 describe('creates of QuickBooks bills', () => {
   it('sends a line with an account and a line with an item', async () => {
-    const { http, sent } = mockHttp([reply({ Bill: SAVED_PURCHASE })]);
+    const { http, sent } = mockHttp([
+      ...PURCHASE_READS,
+      reply({ Bill: SAVED_PURCHASE }),
+    ]);
     const result = await createBill(http, PURCHASE);
-    expect(sent.map(({ url }) => url)).toEqual([`${BASE}/bill`]);
+    expect(writes(sent).map(({ url }) => url)).toEqual([`${BASE}/bill`]);
     expect(bodies(sent)).toEqual([
       {
         VendorRef: { value: '41' },
@@ -330,6 +353,7 @@ describe.each([
     entity: 'creditmemo',
     record: 'CreditMemo',
     saved: SAVED_SALE,
+    reads: SALE_READS,
     create: async (http: HttpClient) => {
       const { dueDate: _d, ...input } = SALE;
       return await creditNotes.create?.(
@@ -345,6 +369,7 @@ describe.each([
     entity: 'vendorcredit',
     record: 'VendorCredit',
     saved: SAVED_PURCHASE,
+    reads: PURCHASE_READS,
     create: async (http: HttpClient) =>
       await vendorCredits.create?.(
         callContext(http),
@@ -358,6 +383,7 @@ describe.each([
     entity: 'invoice',
     record: 'Invoice',
     saved: SAVED_SALE,
+    reads: SALE_READS,
     create: async (http: HttpClient) => await createInvoice(http, SALE),
     remove: async (http: HttpClient) =>
       await invoices.delete?.(callContext(http), RemoteId.parse('7'), {}),
@@ -367,17 +393,18 @@ describe.each([
     entity: 'bill',
     record: 'Bill',
     saved: SAVED_PURCHASE,
+    reads: PURCHASE_READS,
     create: async (http: HttpClient) => await createBill(http, PURCHASE),
     remove: async (http: HttpClient) =>
       await bills.delete?.(callContext(http), RemoteId.parse('7'), {}),
   },
 ])(
   'writes of a QuickBooks $name',
-  ({ entity, record, saved, create, remove }) => {
+  ({ entity, record, saved, reads, create, remove }) => {
     it('creates it at its own entity', async () => {
-      const { http, sent } = mockHttp([reply({ [record]: saved })]);
+      const { http, sent } = mockHttp([...reads, reply({ [record]: saved })]);
       const result = await create(http);
-      expect(sent.map(({ url }) => url)).toEqual([`${BASE}/${entity}`]);
+      expect(writes(sent).map(({ url }) => url)).toEqual([`${BASE}/${entity}`]);
       expect(result?.ok === true && result.value.id).toBe(saved.Id);
     });
 
@@ -399,8 +426,90 @@ describe.each([
         { method: 'GET', url: `${BASE}/${entity}/7`, operation: undefined },
         { method: 'POST', url: `${BASE}/${entity}`, operation: 'delete' },
       ]);
-      expect(bodies(sent)[1]).toEqual({ Id: '7', SyncToken: '3' });
+      expect(bodies(sent)).toEqual([{ Id: '7', SyncToken: '3' }]);
       expect(result).toEqual({ ok: true, value: undefined });
     });
   },
 );
+
+// Sandbox, 2026-12-20: a document that names a record that is not there is fault 2500, which names
+// the field only now and then, so each record is read first; a read of one not there is fault 610.
+describe('records a QuickBooks document names', () => {
+  const missing = reply({ Fault: { Error: [{ code: '610' }] } }, 400);
+
+  it.each([
+    ['contactId', [missing], 'No contact has this id.'],
+    [
+      'lines.0.accountId',
+      [exists('Vendor', '41'), missing],
+      'No account has this id.',
+    ],
+    [
+      'lines.1.itemId',
+      [exists('Vendor', '41'), exists('Account', '56'), missing],
+      'No item has this id.',
+    ],
+  ])(
+    'refuses a bill whose %s is not there, and writes nothing',
+    async (path, answers, message) => {
+      const { http, sent } = mockHttp(answers);
+      const result = await createBill(http, PURCHASE);
+      expect(sent.map(({ method }) => method)).not.toContain('POST');
+      expect(result.ok || result.error).toMatchObject({
+        code: 'rejected',
+        reason: 'other',
+        issues: [{ path, message }],
+      });
+    },
+  );
+
+  it('reads the contact, each item and each account once, then writes', async () => {
+    const { http, sent } = mockHttp([
+      exists('Vendor', '41'),
+      exists('Account', '56'),
+      exists('Item', '11'),
+      reply({ Bill: SAVED_PURCHASE }),
+    ]);
+    const result = await createBill(
+      http,
+      BillCreate.parse({
+        ...PURCHASE,
+        lines: [...PURCHASE.lines, ...PURCHASE.lines],
+      }),
+    );
+    expect(sent.map(({ method, url }) => `${method} ${url}`)).toEqual([
+      `GET ${BASE}/vendor/41`,
+      `GET ${BASE}/account/56`,
+      `GET ${BASE}/item/11`,
+      `POST ${BASE}/bill`,
+    ]);
+    expect(result.ok).toBe(true);
+  });
+
+  it('reads a customer for an invoice', async () => {
+    const { http, sent } = mockHttp([missing]);
+    await createInvoice(http, SALE);
+    expect(sent.map(({ url }) => url)).toEqual([`${BASE}/customer/58`]);
+  });
+
+  it('leaves a contact of another role to the body, which refuses it', async () => {
+    const { http, sent } = mockHttp([exists('Item', '4')]);
+    const result = await checkReferences(
+      callContext(http),
+      [SETTINGS, SALE_DEAL],
+      {
+        ...SALE,
+        contactId: RemoteId.parse('vendor:41'),
+      },
+    );
+    expect(sent.map(({ url }) => url)).toEqual([`${BASE}/item/4`]);
+    expect(result.ok).toBe(true);
+  });
+
+  it('hands on a failed read', async () => {
+    const { http, sent } = mockHttp([reply({}, 403)]);
+    const result = await createBill(http, PURCHASE);
+    expect(sent).toHaveLength(1);
+    expect(result.ok || result.error.code).not.toBe('rejected');
+  });
+});

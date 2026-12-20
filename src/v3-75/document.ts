@@ -17,6 +17,7 @@ import { documentBody, PURCHASE, SALE } from './map/document-body';
 import type { Deal, DocumentWrite } from './map/document-body';
 import { deletedOf } from './deleted';
 import { listOf, readOne } from './reads';
+import { checkReferences } from './references';
 import { createOne, deleteOne } from './writes';
 import type { Writable } from './writes';
 import {
@@ -59,7 +60,11 @@ const VENDOR_CREDIT = VendorCreditResponse.transform(({ VendorCredit }) =>
 function creatorOf<R>(target: Writable<R>, deal: Deal) {
   return async (ctx: CallContext, input: DocumentWrite): Promise<Result<R>> => {
     const body = documentBody(input, deal);
-    return body.ok ? await createOne(ctx, target, body.value) : body;
+    if (!body.ok) {
+      return body;
+    }
+    const named = await checkReferences(ctx, [target.settings, deal], input);
+    return named.ok ? await createOne(ctx, target, body.value) : named;
   };
 }
 
