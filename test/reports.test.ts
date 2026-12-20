@@ -174,6 +174,7 @@ describe('QuickBooks reports', () => {
       operation: 'report.trial_balance',
       query: {
         minorversion: '75',
+        start_date: '1900-01-01',
         end_date: '2026-11-30',
         accounting_method: 'Accrual',
       },
@@ -296,6 +297,7 @@ describe('QuickBooks reports', () => {
       [`${BASE}/reports/ProfitAndLoss`, 'report.balance_sheet'],
     ]);
     expect(sent[0]?.query).toMatchObject({
+      start_date: '1900-01-01',
       end_date: '2026-11-30',
       accounting_method: 'Accrual',
     });

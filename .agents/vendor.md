@@ -517,6 +517,11 @@ Rows {Row[]} (nested sections), Summary {ColData[]}, and ColData[{value, id, hre
   - `select Id, AccountSubType from Account where AccountSubType = 'RetainedEarnings'` answers with the company's
     retained earnings account (one in the sandbox).
   - Amounts are strings, can be negative, and can lack their leading zero.
+  - Without `start_date`, all three reports ignore `end_date` and cover a default period up to today: for
+    `end_date=2025-12-31` the Header showed 2026-12-01 to 2026-12-19 on the TrialBalance (month to date) and
+    2026-01-01 to 2026-12-19 on the BalanceSheet and ProfitAndLoss (year to date). The pages do not say so.
+    With `start_date` set, the TrialBalance and BalanceSheet are as of `end_date`, and gave the same accounts and
+    amounts for `start_date=1900-01-01` and for `start_date` equal to `end_date`, at three dates.
 
 ## 12. Known gaps and quirks
 - Account, Customer, Vendor, Item, Class, Department, CompanyCurrency cannot be deleted; deactivate with Active=false.

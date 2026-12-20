@@ -4,10 +4,12 @@
 // https://developer.intuit.com/app/developer/qbo/docs/api/accounting/report-entities/balancesheet:
 // GET reports/<name> with start_date and end_date (YYYY-MM-DD) and accounting_method (Cash or
 // Accrual); and from https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/account
-// (AccountSubType RetainedEarnings). Settled in the sandbox on 2026-12-19:
+// (AccountSubType RetainedEarnings). Settled in the sandbox on 2026-12-20:
 // - the balance sheet folds the net income of every earlier fiscal year into the retained earnings
 //   account, so that account shows its own balance plus that income;
-// - a profit and loss may start on 1900-01-01, which takes in every earlier year.
+// - a profit and loss may start on 1900-01-01, which takes in every earlier year;
+// - without start_date, end_date is ignored and the report covers a period up to today. The trial
+//   balance and the balance sheet are the same for any start_date, so they send 1900-01-01.
 
 import { createError, err, ok } from 'billfold/connector';
 import type {
@@ -140,7 +142,7 @@ async function balanceSheet(
     reportOf(settings, ctx, {
       name: 'BalanceSheet',
       operation: OPERATION,
-      query: { end_date: asOf, ...method },
+      query: { start_date: FIRST_DAY, end_date: asOf, ...method },
     }),
     sheetSchema,
   );
@@ -182,7 +184,11 @@ export function reportsOf(settings: Settings): ReportHandlers {
         reportOf(settings, ctx, {
           name: 'TrialBalance',
           operation: 'report.trial_balance',
-          query: { end_date: asOf, accounting_method: METHOD[basis] },
+          query: {
+            start_date: FIRST_DAY,
+            end_date: asOf,
+            accounting_method: METHOD[basis],
+          },
         }),
         trialSchema,
       ),
