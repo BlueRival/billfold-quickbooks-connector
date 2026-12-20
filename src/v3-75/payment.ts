@@ -192,7 +192,11 @@ interface Writer<T extends Txn, R> {
 async function balanceOf<T extends Txn, R>(
   ctx: CallContext,
   [settings, writer]: readonly [Settings, Writer<T, R>],
-  [documentId, currency]: readonly [string, PaymentWrite['currency']],
+  [documentId, currency, index]: readonly [
+    string,
+    PaymentWrite['currency'],
+    number,
+  ],
 ): Promise<Result<number>> {
   const found = await readOne(ctx, {
     settings,
@@ -200,6 +204,13 @@ async function balanceOf<T extends Txn, R>(
     operation: `${writer.kind.path}.create`,
     schema: writer.balance,
   });
+  if (!found.ok && found.error.code === 'not_found') {
+    // not_found is for the record a call addresses by id; this one is named by the input.
+    const path = `allocations.${String(index)}.documentId`;
+    const message = `No ${writer.document} has this id.`;
+    const issues = [{ path, message }];
+    return err(createError('rejected', { reason: 'other', issues }));
+  }
   if (!found.ok) {
     return found;
   }
@@ -219,7 +230,7 @@ async function overOf<T extends Txn, R>(
     const known = left.get(documentId);
     const balance =
       known === undefined
-        ? await balanceOf(ctx, pair, [documentId, currency])
+        ? await balanceOf(ctx, pair, [documentId, currency, index])
         : ok(known);
     if (!balance.ok) {
       return balance;

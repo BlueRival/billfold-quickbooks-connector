@@ -167,13 +167,40 @@ describe('creates of QuickBooks payments', () => {
     });
   });
 
-  it('passes on the failure to read a document, and creates nothing', async () => {
+  // not_found is for the record a call addresses by id; a missing record the input names is
+  // refused at the field that names it.
+  it('refuses a document that is not there at its allocation, and creates nothing', async () => {
     const { http, sent } = mockHttp([
       reply({ Fault: { Error: [{ code: '610' }] } }, 400),
     ]);
     const result = await createPayment(http, PAYMENT);
     expect(sent).toHaveLength(1);
-    expect(result.ok || result.error.code).toBe('not_found');
+    expect(result.ok || result.error).toMatchObject({
+      code: 'rejected',
+      reason: 'other',
+      issues: [
+        { path: 'allocations.0.documentId', message: 'No invoice has this id.' },
+      ],
+    });
+  });
+
+  it('refuses a bill that is not there at its allocation, and creates nothing', async () => {
+    const { http, sent } = mockHttp([
+      account('Bank'),
+      reply({ Fault: { Error: [{ code: '610' }] } }, 400),
+    ]);
+    const result = await createBillPayment(http, BILL_PAYMENT);
+    expect(sent).toHaveLength(2);
+    expect(result.ok || result.error.issues).toEqual([
+      { path: 'allocations.0.documentId', message: 'No bill has this id.' },
+    ]);
+  });
+
+  it('passes on another failure to read a document, and creates nothing', async () => {
+    const { http, sent } = mockHttp([reply({}, 503)]);
+    const result = await createPayment(http, PAYMENT);
+    expect(sent).toHaveLength(1);
+    expect(result.ok || result.error.code).toBe('unavailable');
   });
 
   it.each(['vendor:41', '58'])(
