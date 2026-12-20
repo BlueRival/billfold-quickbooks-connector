@@ -9,10 +9,13 @@ import { accountsOf } from './account';
 import {
   ACCOUNT,
   BILL,
+  BILL_PAYMENT,
   CONTACT,
   CREDIT_NOTE,
   INVOICE,
   ITEM,
+  JOURNAL_ENTRY,
+  PAYMENT,
   TRACKING_CATEGORY,
   TRACKING_OPTION,
   VENDOR_CREDIT,
@@ -27,6 +30,8 @@ import {
   vendorCreditsOf,
 } from './document';
 import { itemsOf } from './item';
+import { journalEntriesOf } from './journal';
+import { billPaymentsOf, paymentsOf } from './payment';
 import { categories, optionsOf } from './tracking';
 
 export function adapterOf(settings: Settings): Adapter {
@@ -45,6 +50,9 @@ export function adapterOf(settings: Settings): Adapter {
         credit_note: CREDIT_NOTE,
         bill: BILL,
         vendor_credit: VENDOR_CREDIT,
+        payment: PAYMENT,
+        bill_payment: BILL_PAYMENT,
+        journal_entry: JOURNAL_ENTRY,
       },
       reports: {},
     },
@@ -64,6 +72,9 @@ export function adapterOf(settings: Settings): Adapter {
       credit_note: creditNotesOf(settings),
       bill: billsOf(settings),
       vendor_credit: vendorCreditsOf(settings),
+      payment: paymentsOf(settings),
+      bill_payment: billPaymentsOf(settings),
+      journal_entry: journalEntriesOf(settings),
     },
   };
 }

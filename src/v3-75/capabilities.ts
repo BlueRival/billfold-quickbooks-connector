@@ -167,3 +167,51 @@ const CREDIT = {
 };
 export const CREDIT_NOTE = CREDIT;
 export const VENDOR_CREDIT = CREDIT;
+
+const ALLOCATION = ['documentType', 'documentId', 'amount'];
+const PAYMENT_FIELDS = [
+  ...RECORD,
+  'contactId',
+  'date',
+  'currency',
+  'exchangeRate',
+  'amount',
+  'accountId',
+  'reference',
+  'memo',
+  'allocations',
+  ...ALLOCATION.map(name => `allocations.${name}`),
+  'unallocated',
+];
+const PAID = { ...READS, fields: readOnly(PAYMENT_FIELDS, []) };
+export const PAYMENT = PAID;
+export const BILL_PAYMENT = PAID;
+
+const JOURNAL_LINE = [
+  'id',
+  'accountId',
+  'side',
+  'amount',
+  'description',
+  'contactId',
+  'tracking',
+  'tracking.categoryId',
+  'tracking.optionId',
+];
+export const JOURNAL_ENTRY = {
+  ...READS,
+  fields: readOnly(
+    [
+      ...RECORD,
+      'number',
+      'date',
+      'currency',
+      'exchangeRate',
+      'memo',
+      'lines',
+      ...JOURNAL_LINE.map(name => `lines.${name}`),
+    ],
+    // Tax codes are not tax rates.
+    ['lines.taxRateId'],
+  ),
+};

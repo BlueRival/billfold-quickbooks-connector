@@ -5,8 +5,7 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/bill
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/vendorcredit
 // What the pages leave open was settled in the sandbox on 2026-12-20:
-// - A void keeps the record, sets every amount to 0 and writes "Voided" before the private note.
-//   That is the only sign of a void, so a record with a total of 0 and such a note is read as void.
+// - A void sets every amount to 0 (see ./txn for how a void is read).
 // - An invoice made from a statement charge is returned with its subtotal line only, so the
 //   subtotal is the total less the tax, never the sum of the lines.
 // - GlobalTaxCalculation is left out by US companies ("Not applicable to US companies"). Without
@@ -20,11 +19,9 @@
 import {
   Bill as UnifiedBill,
   CreditNote,
-  CurrencyCode,
   DocumentLine,
   Invoice as UnifiedInvoice,
   VendorCredit as UnifiedVendorCredit,
-  toMinorUnits,
 } from 'billfold';
 import type { DocumentStatus, TaxMode } from 'billfold';
 import type {
@@ -36,38 +33,17 @@ import type {
   Txn,
   VendorCredit,
 } from '../vendor/document';
-import { decimal, present, utc } from './common';
-import type { Kind } from './tracking';
-
-interface Named {
-  readonly value: string;
-}
-type Ref = Named | undefined;
-
-/** A tracking reference before the unified check. */
-interface Tracking {
-  readonly categoryId: string;
-  readonly optionId: string;
-}
-
-/** An amount in minor units, or nothing when the currency cannot hold it. */
-type Money = (value: number | undefined) => number | undefined;
-
-function moneyIn(currency: string): Money {
-  const code = CurrencyCode.safeParse(currency);
-  return value => {
-    if (!code.success || value === undefined) {
-      return undefined;
-    }
-    const amount = toMinorUnits(String(value), code.data);
-    return amount.ok ? amount.value : undefined;
-  };
-}
-
-const trackingOf = (kind: Kind, ref: Ref): readonly Tracking[] =>
-  ref === undefined
-    ? []
-    : [{ categoryId: kind, optionId: `${kind}:${ref.value}` }];
+import { decimal, present } from './common';
+import {
+  customer,
+  memoOf,
+  moneyIn,
+  recordOf,
+  trackingOf,
+  vendor,
+  voidedNote,
+} from './txn';
+import type { Money, Ref, Tracking } from './txn';
 
 /** What a line holds: its own fields, its amount without and with tax, and its class. */
 interface Part {
@@ -191,22 +167,6 @@ function taxModeOf(txn: Txn): TaxMode | undefined {
   return txn.TxnTaxDetail === undefined ? 'none' : 'exclusive';
 }
 
-const VOIDED = /^Voided(?: - )?/;
-
-/** What is left of the note of a voided record, or nothing when the record is not void. */
-function voidedNote(txn: Txn): string | undefined {
-  const note = txn.PrivateNote ?? '';
-  return txn.TotalAmt === 0 && VOIDED.test(note)
-    ? note.replace(VOIDED, '')
-    : undefined;
-}
-
-/** The note as it was written, without what a void put before it. */
-function memoOf(txn: Txn, voided: string | undefined): string | undefined {
-  const memo = voided ?? txn.PrivateNote;
-  return memo === '' ? undefined : memo;
-}
-
 function statusOf(voided: string | undefined, balance: number): DocumentStatus {
   if (voided !== undefined) {
     return 'void';
@@ -233,10 +193,7 @@ function documentOf(txn: Txn, contactId: string, balance: number): object {
   const taxMode = taxModeOf(txn);
   const voided = voidedNote(txn);
   return present({
-    id: txn.Id,
-    version: txn.SyncToken,
-    createdAt: utc(txn.MetaData.CreateTime),
-    updatedAt: utc(txn.MetaData.LastUpdatedTime),
+    ...recordOf(txn),
     status: statusOf(voided, balance),
     number: txn.DocNumber,
     contactId,
@@ -255,9 +212,6 @@ function documentOf(txn: Txn, contactId: string, balance: number): object {
     balance: money(balance),
   });
 }
-
-const customer = (ref: Named): string => `customer:${ref.value}`;
-const vendor = (ref: Named): string => `vendor:${ref.value}`;
 
 /** The unified invoice, or nothing when the record does not fit the unified model. */
 export const invoiceFrom = (txn: Invoice): UnifiedInvoice | undefined =>
