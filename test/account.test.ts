@@ -163,7 +163,7 @@ describe('the accounts of QuickBooks v3-75', () => {
     };
     const { statements } = await listOf(query, found());
     expect(statements).toEqual([
-      "select * from Account where MetaData.LastUpdatedTime >= '2026-11-01T00:00:00.000Z'" +
+      "select * from Account where MetaData.LastUpdatedTime >= '2026-10-31T23:59:59.000Z'" +
         ' and Active in (true, false) startposition 1 maxresults 50',
     ]);
   });

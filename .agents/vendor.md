@@ -127,6 +127,10 @@ Source: DOC learn/limits-and-throttles.
   in some). Use count(*) to get totals. Preferences query: pagination not supported.
 - Modified-since filter: WHERE MetaData.LastUpdatedTime > '2011-08-10T10:20:30-07:00' (example on the query page). Inactive records
   are excluded from lists unless filtered: "WHERE Active IN (true, false)" (list entities only: Customer, Vendor, Item etc.).
+  - SANDBOX 2026-12-20: for Account, `>= '<its shown LastUpdatedTime>'` does not return the account (52 of 52 checked),
+    `= '<shown time>'` does, and `>=` 0.5 s earlier does. For Customer, Vendor, Item, Invoice, Bill, JournalEntry and
+    Payment, `>=` with the shown time returns the record and `>` does not. The precision of the stored time is NOT
+    STATED IN DOCS.
 - Change Data Capture (DOC api/accounting/all-entities/changedatacapture):
   GET /v3/company/<realmID>/cdc?entities=<comma list>&changedSince=<dateTime>
   - "Look-back time can be up to 30 days."

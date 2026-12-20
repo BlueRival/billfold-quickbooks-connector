@@ -3,7 +3,10 @@
 // STARTPOSITION counts from 1, MAXRESULTS is at most 1000, and filters are joined with AND.
 // "Active IN (true, false)" also finds inactive list records. Sandbox calls, 2026-12-20: ">=" on
 // MetaData.LastUpdatedTime includes a record changed at that very instant, which ">" leaves out,
-// and a query answers with no totalCount, so a full page means there may be more.
+// and a query answers with no totalCount, so a full page means there may be more. An Account's
+// LastUpdatedTime is shown up to a second later than the time the filter compares: ">=" with the
+// shown time leaves the account out, and half a second earlier finds it. So a list asks from one
+// second earlier and drops the records shown as changed before the time asked for.
 
 import {
   createError,
@@ -25,9 +28,19 @@ import { classify } from './classify';
 import { queryOf, readOf } from './request';
 
 const MAX_RESULTS = 1000;
+const SECOND = 1000;
+
+/** The time a query asks from: one second before the time the caller asked for. */
+const askedFrom = (since: string): string =>
+  new Date(Date.parse(since) - SECOND).toISOString();
+
+/** What a list needs of a record: the time it was last changed, when it has one. */
+interface Changed {
+  readonly updatedAt?: string;
+}
 
 /** One entity of a list. Its schema reads a QueryResponse, with nothing for a record it cannot map. */
-export interface Entity<R> {
+export interface Entity<R extends Changed> {
   /** The name of the entity in the query language, for example `Account`. */
   readonly name: string;
   /** Whether its records have Active, so that a list can ask for inactive ones too. */
@@ -49,7 +62,7 @@ function cursorOf(cursor: string | undefined): Result<Cursor> {
   return cursor === undefined ? ok(START) : decodeCursor(cursor, Cursor);
 }
 
-function statementOf<R>(
+function statementOf<R extends Changed>(
   entity: Entity<R>,
   query: ListQuery,
   position: number,
@@ -57,7 +70,7 @@ function statementOf<R>(
   const filters = [
     ...(query.modifiedSince === undefined
       ? []
-      : [`MetaData.LastUpdatedTime >= '${query.modifiedSince}'`]),
+      : [`MetaData.LastUpdatedTime >= '${askedFrom(query.modifiedSince)}'`]),
     ...(entity.active && query.includeArchived === true
       ? ['Active in (true, false)']
       : []),
@@ -77,6 +90,21 @@ function mapped<R>(
   return items.length === records.length ? items : undefined;
 }
 
+/** The records shown as changed at or after the time asked for, or all of them. */
+function changedSince<R extends Changed>(
+  records: readonly R[],
+  { modifiedSince }: ListQuery,
+): readonly R[] {
+  if (modifiedSince === undefined) {
+    return records;
+  }
+  const since = Date.parse(modifiedSince);
+  return records.filter(
+    ({ updatedAt }) =>
+      updatedAt === undefined || Date.parse(updatedAt) >= since,
+  );
+}
+
 /** The cursor of the next page: further on in this entity, the start of the next, or none. */
 function nextOf(
   at: Cursor,
@@ -94,7 +122,7 @@ function nextOf(
 type List<R> = NonNullable<ObjectHandler<R, never, never>['list']>;
 
 /** Lists each entity to its end, in the order given. */
-export function listOf<R>(
+export function listOf<R extends Changed>(
   settings: Settings,
   entities: readonly Entity<R>[],
 ): List<R> {
@@ -115,8 +143,9 @@ export function listOf<R>(
       return found.ok ? err(createError('response_invalid')) : found;
     }
     const next = nextOf(at.value, items.length, query, entities.length);
+    const kept = changedSince(items, query);
     const page: Page<R> =
-      next === undefined ? { items } : { items, nextCursor: next };
+      next === undefined ? { items: kept } : { items: kept, nextCursor: next };
     return ok(page);
   };
 }
