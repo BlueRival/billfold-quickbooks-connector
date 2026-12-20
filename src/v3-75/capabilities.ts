@@ -1,0 +1,342 @@
+// What this adapter can do with each type of record, in the unified model's terms.
+
+import type { FieldCapability } from 'billfold';
+
+const READ = {
+  read: true,
+  create: 'unsupported',
+  update: 'unsupported',
+} as const;
+const UNREAD = { ...READ, read: false } as const;
+
+/** Fields that are read and never written, apart from those that are never filled. */
+function readOnly(
+  read: readonly string[],
+  unread: readonly string[],
+): Readonly<Record<string, FieldCapability>> {
+  return Object.fromEntries([
+    ...read.map((name): [string, FieldCapability] => [name, READ]),
+    ...unread.map((name): [string, FieldCapability] => [name, UNREAD]),
+  ]);
+}
+
+const RECORD = ['id', 'version', 'createdAt', 'updatedAt', 'status'];
+
+/** Lists that are read by query, without writes. */
+const READS = {
+  createModes: [],
+  modifiedSince: 'reliable',
+  optimisticConcurrency: false,
+} as const;
+
+// Deleted transactions are listed from Change Data Capture, which reaches back 30 days.
+const TRANSACTION_READS = { ...READS, deletedWithinDays: 30 } as const;
+
+const WRITE = { read: true, create: 'optional', update: 'optional' } as const;
+
+// Name and Description hold at most 100 characters (the Account page, and fault 2050 in the
+// sandbox). A type changes only with a sub type to match, and a sparse update that sends a type
+// alone is ignored (sandbox calls, 2026-12-20), so the type is written on create only. CurrencyRef
+// is read only.
+export const ACCOUNT = {
+  ...READS,
+  optimisticConcurrency: true,
+  fields: {
+    ...readOnly(
+      [...RECORD, 'currency'],
+      // The schema marks an account's TaxCodeRef as QuickBooks Desktop only.
+      ['taxRateId'],
+    ),
+    name: { ...WRITE, create: 'required' as const, maxLength: 100 },
+    description: { ...WRITE, maxLength: 100 },
+    code: WRITE,
+    parentId: WRITE,
+    type: { ...READ, create: 'required' as const },
+  },
+};
+
+const ADDRESS = [
+  'kind',
+  'line1',
+  'line2',
+  'line3',
+  'city',
+  'region',
+  'postalCode',
+  'country',
+  'countryCode',
+];
+
+// Name lengths and rules: the Customer and Vendor pages. DisplayName holds at most 500
+// characters, GivenName, FamilyName and CompanyName at most 100; neither page sets a limit on
+// phone and web address that holds for both. A record keeps its role. An address cannot be
+// removed and one sent replaces the whole address (sandbox calls, 2026-12-20), so addresses are
+// written on create only; a vendor keeps a billing address only, which a case says. The account
+// number is AcctNum, a vendor field of at most 100 characters; a customer has none, which a case
+// says too. CurrencyRef and the tax id are not written yet.
+const ROLE = { ...READ, create: 'required' } as const;
+const NAME_PART = { ...WRITE, maxLength: 100 } as const;
+const ADDRESS_PART = { ...READ, create: 'optional' } as const;
+
+export const CONTACT = {
+  ...READS,
+  optimisticConcurrency: true,
+  fields: {
+    ...readOnly(
+      [...RECORD, 'currency', 'addresses.countryCode'],
+      ['taxNumber'],
+    ),
+    name: { ...WRITE, create: 'required' as const, maxLength: 500 },
+    isCustomer: ROLE,
+    isVendor: ROLE,
+    companyName: NAME_PART,
+    firstName: NAME_PART,
+    lastName: NAME_PART,
+    email: WRITE,
+    phone: WRITE,
+    website: WRITE,
+    accountNumber: { ...WRITE, maxLength: 100 },
+    addresses: ADDRESS_PART,
+    'addresses.kind': {
+      ...ADDRESS_PART,
+      create: 'required' as const,
+      values: ['billing', 'shipping'],
+    },
+    ...Object.fromEntries(
+      ADDRESS.filter(name => name !== 'kind' && name !== 'countryCode').map(
+        (name): [string, FieldCapability] => [
+          `addresses.${name}`,
+          ADDRESS_PART,
+        ],
+      ),
+    ),
+  },
+  cases: [
+    { when: { isCustomer: true }, fields: { accountNumber: UNREAD } },
+    {
+      when: { isVendor: true },
+      fields: {
+        'addresses.kind': {
+          ...ADDRESS_PART,
+          create: 'required' as const,
+          values: ['billing'],
+        },
+      },
+    },
+  ],
+};
+
+const SIDE = ['unitPrice', 'accountId', 'taxRateId'];
+
+export const ITEM = {
+  ...READS,
+  fields: readOnly(
+    [
+      ...RECORD,
+      'name',
+      'code',
+      'description',
+      'type',
+      'quantityOnHand',
+      'sales',
+      'purchase',
+      ...SIDE.map(name => `sales.${name}`),
+      ...SIDE.map(name => `purchase.${name}`),
+      'purchase.description',
+    ],
+    // Description is the item's own.
+    ['sales.description'],
+  ),
+};
+
+export const TRACKING_CATEGORY = {
+  ...READS,
+  // The two categories are fixed and carry no times.
+  modifiedSince: 'none',
+  fields: readOnly(
+    ['id', 'status', 'name', 'kind'],
+    ['version', 'createdAt', 'updatedAt'],
+  ),
+} as const;
+
+export const TRACKING_OPTION = {
+  ...READS,
+  fields: readOnly([...RECORD, 'categoryId', 'name', 'parentId'], []),
+};
+
+// A tax rate is a tax code, and its rate comes from the TaxRate records it names, whose changes do
+// not change the code: a list cannot ask for the codes changed since a time. A code has no short
+// code apart from its name.
+export const TAX_RATE = {
+  ...READS,
+  modifiedSince: 'none',
+  fields: readOnly([...RECORD, 'name', 'ratePercent', 'appliesTo'], ['code']),
+} as const;
+
+const LINE = [
+  'id',
+  'description',
+  'itemId',
+  'accountId',
+  'quantity',
+  'unitPrice',
+  'amount',
+  'taxRateId',
+  'tracking',
+  'tracking.categoryId',
+  'tracking.optionId',
+];
+const DOCUMENT = [
+  ...RECORD,
+  'number',
+  'contactId',
+  'issueDate',
+  'currency',
+  'exchangeRate',
+  'taxMode',
+  'memo',
+  'lines',
+  ...LINE.map(name => `lines.${name}`),
+  'subtotal',
+  'taxTotal',
+  'total',
+  'balance',
+];
+// QuickBooks has no reference field, a discount is its own line, and a line's tax is not stated.
+const UNREAD_DOCUMENT = [
+  'reference',
+  'lines.discountPercent',
+  'lines.taxAmount',
+];
+
+const CREATE = { ...READ, create: 'optional' } as const;
+const CREATE_REQUIRED = { ...READ, create: 'required' } as const;
+
+// A document is created and deleted, never changed, and every one is posted. DocNumber holds 21
+// characters and PrivateNote 4000 (sandbox, 2026-12-20: one more is fault 2050). Tax is not
+// written yet, so a document is created without tax. A sales line names its item; a purchase
+// line names an item or an account. An account line holds no quantity or unit price, and the
+// table cannot yet say that one line field rules out others, so a purchase line takes neither.
+const DOCUMENT_WRITES = {
+  number: { ...CREATE, maxLength: 21 },
+  contactId: CREATE_REQUIRED,
+  issueDate: CREATE_REQUIRED,
+  currency: CREATE_REQUIRED,
+  exchangeRate: CREATE,
+  taxMode: { ...CREATE_REQUIRED, values: ['none'] },
+  memo: { ...CREATE, maxLength: 4000 },
+  lines: CREATE_REQUIRED,
+  'lines.description': CREATE,
+  'lines.quantity': CREATE,
+  'lines.unitPrice': CREATE,
+  'lines.amount': CREATE_REQUIRED,
+} as const;
+const SALE_LINE = { 'lines.itemId': CREATE_REQUIRED } as const;
+const PURCHASE_LINE = {
+  'lines.itemId': CREATE,
+  'lines.accountId': CREATE,
+  'lines.quantity': READ,
+  'lines.unitPrice': READ,
+} as const;
+
+/** A document that is read, and created with these fields. */
+const documentOf = (
+  read: readonly string[],
+  unread: readonly string[],
+  writes: Readonly<Record<string, FieldCapability>>,
+) =>
+  ({
+    ...TRANSACTION_READS,
+    createModes: ['posted'],
+    fields: { ...readOnly(read, unread), ...DOCUMENT_WRITES, ...writes },
+  }) as const;
+
+const OWED = [...DOCUMENT, 'dueDate'];
+const OWED_WRITES = { dueDate: CREATE } as const;
+export const INVOICE = documentOf(OWED, UNREAD_DOCUMENT, {
+  ...OWED_WRITES,
+  ...SALE_LINE,
+});
+export const BILL = documentOf(OWED, UNREAD_DOCUMENT, {
+  ...OWED_WRITES,
+  ...PURCHASE_LINE,
+});
+
+// Where a credit was used is recorded on the payment that used it.
+const UNREAD_CREDIT = [
+  ...UNREAD_DOCUMENT,
+  'allocations',
+  'allocations.documentId',
+  'allocations.amount',
+  'allocations.date',
+];
+export const CREDIT_NOTE = documentOf(DOCUMENT, UNREAD_CREDIT, SALE_LINE);
+export const VENDOR_CREDIT = documentOf(DOCUMENT, UNREAD_CREDIT, PURCHASE_LINE);
+
+const ALLOCATION = ['documentType', 'documentId', 'amount'];
+const PAYMENT_FIELDS = [
+  ...RECORD,
+  'contactId',
+  'date',
+  'currency',
+  'exchangeRate',
+  'amount',
+  'accountId',
+  'reference',
+  'memo',
+  'allocations',
+  ...ALLOCATION.map(name => `allocations.${name}`),
+  'unallocated',
+];
+const PAID = { ...TRANSACTION_READS, fields: readOnly(PAYMENT_FIELDS, []) };
+export const PAYMENT = PAID;
+export const BILL_PAYMENT = PAID;
+
+// A journal entry is created and deleted, never changed (sandbox, 2026-12-20: the delete does not
+// check the SyncToken, so there is no optimistic concurrency). Every entry is posted. A tax rate
+// on a line is dropped in the US with no error, so it is not written.
+export const JOURNAL_ENTRY = {
+  ...TRANSACTION_READS,
+  createModes: ['posted'],
+  fields: {
+    ...readOnly([...RECORD, 'lines.id', 'lines.taxRateId'], []),
+    number: { ...CREATE, maxLength: 21 },
+    date: CREATE_REQUIRED,
+    currency: CREATE_REQUIRED,
+    exchangeRate: CREATE,
+    memo: { ...CREATE, maxLength: 4000 },
+    lines: CREATE_REQUIRED,
+    'lines.accountId': CREATE_REQUIRED,
+    'lines.side': CREATE_REQUIRED,
+    'lines.amount': CREATE_REQUIRED,
+    'lines.description': CREATE,
+    'lines.contactId': CREATE,
+    'lines.tracking': CREATE,
+    'lines.tracking.categoryId': CREATE,
+    'lines.tracking.optionId': CREATE,
+  },
+} as const;
+
+// Ledger lines come from the General Ledger report, which carries no change times. Its tracking
+// columns are not settled, so tracking is never filled.
+export const LEDGER_LINE = {
+  createModes: [],
+  modifiedSince: 'none',
+  optimisticConcurrency: false,
+  fields: readOnly(
+    [
+      'id',
+      'sourceType',
+      'sourceId',
+      'date',
+      'accountId',
+      'side',
+      'amount',
+      'currency',
+      'homeAmount',
+      'description',
+      'contactId',
+    ],
+    ['tracking', 'tracking.categoryId', 'tracking.optionId'],
+  ),
+} as const;

@@ -121,12 +121,17 @@ Source: DOC learn/limits-and-throttles.
 - Query language (DOC learn/explore-the-quickbooks-online-api/data-queries): SELECT * | count(*) FROM <Entity> [WHERE ...]
   [ORDERBY ...] [STARTPOSITION n] [MAXRESULTS n]. One entity per query. Operators IN, =, <, >, <=, >=, LIKE (only % wildcard).
   Multiple filters joined with AND only; "OR" not supported; no projections, GROUP BY, JOIN. ID filter supports only = and IN.
+  The number of values an IN list may hold: NOT STATED IN DOCS.
   Null is the string ' '. Names and values are not case sensitive. Escape with backslash.
 - Paging: STARTPOSITION (1-based) and MAXRESULTS. "The maximum number of entities that can be returned in a response is 1,000. If the
   result size isn't specified, the default number is 100." Response QueryResponse has startPosition, maxResults (and totalCount
   in some). Use count(*) to get totals. Preferences query: pagination not supported.
 - Modified-since filter: WHERE MetaData.LastUpdatedTime > '2011-08-10T10:20:30-07:00' (example on the query page). Inactive records
   are excluded from lists unless filtered: "WHERE Active IN (true, false)" (list entities only: Customer, Vendor, Item etc.).
+  - SANDBOX 2026-12-20: for Account, `>= '<its shown LastUpdatedTime>'` does not return the account (52 of 52 checked),
+    `= '<shown time>'` does, and `>=` 0.5 s earlier does. For Customer, Vendor, Item, Invoice, Bill, JournalEntry and
+    Payment, `>=` with the shown time returns the record and `>` does not. The precision of the stored time is NOT
+    STATED IN DOCS.
 - Change Data Capture (DOC api/accounting/all-entities/changedatacapture):
   GET /v3/company/<realmID>/cdc?entities=<comma list>&changedSince=<dateTime>
   - "Look-back time can be up to 30 days."
@@ -136,6 +141,11 @@ Source: DOC learn/limits-and-throttles.
   - Full payload per object. Response: CDCResponse[].QueryResponse[] each with entity arrays, startPosition, maxResults, totalCount; "time".
   - Deleted records appear as stubs: {"status":"Deleted","domain":"QBO","Id":"979","MetaData":{"LastUpdatedTime":"..."}}.
   - Behavior when more than 1000 objects changed (how to continue paging): NOT STATED IN DOCS (CDC pages read).
+  - Sandbox calls, 2026-12-20: startPosition and maxResults on cdc are ignored. 1002 deleted journal entries came back in
+    one answer, with maxResults and totalCount both 1002, so the sandbox did not apply the 1000 cap. A deleted stub's
+    LastUpdatedTime is the moment of the delete (an entry created, then deleted 4 seconds later, showed the later time).
+    A changedSince more than 30 days back was answered 200. Whether production cuts an answer at 1000, and how it says
+    so, is still unsettled.
 - Deleted records elsewhere: transactions deleted via operation=delete are returned in CDC as above. Lists (Customer, Vendor, Account,
   Item, Class, Department) are deactivated (Active=false), not deleted.
 - Batch: POST /v3/company/<realmID>/batch with BatchItemRequest[] (each with bId, operation or Query). Max 30 payloads; order of
@@ -171,6 +181,13 @@ Source: DOC develop/troubleshooting/error-codes.
   property; 2020 Required param missing; 2030 Invalid ID; 2050 Invalid String Length; 2060 Invalid Date Format; 2090 Invalid Number;
   2120 Invalid Type; 2140 Invalid Amount; 2170 Invalid Enumeration; 2220 Invalid Currency Type. (Stale object / SyncToken mismatch
   code: NOT STATED on page section read; code 5010 "Stale Object Error" is commonly seen but not confirmed in docs read.)
+- Sandbox calls, 2026-12-20, Account writes: 6240 duplicate name (element Name); 2180 a name with a colon; 2050 a string
+  over 100 characters; 6000 business validation (duplicate AcctNum, element AcctNum; ParentRef of another type, element
+  ParentRef.value); 2010 for a missing parent id; 5010 for a stale SyncToken. All with status 400.
+- Sandbox calls, 2026-12-20, Customer and Vendor writes: 6240 duplicate DisplayName, also between a customer and a vendor;
+  2040 a colon in DisplayName (element DisplayName); 2210 an email without @ and a dot (element PrimaryEmailAddr); 2050 a
+  DisplayName of 501 characters. A stale SyncToken on a Vendor answers 400, Fault type ValidationFault, with code "" (empty)
+  and a Message that starts with "StaleObjectError"; on an Account the same case answered code 5010.
 - OAuth errors: error, error_description, invalid_grant (expired/stale/duplicated refresh token or auth code).
 
 ## 9. Data conventions
@@ -227,6 +244,13 @@ MetaData {CreateTime, LastUpdatedTime}. Page names under DOC api/accounting/all-
 - AccountType values (XSD AccountTypeEnum, 16): Bank, Accounts Receivable, Other Current Asset, Fixed Asset, Other Asset,
   Accounts Payable, Credit Card, Other Current Liability, Long Term Liability, Equity, Income, Cost of Goods Sold, Expense,
   Other Income, Other Expense, Non-Posting.
+- Sandbox calls, 2026-12-20: create needs Name plus AccountType (or AccountSubType); Intuit picks a sub type when none
+  is sent (Expense: Travel; Bank: CashOnHand; Other Expense: Depreciation; Other Current Asset: EmployeeCashAdvances).
+  Sparse update (Id, SyncToken, sparse: true) works for Name, AcctNum, Description, ParentRef and Active, although the
+  page shows only a full update. A sparse update with AccountType alone answers 200 and changes nothing (SyncToken
+  unchanged); a type changes with a matching AccountSubType. ParentRef alone makes a sub-account when the types match;
+  SubAccount need not be sent. CurrencyRef on create is ignored without an error in a company without multicurrency.
+  An 8-character AcctNum was accepted in the US sandbox, against the 7 the page states.
 - Parent/sub: types OpeningBalanceEquity, UndepositedFunds, RetainedEarnings, CashReceiptIncome, CashExpenditureExpense,
   ExchangeGainOrLoss cannot have sub accounts nor be sub accounts.
 - AccountSubType values (XSD AccountSubTypeEnum, 298 entries incl. region specific; which are valid per AccountType is on the Account
@@ -315,6 +339,14 @@ MetaData {CreateTime, LastUpdatedTime}. Page names under DOC api/accounting/all-
   PrintOnCheckName, PrimaryEmailAddr, PrimaryPhone, Mobile, Fax, AlternatePhone, WebAddr, BillAddr, TermRef, AcctNum, Active,
   Balance, CurrencyRef, Vendor1099 (Boolean), CostRate, BillRate, TaxIdentifier, T4AEligible/T5018Eligible (CA), VendorPaymentBankDetail.
 - Employee is a third name-list entity (also unique DisplayName).
+- Max lengths (DOC customer, vendor pages): DisplayName 500, GivenName 100, FamilyName 100, CompanyName 100; Customer
+  PrimaryPhone 30 and WebAddr 1000; Vendor AcctNum 100 and TaxIdentifier 20, no limit stated for its phone or web
+  address. Name fields must not contain a colon, tab or newline. A customer's CurrencyRef cannot change once set; a
+  vendor's is read only. Customer PrimaryTaxIdentifier is masked in responses. A vendor needs DisplayName or a name part.
+- Sandbox calls, 2026-12-20: a Customer create with BillAddr and ShipAddr is saved with CurrencyRef USD by default. A
+  sparse update keeps fields not sent. BillAddr sent with Line1 only replaces the whole address. ShipAddr null changes
+  nothing (SyncToken unchanged); ShipAddr {} leaves Id and Line1: an address cannot be removed. PrimaryEmailAddr null
+  leaves the email; CompanyName "" clears it. A Vendor create with ShipAddr is answered 200 and ShipAddr is dropped.
 
 ### d. Items: Item
 - POST /item (create/update), GET /item/<id>, query. Delete: Active=false. Create of Group (bundle) via API: "not supported".
@@ -363,7 +395,9 @@ MetaData {CreateTime, LastUpdatedTime}. Page names under DOC api/accounting/all-
 - Payment (received): POST /payment, GET, query, delete, void, send, pdf. Fields: Id, SyncToken, CustomerRef, TotalAmt, UnappliedAmt
   (read only), TxnDate, PaymentMethodRef, PaymentRefNum, DepositToAccountRef, CurrencyRef, ExchangeRate, PrivateNote,
   CreditCardPayment, Line[] each with Amount and LinkedTxn[{TxnId, TxnType}] (TxnType Invoice, CreditMemo, etc.) linking the payment
-  to invoices. Linkage details are in the Line.LinkedTxn element (XSD LinkedTxn: TxnId, TxnLineId, TxnType).
+  to invoices. Linkage details are in the Line.LinkedTxn element (XSD LinkedTxn: TxnId, TxnLineId, TxnType). The model text
+  says a payment can be "linked to the representative journal entry" (TxnType JournalEntry). Sandbox, 2026-12-20: such a
+  line's Amount is positive whether the entry charged or credited the customer.
 - BillPayment (made): POST /billpayment, GET, query, delete, void. Fields: VendorRef, PayType (BillPaymentTypeEnum: Check, CreditCard),
   CheckPayment {BankAccountRef, PrintStatus...} or CreditCardPayment {CCAccountRef}, TotalAmt, TxnDate, DocNumber, APAccountRef,
   CurrencyRef, ExchangeRate, Line[] with LinkedTxn[{TxnId (Bill), TxnType Bill}]. Overpayment is treated as a credit.
@@ -438,6 +472,29 @@ Rows {Row[]} (nested sections), Summary {ColData[]}, and ColData[{value, id, hre
 - Other report entities listed: AccountListDetail, CustomerBalance(Detail), CustomerIncome, InventoryValuationDetail/Summary,
   SalesByClassSummary, SalesByCustomer, SalesByDepartment, SalesByProduct, TaxSummary, VendorBalance(Detail), VendorExpenses.
 - Report row limits/pagination: NOT STATED IN DOCS on pages read.
+- GeneralLedger, settled by sandbox calls on 2026-12-20 (source page:
+  https://developer.intuit.com/app/developer/qbo/docs/api/accounting/report-entities/generalledger):
+  - With `columns=tx_date,txn_type,cust_name,vend_name,name,memo,account_name,debt_amt,credit_amt` the answer holds
+    `Header.Currency`, `Columns.Column[]` with the key of each column in `MetaData` (`Name: ColKey`), and `Rows.Row[]`.
+    Each account is a `Section` (Header, Rows, Summary); sub accounts are sections inside it, nested up to 3 levels
+    in the sandbox. Each posting is a `Data` row with `ColData` in column order.
+  - `txn_type` carries the transaction id in `id`; `account_name` the account id; `cust_name`, `vend_name` and `name`
+    the customer or vendor id. When a row names both a customer and a vendor (seen on a Bill and an Expense), `name`
+    holds the vendor.
+  - Amounts can lack their leading zero (`.00`). No row had both a debit and a credit. Inventory Adjust rows can have
+    neither. No negative amount was seen.
+  - Columns that are not turned on for the company are left out of the answer without an error: `klass_name`,
+    `dept_name`, `nat_foreign_amount`, `currency`, `exch_rate` (the sandbox has multicurrency, classes and locations off).
+    Turning class and location tracking on in the sandbox did not bring them back while the company had no classes
+    or locations.
+  - `account=a,b` keeps only the rows of those accounts.
+  - `start_date` equal to `end_date` works, although the page says start "must be less than" end.
+  - The text of `txn_type` is a display name (Invoice, Bill, Payment, Expense, Check, Bill Payment (Check), Deposit,
+    Inventory Adjust, Cash Expense, Credit Card Expense, Sales Receipt, Journal Entry, Bill Payment (Credit Card),
+    Sales Tax Payment, Vendor Credit, Refund, Credit Memo, Credit Card Credit). Whether it is translated for
+    companies in other languages: NOT STATED IN DOCS.
+  - The columns of the foreign currency amounts: NOT STATED IN DOCS (the multicurrency column table on the page is
+    empty).
 
 ## 12. Known gaps and quirks
 - Account, Customer, Vendor, Item, Class, Department, CompanyCurrency cannot be deleted; deactivate with Active=false.
