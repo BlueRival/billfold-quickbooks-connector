@@ -9,7 +9,8 @@
 // - An invoice made from a statement charge is returned with its subtotal line only, so the
 //   subtotal is the total less the tax, never the sum of the lines.
 // - GlobalTaxCalculation is left out by US companies ("Not applicable to US companies"). Without
-//   it a document with TxnTaxDetail is read as tax exclusive and one without as without tax.
+//   it a document with a tax code or some tax is read as tax exclusive, and any other as without
+//   tax: one created without a tax code comes back with a TxnTaxDetail of TotalTax 0 only.
 // QuickBooks has no draft. A discount line is a line with a negative amount on its discount
 // account. A description line moves no money and is read as 0. A subtotal line repeats other
 // lines and is left out. TaxInclusiveAmt is "the total amount of the line item including tax",
@@ -180,7 +181,10 @@ function taxModeOf(txn: Txn): TaxMode | undefined {
   if (txn.GlobalTaxCalculation !== undefined) {
     return TAX_MODES[txn.GlobalTaxCalculation];
   }
-  return txn.TxnTaxDetail === undefined ? 'none' : 'exclusive';
+  const detail = txn.TxnTaxDetail;
+  return detail?.TxnTaxCodeRef === undefined && (detail?.TotalTax ?? 0) === 0
+    ? 'none'
+    : 'exclusive';
 }
 
 function statusOf(voided: string | undefined, balance: number): DocumentStatus {

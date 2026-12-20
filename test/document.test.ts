@@ -323,6 +323,20 @@ describe('the invoices of QuickBooks v3-75', () => {
     expect(items).toMatchObject([{ taxMode }]);
   });
 
+  // Sandbox, 2026-12-20: an invoice created without a tax code comes back with TotalTax 0 only.
+  it.each<readonly [JsonValue, string]>([
+    [{ TotalTax: 0 }, 'none'],
+    [{}, 'none'],
+    [{ TotalTax: 7.2 }, 'exclusive'],
+    [{ TxnTaxCodeRef: { value: '3' }, TotalTax: 0 }, 'exclusive'],
+  ])(
+    'reads tax detail %j, without GlobalTaxCalculation, as %s',
+    async (detail, taxMode) => {
+      const items = await invoicesFrom({ ...INVOICE, TxnTaxDetail: detail });
+      expect(items).toMatchObject([{ taxMode }]);
+    },
+  );
+
   it.each<readonly [string, JsonValue]>([
     ['an amount finer than the currency', { ...INVOICE, TotalAmt: 97.205 }],
     [
