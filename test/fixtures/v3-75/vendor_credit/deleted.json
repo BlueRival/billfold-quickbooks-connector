@@ -1,0 +1,81 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/vendorcredit",
+  "operation": "delete",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "VendorCredit": {
+        "Id": "130",
+        "SyncToken": "0",
+        "DocNumber": "N-1",
+        "TxnDate": "2026-11-20",
+        "DueDate": "2026-12-20",
+        "CurrencyRef": {
+          "value": "USD"
+        },
+        "ExchangeRate": 1.5,
+        "VendorRef": {
+          "value": "41",
+          "name": "Fuel Depot"
+        },
+        "APAccountRef": {
+          "value": "33"
+        },
+        "PrivateNote": "Fuel run",
+        "DepartmentRef": {
+          "value": "2"
+        },
+        "Line": [
+          {
+            "Id": "1",
+            "Description": "Fuel",
+            "Amount": 45.5,
+            "DetailType": "AccountBasedExpenseLineDetail",
+            "AccountBasedExpenseLineDetail": {
+              "AccountRef": {
+                "value": "56",
+                "name": "Fuel"
+              },
+              "BillableStatus": "NotBillable",
+              "TaxCodeRef": {
+                "value": "NON"
+              },
+              "ClassRef": {
+                "value": "7"
+              }
+            }
+          },
+          {
+            "Id": "2",
+            "Amount": 30,
+            "DetailType": "ItemBasedExpenseLineDetail",
+            "ItemBasedExpenseLineDetail": {
+              "ItemRef": {
+                "value": "11"
+              },
+              "UnitPrice": 7.5,
+              "Qty": 4,
+              "BillableStatus": "NotBillable"
+            }
+          }
+        ],
+        "TotalAmt": 75.5,
+        "Balance": 75.5,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        }
+      },
+      "time": "2026-12-19T16:44:55.332-08:00"
+    }
+  },
+  "input": {},
+  "id": "130",
+  "request": {
+    "Id": "130",
+    "SyncToken": "0"
+  }
+}

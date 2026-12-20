@@ -1,0 +1,75 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/billpayment",
+  "operation": "list",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "QueryResponse": {
+        "BillPayment": [
+          {
+            "Id": "130",
+            "SyncToken": "1",
+            "DocNumber": "N-1",
+            "TxnDate": "2026-11-20",
+            "CurrencyRef": {
+              "value": "USD",
+              "name": "United States Dollar"
+            },
+            "ExchangeRate": 1.5,
+            "VendorRef": {
+              "value": "41",
+              "name": "Hilltop Supply"
+            },
+            "PrivateNote": "By check",
+            "PayType": "Check",
+            "CheckPayment": {
+              "BankAccountRef": {
+                "value": "35"
+              },
+              "PrintStatus": "NotSet"
+            },
+            "TotalAmt": 30,
+            "Line": [
+              {
+                "Amount": 50,
+                "LinkedTxn": [
+                  {
+                    "TxnId": "25",
+                    "TxnType": "Bill"
+                  }
+                ],
+                "LineEx": {
+                  "any": []
+                }
+              },
+              {
+                "Amount": 20,
+                "LinkedTxn": [
+                  {
+                    "TxnId": "31",
+                    "TxnType": "VendorCredit"
+                  }
+                ],
+                "LineEx": {
+                  "any": []
+                }
+              }
+            ],
+            "domain": "QBO",
+            "sparse": false,
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          }
+        ],
+        "startPosition": 1,
+        "maxResults": 1
+      },
+      "time": "2026-12-19T16:44:55.332-08:00"
+    }
+  }
+}

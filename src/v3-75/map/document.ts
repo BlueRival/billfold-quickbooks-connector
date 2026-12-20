@@ -1,0 +1,271 @@
+// Invoice, CreditMemo, Bill and VendorCredit to the unified documents.
+// Written from:
+// - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/invoice
+// - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/creditmemo
+// - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/bill
+// - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/vendorcredit
+// What the pages leave open was settled in the sandbox on 2026-12-20:
+// - A void sets every amount to 0 (see ./txn for how a void is read).
+// - An invoice made from a statement charge is returned with its subtotal line only, so the
+//   subtotal is the total less the tax, never the sum of the lines.
+// - GlobalTaxCalculation is left out by US companies ("Not applicable to US companies"). Without
+//   it a document with a tax code or some tax is read as tax exclusive, and any other as without
+//   tax: one created without a tax code comes back with a TxnTaxDetail of TotalTax 0 only.
+// QuickBooks has no draft. A discount line is a line with a negative amount on its discount
+// account. A description line moves no money and is read as 0. A subtotal line repeats other
+// lines and is left out. TaxInclusiveAmt is "the total amount of the line item including tax",
+// so it is the amount of a line of a tax inclusive document. A unified tax rate is a tax code
+// (see ./tax), so a line's TaxCodeRef is its tax rate. On a US line it is TAX or NON, and TAX
+// stands for TxnTaxCodeRef: "the US tax model can have just a single tax code for the entire
+// transaction" (Finance.xsd). A TAX line of a document without one has no tax rate. Where a credit was used is recorded on payments, not on the credit.
+
+import {
+  Bill as UnifiedBill,
+  CreditNote,
+  DocumentLine,
+  Invoice as UnifiedInvoice,
+  VendorCredit as UnifiedVendorCredit,
+} from 'billfold';
+import type { DocumentStatus, TaxMode } from 'billfold';
+import type {
+  AnyLine,
+  Bill,
+  CreditMemo,
+  Invoice,
+  Line,
+  Txn,
+  VendorCredit,
+} from '../vendor/document';
+import { decimal, present } from './common';
+import { DOCUMENT_CODE } from './tax';
+import {
+  customer,
+  memoOf,
+  moneyIn,
+  recordOf,
+  trackingOf,
+  vendor,
+  voidedNote,
+} from './txn';
+import type { Money, Ref, Tracking } from './txn';
+
+/** What a line holds: its own fields, its amount without and with tax, its class and tax code. */
+interface Part {
+  readonly fields: object;
+  readonly net: number | undefined;
+  readonly gross: number | undefined;
+  readonly classRef?: Ref;
+  readonly taxCodeRef?: Ref;
+}
+
+type Reader = (line: Line) => Part | undefined;
+
+const negative = (value: number | undefined): number | undefined =>
+  value === undefined ? undefined : -value;
+
+const READERS: Readonly<Partial<Record<string, Reader>>> = {
+  SalesItemLineDetail: ({ SalesItemLineDetail: detail, Amount }) =>
+    detail === undefined
+      ? undefined
+      : {
+          fields: {
+            itemId: detail.ItemRef?.value,
+            accountId: detail.ItemAccountRef?.value,
+            quantity: decimal(detail.Qty),
+            unitPrice: decimal(detail.UnitPrice),
+          },
+          net: Amount,
+          gross: detail.TaxInclusiveAmt,
+          classRef: detail.ClassRef,
+          taxCodeRef: detail.TaxCodeRef,
+        },
+  ItemBasedExpenseLineDetail: ({
+    ItemBasedExpenseLineDetail: detail,
+    Amount,
+  }) =>
+    detail === undefined
+      ? undefined
+      : {
+          fields: {
+            itemId: detail.ItemRef?.value,
+            quantity: decimal(detail.Qty),
+            unitPrice: decimal(detail.UnitPrice),
+          },
+          net: Amount,
+          gross: detail.TaxInclusiveAmt,
+          classRef: detail.ClassRef,
+          taxCodeRef: detail.TaxCodeRef,
+        },
+  AccountBasedExpenseLineDetail: ({
+    AccountBasedExpenseLineDetail: detail,
+    Amount,
+  }) =>
+    detail === undefined
+      ? undefined
+      : {
+          fields: { accountId: detail.AccountRef.value },
+          net: Amount,
+          gross: detail.TaxInclusiveAmt,
+          classRef: detail.ClassRef,
+          taxCodeRef: detail.TaxCodeRef,
+        },
+  DiscountLineDetail: ({ DiscountLineDetail: detail, Amount }) =>
+    detail === undefined
+      ? undefined
+      : {
+          fields: { accountId: detail.DiscountAccountRef?.value },
+          net: negative(Amount),
+          gross: negative(Amount),
+          classRef: detail.ClassRef,
+          taxCodeRef: detail.TaxCodeRef,
+        },
+  DescriptionOnly: () => ({ fields: {}, net: 0, gross: 0 }),
+};
+
+/** What every line of one document shares. */
+interface LineContext {
+  readonly money: Money;
+  readonly inclusive: boolean;
+  readonly classRef: Ref;
+  readonly department: readonly Tracking[];
+  readonly txnTaxCodeRef: Ref;
+}
+
+/** The tax code of a line. TAX on a line stands for the one tax code of the document. */
+const taxRateIdOf = (part: Part, ctx: LineContext): string | undefined =>
+  part.taxCodeRef?.value === DOCUMENT_CODE
+    ? ctx.txnTaxCodeRef?.value
+    : part.taxCodeRef?.value;
+
+function lineFrom(line: Line, ctx: LineContext): DocumentLine | undefined {
+  const part = READERS[line.DetailType]?.(line);
+  if (part === undefined) {
+    return undefined;
+  }
+  const found = DocumentLine.safeParse(
+    present({
+      id: line.Id,
+      description: line.Description,
+      ...part.fields,
+      amount: ctx.money(ctx.inclusive ? part.gross : part.net),
+      taxRateId: taxRateIdOf(part, ctx),
+      tracking: [
+        ...trackingOf('class', part.classRef ?? ctx.classRef),
+        ...ctx.department,
+      ],
+    }),
+  );
+  return found.data;
+}
+
+/** The lines, with the lines of each group in its place, or nothing when one cannot be read. */
+function linesFrom(
+  lines: readonly AnyLine[],
+  ctx: LineContext,
+): readonly DocumentLine[] | undefined {
+  const read = lines
+    .flatMap((line): readonly Line[] => line.GroupLineDetail?.Line ?? [line])
+    .filter(line => line.DetailType !== 'SubTotalLineDetail')
+    .map(line => lineFrom(line, ctx));
+  const lineList = read.flatMap(line => (line === undefined ? [] : [line]));
+  return lineList.length === read.length ? lineList : undefined;
+}
+
+const TAX_MODES: Readonly<Partial<Record<string, TaxMode>>> = {
+  TaxExcluded: 'exclusive',
+  TaxInclusive: 'inclusive',
+  NotApplicable: 'none',
+};
+
+function taxModeOf(txn: Txn): TaxMode | undefined {
+  if (txn.GlobalTaxCalculation !== undefined) {
+    return TAX_MODES[txn.GlobalTaxCalculation];
+  }
+  const detail = txn.TxnTaxDetail;
+  return detail?.TxnTaxCodeRef === undefined && (detail?.TotalTax ?? 0) === 0
+    ? 'none'
+    : 'exclusive';
+}
+
+function statusOf(voided: string | undefined, balance: number): DocumentStatus {
+  if (voided !== undefined) {
+    return 'void';
+  }
+  return balance === 0 ? 'closed' : 'open';
+}
+
+function totalsOf(txn: Txn, money: Money): object {
+  const total = money(txn.TotalAmt);
+  const taxTotal = money(txn.TxnTaxDetail?.TotalTax ?? 0);
+  return {
+    subtotal:
+      total === undefined || taxTotal === undefined
+        ? undefined
+        : total - taxTotal,
+    taxTotal,
+    total,
+  };
+}
+
+/** The fields every document has, with nothing for a field that has no value. */
+function documentOf(txn: Txn, contactId: string, balance: number): object {
+  const money = moneyIn(txn.CurrencyRef.value);
+  const taxMode = taxModeOf(txn);
+  const voided = voidedNote(txn);
+  return present({
+    ...recordOf(txn),
+    status: statusOf(voided, balance),
+    number: txn.DocNumber,
+    contactId,
+    issueDate: txn.TxnDate,
+    currency: txn.CurrencyRef.value,
+    exchangeRate: decimal(txn.ExchangeRate),
+    taxMode,
+    memo: memoOf(txn, voided),
+    lines: linesFrom(txn.Line, {
+      money,
+      inclusive: taxMode === 'inclusive',
+      classRef: txn.ClassRef,
+      department: trackingOf('department', txn.DepartmentRef),
+      txnTaxCodeRef: txn.TxnTaxDetail?.TxnTaxCodeRef,
+    }),
+    ...totalsOf(txn, money),
+    balance: money(balance),
+  });
+}
+
+/** The unified invoice, or nothing when the record does not fit the unified model. */
+export const invoiceFrom = (txn: Invoice): UnifiedInvoice | undefined =>
+  UnifiedInvoice.safeParse(
+    present({
+      ...documentOf(txn, customer(txn.CustomerRef), txn.Balance),
+      dueDate: txn.DueDate,
+    }),
+  ).data;
+
+/** The unified credit note. What is left of it is RemainingCredit. */
+export const creditNoteFrom = (txn: CreditMemo): CreditNote | undefined =>
+  CreditNote.safeParse({
+    ...documentOf(
+      txn,
+      customer(txn.CustomerRef),
+      txn.RemainingCredit ?? txn.Balance,
+    ),
+    allocations: [],
+  }).data;
+
+export const billFrom = (txn: Bill): UnifiedBill | undefined =>
+  UnifiedBill.safeParse(
+    present({
+      ...documentOf(txn, vendor(txn.VendorRef), txn.Balance),
+      dueDate: txn.DueDate,
+    }),
+  ).data;
+
+export const vendorCreditFrom = (
+  txn: VendorCredit,
+): UnifiedVendorCredit | undefined =>
+  UnifiedVendorCredit.safeParse({
+    ...documentOf(txn, vendor(txn.VendorRef), txn.Balance),
+    allocations: [],
+  }).data;
