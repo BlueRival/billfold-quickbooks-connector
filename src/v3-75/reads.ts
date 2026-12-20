@@ -1,8 +1,9 @@
 // Reads records through the query language, a page at a time, and one record by its path.
 // Written from https://developer.intuit.com/app/developer/qbo/docs/learn/explore-the-quickbooks-online-api/data-queries:
 // STARTPOSITION counts from 1, MAXRESULTS is at most 1000, and filters are joined with AND.
-// "Active IN (true, false)" also finds inactive list records. A query answers with no totalCount
-// (sandbox call, 2026-12-20), so a full page means there may be more.
+// "Active IN (true, false)" also finds inactive list records. Sandbox calls, 2026-12-20: ">=" on
+// MetaData.LastUpdatedTime includes a record changed at that very instant, which ">" leaves out,
+// and a query answers with no totalCount, so a full page means there may be more.
 
 import {
   createError,
@@ -49,7 +50,7 @@ function statementOf(
   const filters = [
     ...(query.modifiedSince === undefined
       ? []
-      : [`MetaData.LastUpdatedTime > '${query.modifiedSince}'`]),
+      : [`MetaData.LastUpdatedTime >= '${query.modifiedSince}'`]),
     ...(query.includeArchived === true ? ['Active in (true, false)'] : []),
   ];
   const where = filters.length === 0 ? '' : ` where ${filters.join(' and ')}`;
