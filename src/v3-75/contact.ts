@@ -30,12 +30,14 @@ export function contactsOf(settings: Settings): HandlerOf<'contact'> {
     list: listOf(settings, [
       {
         name: 'Customer',
+        active: true,
         schema: CustomerQueryResponse.transform(({ QueryResponse }) =>
           QueryResponse.Customer.map(one => contactFrom('customer', one)),
         ),
       },
       {
         name: 'Vendor',
+        active: true,
         schema: VendorQueryResponse.transform(({ QueryResponse }) =>
           QueryResponse.Vendor.map(one => contactFrom('vendor', one)),
         ),

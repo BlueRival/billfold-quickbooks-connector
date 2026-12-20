@@ -12,6 +12,7 @@ export function itemsOf(settings: Settings): HandlerOf<'item'> {
     list: listOf(settings, [
       {
         name: 'Item',
+        active: true,
         schema: ItemQueryResponse.transform(({ QueryResponse }) =>
           QueryResponse.Item.map(itemFrom),
         ),

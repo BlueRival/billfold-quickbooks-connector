@@ -25,6 +25,8 @@ const MAX_RESULTS = 1000;
 export interface Entity<R> {
   /** The name of the entity in the query language, for example `Account`. */
   readonly name: string;
+  /** Whether its records have Active, so that a list can ask for inactive ones too. */
+  readonly active: boolean;
   readonly schema: z.ZodType<readonly (R | undefined)[]>;
 }
 
@@ -42,8 +44,8 @@ function cursorOf(cursor: string | undefined): Result<Cursor> {
   return cursor === undefined ? ok(START) : decodeCursor(cursor, Cursor);
 }
 
-function statementOf(
-  entity: string,
+function statementOf<R>(
+  entity: Entity<R>,
   query: ListQuery,
   position: number,
 ): string {
@@ -51,11 +53,13 @@ function statementOf(
     ...(query.modifiedSince === undefined
       ? []
       : [`MetaData.LastUpdatedTime >= '${query.modifiedSince}'`]),
-    ...(query.includeArchived === true ? ['Active in (true, false)'] : []),
+    ...(entity.active && query.includeArchived === true
+      ? ['Active in (true, false)']
+      : []),
   ];
   const where = filters.length === 0 ? '' : ` where ${filters.join(' and ')}`;
   const size = String(query.pageSize ?? MAX_RESULTS);
-  return `select * from ${entity}${where} startposition ${String(position)} maxresults ${size}`;
+  return `select * from ${entity.name}${where} startposition ${String(position)} maxresults ${size}`;
 }
 
 /** The records, or nothing when one of them could not be mapped. */
@@ -95,7 +99,7 @@ export function listOf<R>(
     if (!at.ok || entity === undefined) {
       return at.ok ? err(createError('cursor_expired')) : at;
     }
-    const statement = statementOf(entity.name, query, at.value.position);
+    const statement = statementOf(entity, query, at.value.position);
     const found = await ctx.http.json(
       queryOf(settings, ctx, statement),
       entity.schema,

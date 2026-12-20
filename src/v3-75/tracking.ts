@@ -38,12 +38,14 @@ export function optionsOf(settings: Settings): HandlerOf<'tracking_option'> {
     list: listOf(settings, [
       {
         name: 'Class',
+        active: true,
         schema: ClassQueryResponse.transform(({ QueryResponse }) =>
           QueryResponse.Class.map(one => optionFrom('class', one)),
         ),
       },
       {
         name: 'Department',
+        active: true,
         schema: DepartmentQueryResponse.transform(({ QueryResponse }) =>
           QueryResponse.Department.map(one => optionFrom('department', one)),
         ),

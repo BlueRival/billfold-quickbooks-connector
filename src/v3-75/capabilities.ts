@@ -109,3 +109,61 @@ export const TRACKING_OPTION = {
   ...READS,
   fields: readOnly([...RECORD, 'categoryId', 'name', 'parentId'], []),
 };
+
+const LINE = [
+  'id',
+  'description',
+  'itemId',
+  'accountId',
+  'quantity',
+  'unitPrice',
+  'amount',
+  'tracking',
+  'tracking.categoryId',
+  'tracking.optionId',
+];
+const DOCUMENT = [
+  ...RECORD,
+  'number',
+  'contactId',
+  'issueDate',
+  'currency',
+  'exchangeRate',
+  'taxMode',
+  'memo',
+  'lines',
+  ...LINE.map(name => `lines.${name}`),
+  'subtotal',
+  'taxTotal',
+  'total',
+  'balance',
+];
+// QuickBooks has no reference field. A discount is its own line, and tax codes are not tax rates.
+const UNREAD_DOCUMENT = [
+  'reference',
+  'lines.discountPercent',
+  'lines.taxRateId',
+  'lines.taxAmount',
+];
+
+/** Invoices and bills. */
+const OWED = {
+  ...READS,
+  fields: readOnly([...DOCUMENT, 'dueDate'], UNREAD_DOCUMENT),
+};
+export const INVOICE = OWED;
+export const BILL = OWED;
+
+// Where a credit was used is recorded on the payment that used it.
+const CREDIT = {
+  ...READS,
+  fields: readOnly(DOCUMENT, [
+    ...UNREAD_DOCUMENT,
+    'allocations',
+    'allocations.documentId',
+    'allocations.amount',
+    'allocations.date',
+  ]),
+};
+export const CREDIT_NOTE = CREDIT;
+export const VENDOR_CREDIT = CREDIT;

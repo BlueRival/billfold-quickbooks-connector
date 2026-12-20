@@ -8,14 +8,24 @@ import type { Settings } from '../options';
 import { accountsOf } from './account';
 import {
   ACCOUNT,
+  BILL,
   CONTACT,
+  CREDIT_NOTE,
+  INVOICE,
   ITEM,
   TRACKING_CATEGORY,
   TRACKING_OPTION,
+  VENDOR_CREDIT,
 } from './capabilities';
 import { classify } from './classify';
 import { companyOf } from './company';
 import { contactsOf } from './contact';
+import {
+  billsOf,
+  creditNotesOf,
+  invoicesOf,
+  vendorCreditsOf,
+} from './document';
 import { itemsOf } from './item';
 import { categories, optionsOf } from './tracking';
 
@@ -31,6 +41,10 @@ export function adapterOf(settings: Settings): Adapter {
         item: ITEM,
         tracking_category: TRACKING_CATEGORY,
         tracking_option: TRACKING_OPTION,
+        invoice: INVOICE,
+        credit_note: CREDIT_NOTE,
+        bill: BILL,
+        vendor_credit: VENDOR_CREDIT,
       },
       reports: {},
     },
@@ -46,6 +60,10 @@ export function adapterOf(settings: Settings): Adapter {
       item: itemsOf(settings),
       tracking_category: categories,
       tracking_option: optionsOf(settings),
+      invoice: invoicesOf(settings),
+      credit_note: creditNotesOf(settings),
+      bill: billsOf(settings),
+      vendor_credit: vendorCreditsOf(settings),
     },
   };
 }

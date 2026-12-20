@@ -12,6 +12,7 @@ export function accountsOf(settings: Settings): HandlerOf<'account'> {
     list: listOf(settings, [
       {
         name: 'Account',
+        active: true,
         schema: AccountQueryResponse.transform(({ QueryResponse }) =>
           QueryResponse.Account.map(accountFrom),
         ),
