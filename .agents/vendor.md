@@ -531,6 +531,20 @@ Rows {Row[]} (nested sections), Summary {ColData[]}, and ColData[{value, id, hre
     2026-01-01 to 2026-12-19 on the BalanceSheet and ProfitAndLoss (year to date). The pages do not say so.
     With `start_date` set, the TrialBalance and BalanceSheet are as of `end_date`, and gave the same accounts and
     amounts for `start_date=1900-01-01` and for `start_date` equal to `end_date`, at three dates.
+- AgedReceivables and AgedPayables (source page:
+  https://developer.intuit.com/app/developer/qbo/docs/api/accounting/report-entities/aragingsummary; the page says
+  aging_method is "The date upon which aging is determined" with supported values Report_Date and Current, and
+  report_date is "Start date to use for the report, in the format YYYY-MM-DD"). Settled by sandbox calls on 2026-12-20:
+  - Columns: the contact (ColType Customer or Vendor, empty title), then Money columns titled Current, 1 - 30,
+    31 - 60, 61 - 90, 91 and Over, Total. The sample on the page writes "91 and over".
+  - Top-level contact rows have no `type`; `ColData[0]` carries the contact id. A customer with sub-customers is a
+    Section whose `Header.ColData[0]` carries the parent's id and empty amounts, and whose rows (type Data) are the
+    sub-customers. The last row is a `GrandTotal` Section with only a Summary. Every row with `ColData` adds up to the
+    grand total, column by column, at two days for each report. No id appears twice.
+  - `report_date` in the past gives the balances open on that day: an invoice paid on a day is in the report of the
+    day before and not in the report of that day, and the totals differ from today's. Without `aging_method`, the
+    report is the same as with `aging_method=Report_Date`. With `aging_method=Current`, a past report differs.
+  - Amounts can be negative (-0.01 rows of 91 and Over). The Header has no ReportBasis.
 
 ## 12. Known gaps and quirks
 - Account, Customer, Vendor, Item, Class, Department, CompanyCurrency cannot be deleted; deactivate with Active=false.

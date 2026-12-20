@@ -48,6 +48,8 @@ export type ReportRow = z.infer<typeof ReportRow>;
 
 const Column = z
   .object({
+    ColTitle: z.string().optional(),
+    ColType: z.string().optional(),
     MetaData: z
       .array(z.object({ Name: z.string(), Value: z.string() }).readonly())
       .readonly()
@@ -72,7 +74,9 @@ export const columnKeys = ({ Columns }: Report): readonly string[] =>
   );
 
 /** Every row of a report, sections included, in the order it shows them. */
-function allRows({ Rows: top }: Report): readonly ReportRow[] | undefined {
+export function allRows({
+  Rows: top,
+}: Report): readonly ReportRow[] | undefined {
   const found: ReportRow[] = [];
   const stack = top.Row.toReversed();
   for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
