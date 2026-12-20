@@ -35,8 +35,13 @@ import { itemsOf } from './item';
 import { journalEntriesOf } from './journal';
 import { ledgerOf } from './ledger';
 import { billPaymentsOf, paymentsOf } from './payment';
+import { reportsOf } from './reports';
 import { taxRatesOf } from './tax';
 import { categories, optionsOf } from './tracking';
+
+// The vendor computes the reports that list the cash basis; core computes the others on accrual.
+const BOTH_BASES = { basis: ['accrual', 'cash'] } as const;
+const ACCRUAL = { basis: ['accrual'] } as const;
 
 export function adapterOf(settings: Settings): Adapter {
   return {
@@ -60,7 +65,14 @@ export function adapterOf(settings: Settings): Adapter {
         journal_entry: JOURNAL_ENTRY,
         ledger_line: LEDGER_LINE,
       },
-      reports: {},
+      reports: {
+        trial_balance: BOTH_BASES,
+        profit_and_loss: BOTH_BASES,
+        balance_sheet: BOTH_BASES,
+        general_ledger: ACCRUAL,
+        aged_receivables: ACCRUAL,
+        aged_payables: ACCRUAL,
+      },
     },
     limits: [
       { kind: 'rate', scope: 'tenant', limit: 500, windowMs: 60_000 },
@@ -84,5 +96,6 @@ export function adapterOf(settings: Settings): Adapter {
       journal_entry: journalEntriesOf(settings),
     },
     ledger: ledgerOf(settings),
+    reports: reportsOf(settings),
   };
 }

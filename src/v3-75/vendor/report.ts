@@ -3,6 +3,8 @@
 // and the report response model it links: Header, Columns with a ColKey in each column's MetaData,
 // and Rows of type Section (Header, Rows, Summary) or Data (ColData of value and id, all strings).
 // Rows hold rows, so each level is read as JSON here and checked by `ReportRow` as it is reached.
+// A section of a statement can carry a group (for example Income) and a header whose cells name an
+// account and its own amount (sandbox calls, 2026-12-19).
 
 import type { JsonValue } from 'billfold/connector';
 import { z } from 'zod';
@@ -23,6 +25,11 @@ const Rows = z
 export const ReportRow = z
   .object({
     type: z.string().optional(),
+    group: z.string().optional(),
+    Header: z
+      .object({ ColData: z.array(Cell).readonly().default([]) })
+      .readonly()
+      .optional(),
     ColData: z.array(Cell).readonly().default([]),
     Rows,
   })
