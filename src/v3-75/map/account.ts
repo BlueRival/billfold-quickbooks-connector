@@ -3,7 +3,8 @@
 // Writes, settled by sandbox calls on 2026-12-20: a create needs Name and AccountType; a sparse
 // update changes Name, AcctNum, Description and ParentRef alone, although the page shows only a
 // full update; a sub-account takes its parent's AccountType. Other Current Asset is sent with the
-// sub type OtherCurrentAssets, so that it is not read back as another unified type.
+// sub type OtherCurrentAssets, so that it is not read back as another unified type. Fixed Asset and
+// Equity are sent with a sub type too (sandbox, 2026-12-19); the other types take Intuit's default.
 // Other Current Asset with the sub type Inventory is the unified `inventory`. Non-Posting accounts have
 // no unified type and are refused (question on billfold#7). TaxCodeRef names a tax code, not a rate,
 // so `taxRateId` is not filled.
@@ -77,6 +78,13 @@ const SENT_TYPES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     AccountType: 'Other Current Asset',
     AccountSubType: 'Inventory',
   },
+  // Without a sub type, QuickBooks refuses a Fixed Asset and picks an Equity sub type that a
+  // company may have only once (sandbox, 2026-12-19).
+  fixed_asset: {
+    AccountType: 'Fixed Asset',
+    AccountSubType: 'OtherFixedAssets',
+  },
+  equity: { AccountType: 'Equity', AccountSubType: 'OwnersEquity' },
 };
 
 /** The type of an account to create, as QuickBooks names it. */

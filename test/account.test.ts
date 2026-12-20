@@ -301,6 +301,11 @@ describe('writes of QuickBooks Online accounts', () => {
       },
     ],
     ['expense', { AccountType: 'Expense' }],
+    [
+      'fixed_asset',
+      { AccountType: 'Fixed Asset', AccountSubType: 'OtherFixedAssets' },
+    ],
+    ['equity', { AccountType: 'Equity', AccountSubType: 'OwnersEquity' }],
     ['non_current_liability', { AccountType: 'Long Term Liability' }],
   ] as const)('creates the type %s', async (type, sentType) => {
     const { http, sent } = mockHttp([saved]);
