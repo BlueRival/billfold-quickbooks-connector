@@ -67,26 +67,48 @@ const ADDRESS = [
   'countryCode',
 ];
 
+// Name lengths and rules: the Customer and Vendor pages. DisplayName holds at most 500
+// characters, GivenName, FamilyName and CompanyName at most 100; neither page sets a limit on
+// phone and web address that holds for both. A record keeps its role. An address cannot be
+// removed and one sent replaces the whole address (sandbox calls, 2026-12-20), so addresses are
+// written on create only; a vendor keeps a billing address only. CurrencyRef, the tax id and the
+// account number are not written yet.
+const ROLE = { ...READ, create: 'required' } as const;
+const NAME_PART = { ...WRITE, maxLength: 100 } as const;
+const ADDRESS_PART = { ...READ, create: 'optional' } as const;
+
 export const CONTACT = {
   ...READS,
-  fields: readOnly(
-    [
-      ...RECORD,
-      'name',
-      'isCustomer',
-      'isVendor',
-      'companyName',
-      'firstName',
-      'lastName',
-      'email',
-      'phone',
-      'website',
-      'currency',
-      'addresses',
-      ...ADDRESS.map(name => `addresses.${name}`),
-    ],
-    ['taxNumber', 'accountNumber'],
-  ),
+  optimisticConcurrency: true,
+  fields: {
+    ...readOnly(
+      [...RECORD, 'currency', 'addresses.countryCode'],
+      ['taxNumber', 'accountNumber'],
+    ),
+    name: { ...WRITE, create: 'required' as const, maxLength: 500 },
+    isCustomer: ROLE,
+    isVendor: ROLE,
+    companyName: NAME_PART,
+    firstName: NAME_PART,
+    lastName: NAME_PART,
+    email: WRITE,
+    phone: WRITE,
+    website: WRITE,
+    addresses: ADDRESS_PART,
+    'addresses.kind': {
+      ...ADDRESS_PART,
+      create: 'required' as const,
+      values: ['billing', 'shipping'],
+    },
+    ...Object.fromEntries(
+      ADDRESS.filter(name => name !== 'kind' && name !== 'countryCode').map(
+        (name): [string, FieldCapability] => [
+          `addresses.${name}`,
+          ADDRESS_PART,
+        ],
+      ),
+    ),
+  },
 };
 
 const SIDE = ['unitPrice', 'accountId'];

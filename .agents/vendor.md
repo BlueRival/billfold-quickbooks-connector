@@ -179,6 +179,10 @@ Source: DOC develop/troubleshooting/error-codes.
 - Sandbox calls, 2026-12-20, Account writes: 6240 duplicate name (element Name); 2180 a name with a colon; 2050 a string
   over 100 characters; 6000 business validation (duplicate AcctNum, element AcctNum; ParentRef of another type, element
   ParentRef.value); 2010 for a missing parent id; 5010 for a stale SyncToken. All with status 400.
+- Sandbox calls, 2026-12-20, Customer and Vendor writes: 6240 duplicate DisplayName, also between a customer and a vendor;
+  2040 a colon in DisplayName (element DisplayName); 2210 an email without @ and a dot (element PrimaryEmailAddr); 2050 a
+  DisplayName of 501 characters. A stale SyncToken on a Vendor answers 400, Fault type ValidationFault, with code "" (empty)
+  and a Message that starts with "StaleObjectError"; on an Account the same case answered code 5010.
 - OAuth errors: error, error_description, invalid_grant (expired/stale/duplicated refresh token or auth code).
 
 ## 9. Data conventions
@@ -330,6 +334,14 @@ MetaData {CreateTime, LastUpdatedTime}. Page names under DOC api/accounting/all-
   PrintOnCheckName, PrimaryEmailAddr, PrimaryPhone, Mobile, Fax, AlternatePhone, WebAddr, BillAddr, TermRef, AcctNum, Active,
   Balance, CurrencyRef, Vendor1099 (Boolean), CostRate, BillRate, TaxIdentifier, T4AEligible/T5018Eligible (CA), VendorPaymentBankDetail.
 - Employee is a third name-list entity (also unique DisplayName).
+- Max lengths (DOC customer, vendor pages): DisplayName 500, GivenName 100, FamilyName 100, CompanyName 100; Customer
+  PrimaryPhone 30 and WebAddr 1000; Vendor AcctNum 100 and TaxIdentifier 20, no limit stated for its phone or web
+  address. Name fields must not contain a colon, tab or newline. A customer's CurrencyRef cannot change once set; a
+  vendor's is read only. Customer PrimaryTaxIdentifier is masked in responses. A vendor needs DisplayName or a name part.
+- Sandbox calls, 2026-12-20: a Customer create with BillAddr and ShipAddr is saved with CurrencyRef USD by default. A
+  sparse update keeps fields not sent. BillAddr sent with Line1 only replaces the whole address. ShipAddr null changes
+  nothing (SyncToken unchanged); ShipAddr {} leaves Id and Line1: an address cannot be removed. PrimaryEmailAddr null
+  leaves the email; CompanyName "" clears it. A Vendor create with ShipAddr is answered 200 and ShipAddr is dropped.
 
 ### d. Items: Item
 - POST /item (create/update), GET /item/<id>, query. Delete: Active=false. Create of Group (bundle) via API: "not supported".

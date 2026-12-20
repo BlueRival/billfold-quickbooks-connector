@@ -1,7 +1,12 @@
 import { RemoteId } from 'billfold';
-import type { ListQuery } from 'billfold';
+import type {
+  ContactCreate,
+  ContactUpdate,
+  ListQuery,
+  UpdateOptions,
+} from 'billfold';
 import { encodeCursor } from 'billfold/connector';
-import type { HttpClient, JsonValue } from 'billfold/connector';
+import type { HttpClient, HttpRequest, JsonValue } from 'billfold/connector';
 import { describe, expect, it } from 'vitest';
 import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';
@@ -225,6 +230,180 @@ describe('the contacts of QuickBooks v3-75', () => {
     expect([listed, read].map(one => one.ok || one.error.code)).toEqual([
       'response_invalid',
       'response_invalid',
+    ]);
+  });
+});
+
+const create = async (http: HttpClient, input: ContactCreate) => {
+  if (contacts.create === undefined) {
+    throw new Error('The adapter has no create of a contact.');
+  }
+  return await contacts.create(callContext(http), input);
+};
+
+const update = async (
+  http: HttpClient,
+  id: string,
+  changes: ContactUpdate,
+  options: UpdateOptions = {},
+) => {
+  if (contacts.update === undefined) {
+    throw new Error('The adapter has no update of a contact.');
+  }
+  return await contacts.update(
+    callContext(http),
+    RemoteId.parse(id),
+    changes,
+    options,
+  );
+};
+
+const bodies = (sent: readonly HttpRequest[]) =>
+  sent.map(({ body }) => body?.kind === 'json' && body.value);
+const lines = (sent: readonly HttpRequest[]) =>
+  sent.map(({ method, url, operation }) => `${method} ${url} ${operation}`);
+const CUSTOMER_ROLE = { isCustomer: true, isVendor: false } as const;
+const VENDOR_ROLE = { isCustomer: false, isVendor: true } as const;
+const savedCustomer = reply({ Customer: CUSTOMER, time: 'x' });
+const savedVendor = reply({ Vendor: VENDOR, time: 'x' });
+const STREET = { kind: 'billing', line1: '12 Oak Street' } as const;
+
+describe('writes of QuickBooks Online contacts', () => {
+  it('creates a customer with every field it can write', async () => {
+    const { http, sent } = mockHttp([savedCustomer]);
+    const result = await create(http, {
+      ...CUSTOMER_ROLE,
+      name: 'Ada Bakery',
+      companyName: 'Ada Bakery Inc',
+      firstName: 'Ada',
+      lastName: 'Stone',
+      email: 'ada@example.com',
+      phone: '555-0101',
+      website: 'https://example.com',
+      addresses: [
+        {
+          kind: 'billing',
+          line1: '12 Oak Street',
+          line2: 'Suite 4',
+          line3: 'Floor 2',
+          city: 'Springfield',
+          region: 'CA',
+          postalCode: '94000',
+          country: 'USA',
+        },
+        { kind: 'shipping', line1: '1 Mill Road' },
+      ],
+    });
+    expect(lines(sent)).toEqual([`POST ${BASE}/customer customer.create`]);
+    expect(sent.map(({ retrySafe }) => retrySafe)).toEqual([true]);
+    expect(bodies(sent)).toEqual([
+      {
+        DisplayName: 'Ada Bakery',
+        CompanyName: 'Ada Bakery Inc',
+        GivenName: 'Ada',
+        FamilyName: 'Stone',
+        PrimaryEmailAddr: { Address: 'ada@example.com' },
+        PrimaryPhone: { FreeFormNumber: '555-0101' },
+        WebAddr: { URI: 'https://example.com' },
+        BillAddr: {
+          Line1: '12 Oak Street',
+          Line2: 'Suite 4',
+          Line3: 'Floor 2',
+          City: 'Springfield',
+          CountrySubDivisionCode: 'CA',
+          PostalCode: '94000',
+          Country: 'USA',
+        },
+        ShipAddr: { Line1: '1 Mill Road' },
+      },
+    ]);
+    expect(result.ok && result.value.id).toBe('customer:3');
+  });
+
+  it('creates a vendor as a vendor', async () => {
+    const { http, sent } = mockHttp([savedVendor]);
+    const result = await create(http, {
+      ...VENDOR_ROLE,
+      name: 'Mill Supply',
+      addresses: [STREET],
+    });
+    expect(lines(sent)).toEqual([`POST ${BASE}/vendor vendor.create`]);
+    expect(bodies(sent)).toEqual([
+      { DisplayName: 'Mill Supply', BillAddr: { Line1: '12 Oak Street' } },
+    ]);
+    expect(result.ok && result.value.id).toBe('vendor:3');
+  });
+
+  it.each([
+    ['a shipping address of a vendor', VENDOR_ROLE, 'shipping'],
+    ['a second billing address', CUSTOMER_ROLE, 'billing'],
+  ] as const)('refuses %s, and sends nothing', async (_, role, kind) => {
+    const { http, sent } = mockHttp([]);
+    const result = await create(http, {
+      ...role,
+      name: 'Mill Supply',
+      addresses: [STREET, { kind, line1: '1 Mill Road' }],
+    });
+    expect(result.ok || [result.error.code, result.error.issues]).toEqual([
+      'unsupported',
+      [
+        {
+          path: 'addresses.1.kind',
+          message: 'This connection cannot write this value.',
+        },
+      ],
+    ]);
+    expect(sent).toEqual([]);
+  });
+
+  it('changes only the fields given, at the version given', async () => {
+    const { http, sent } = mockHttp([savedCustomer]);
+    const result = await update(
+      http,
+      'customer:3',
+      { name: 'Ada Bakers', email: 'hi@example.com' },
+      { expectedVersion: '1' },
+    );
+    expect(lines(sent)).toEqual([`POST ${BASE}/customer customer.update`]);
+    expect(bodies(sent)).toEqual([
+      {
+        Id: '3',
+        SyncToken: '1',
+        sparse: true,
+        DisplayName: 'Ada Bakers',
+        PrimaryEmailAddr: { Address: 'hi@example.com' },
+      },
+    ]);
+    expect(result.ok && result.value.version).toBe('1');
+  });
+
+  it.each([
+    ['vendor', savedVendor, '0'],
+    ['customer', savedCustomer, '1'],
+  ] as const)(
+    'reads the latest version of a %s first when none is given',
+    async (role, saved, version) => {
+      const { http, sent } = mockHttp([saved, saved]);
+      await update(http, `${role}:3`, { companyName: 'Mill Co' });
+      expect(lines(sent)).toEqual([
+        `GET ${BASE}/${role}/3 ${role}.update`,
+        `POST ${BASE}/${role} ${role}.update`,
+      ]);
+      expect(bodies(sent)[1]).toEqual({
+        Id: '3',
+        SyncToken: version,
+        sparse: true,
+        CompanyName: 'Mill Co',
+      });
+    },
+  );
+
+  it('answers not found for an id of no role, and sends nothing', async () => {
+    const { http, sent } = mockHttp([]);
+    const result = await update(http, 'employee:3', { name: 'Ada' });
+    expect([result.ok || result.error.code, sent.length]).toEqual([
+      'not_found',
+      0,
     ]);
   });
 });

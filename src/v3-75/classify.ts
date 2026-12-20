@@ -11,7 +11,11 @@ import { readJson } from '../json';
 const THROTTLE_WAIT_MS = 60_000;
 
 const Fault = z.object({
-  Fault: z.object({ Error: z.array(z.object({ code: z.string() })).min(1) }),
+  Fault: z.object({
+    Error: z
+      .array(z.object({ code: z.string(), Message: z.string().optional() }))
+      .min(1),
+  }),
 });
 
 const BY_STATUS: Readonly<Record<number, Classification>> = {
@@ -21,40 +25,48 @@ const BY_STATUS: Readonly<Record<number, Classification>> = {
   429: { kind: 'retry', reason: 'rate_limited', afterMs: THROTTLE_WAIT_MS },
 };
 
+const refused = (vendorCode: string): Classification => ({
+  kind: 'error',
+  code: 'rejected',
+  reason: 'other',
+  vendorCode,
+});
+
+// Sandbox calls, 2026-12-20.
 const BY_CODE: Readonly<Record<string, Classification>> = {
-  // "Object Not Found", answered with status 400 (sandbox call, 2026-12-20).
+  // "Object Not Found", answered with status 400.
   '610': { kind: 'error', code: 'not_found', vendorCode: '610' },
-  // "Stale Object Error": the SyncToken sent is not the latest (sandbox call, 2026-12-20).
+  // "Stale Object Error": the SyncToken sent is not the latest. A vendor answers it with an
+  // empty code and a message that starts with StaleObjectError.
   '5010': { kind: 'error', code: 'conflict', vendorCode: '5010' },
-  // Another account has this name (sandbox call, 2026-12-20).
+  StaleObjectError: {
+    kind: 'error',
+    code: 'conflict',
+    vendorCode: 'StaleObjectError',
+  },
+  // Another account, customer, vendor or employee has this name.
   '6240': {
     kind: 'error',
     code: 'rejected',
     reason: 'duplicate_name',
     vendorCode: '6240',
   },
-  // Values the unified schema allows and Intuit refuses (sandbox calls, 2026-12-20): 6000 a business
-  // rule, such as a number another account has or a parent of another type; 2180 a name with a
-  // colon; 2050 a text longer than allowed.
-  '6000': {
-    kind: 'error',
-    code: 'rejected',
-    reason: 'other',
-    vendorCode: '6000',
-  },
-  '2180': {
-    kind: 'error',
-    code: 'rejected',
-    reason: 'other',
-    vendorCode: '2180',
-  },
-  '2050': {
-    kind: 'error',
-    code: 'rejected',
-    reason: 'other',
-    vendorCode: '2050',
-  },
+  // Values the unified schema allows and Intuit refuses: 6000 a business rule, such as a number
+  // another account has or a parent of another type; 2180 an account name with a colon; 2040 a
+  // contact name with a colon; 2210 an email address without @ and a dot; 2050 a text longer than
+  // allowed.
+  ...Object.fromEntries(
+    ['6000', '2180', '2040', '2210', '2050'].map(code => [code, refused(code)]),
+  ),
 };
+
+/** The code of a fault, or the first word of its message when the code is empty. */
+function faultCode(bodyText: string): string | undefined {
+  const error = readJson(bodyText, Fault)?.Fault.Error[0];
+  return [error?.code, error?.Message?.split(' ')[0]].find(
+    word => word !== undefined && word !== '',
+  );
+}
 
 export function classify({ status, bodyText }: HttpResponse): Classification {
   if (status < 400) {
@@ -67,7 +79,6 @@ export function classify({ status, bodyText }: HttpResponse): Classification {
   if (status >= 500) {
     return { kind: 'retry', reason: 'unavailable' };
   }
-  const vendorCode =
-    readJson(bodyText, Fault)?.Fault.Error[0]?.code ?? String(status);
+  const vendorCode = faultCode(bodyText) ?? String(status);
   return BY_CODE[vendorCode] ?? { kind: 'error', code: 'internal', vendorCode };
 }

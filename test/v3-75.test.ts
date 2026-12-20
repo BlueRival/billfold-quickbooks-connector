@@ -185,6 +185,26 @@ describe('the meaning of an answer of the Accounting API', () => {
     ],
     [
       400,
+      fault('2040'),
+      { kind: 'error', code: 'rejected', reason: 'other', vendorCode: '2040' },
+    ],
+    [
+      400,
+      fault('2210'),
+      { kind: 'error', code: 'rejected', reason: 'other', vendorCode: '2210' },
+    ],
+    [
+      400,
+      '{"Fault":{"Error":[{"code":"","Message":"StaleObjectError : Stale Object Error"}]}}',
+      { kind: 'error', code: 'conflict', vendorCode: 'StaleObjectError' },
+    ],
+    [
+      400,
+      '{"Fault":{"Error":[{"code":""}]}}',
+      { kind: 'error', code: 'internal', vendorCode: '400' },
+    ],
+    [
+      400,
       fault('2020'),
       { kind: 'error', code: 'internal', vendorCode: '2020' },
     ],

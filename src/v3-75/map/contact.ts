@@ -5,9 +5,14 @@
 // QuickBooks keeps customers and vendors apart, so each is one contact with one role, and its id
 // names the role: `customer:<Id>` or `vendor:<Id>`. BillAddr is the billing address and ShipAddr
 // the shipping address. Line4 and Line5 have no unified field and are not read.
+// Writes (sandbox calls, 2026-12-20): a vendor has no ShipAddr, and one sent is dropped without an
+// error, so the connector refuses it. An address sent replaces the whole address.
 
 import { Contact } from 'billfold';
+import type { Address, BillfoldError, ContactUpdate } from 'billfold';
+import type { JsonValue } from 'billfold/connector';
 import type { Customer, PhysicalAddress } from '../vendor/contact';
+import type { Body } from '../writes';
 import { countryFrom, present, utc } from './common';
 
 export const ROLES = ['customer', 'vendor'] as const;
@@ -61,4 +66,88 @@ export function contactFrom(role: Role, record: Customer): Contact | undefined {
     }),
   );
   return found.data;
+}
+
+const TEXTS = [
+  ['name', 'DisplayName'],
+  ['companyName', 'CompanyName'],
+  ['firstName', 'GivenName'],
+  ['lastName', 'FamilyName'],
+] as const;
+
+const WRAPPED = [
+  ['email', 'PrimaryEmailAddr', 'Address'],
+  ['phone', 'PrimaryPhone', 'FreeFormNumber'],
+  ['website', 'WebAddr', 'URI'],
+] as const;
+
+/** Where each kind of address goes, for each role. */
+const SLOTS: Readonly<Record<Role, Partial<Record<Address['kind'], string>>>> =
+  {
+    customer: { billing: 'BillAddr', shipping: 'ShipAddr' },
+    vendor: { billing: 'BillAddr' },
+  };
+
+const NO_VALUE = 'This connection cannot write this value.';
+
+function addressTo(address: Address): Body {
+  const fields = {
+    Line1: address.line1,
+    Line2: address.line2,
+    Line3: address.line3,
+    City: address.city,
+    CountrySubDivisionCode: address.region,
+    PostalCode: address.postalCode,
+    Country: address.country,
+  };
+  return Object.fromEntries(
+    Object.entries(fields).flatMap(([name, value]) =>
+      value === undefined ? [] : [[name, value]],
+    ),
+  );
+}
+
+type Issue = NonNullable<BillfoldError['issues']>[number];
+type Entry = readonly [string, JsonValue];
+
+/** Each address where the role keeps it. One of a kind the role does not keep, or a second of one kind, is an issue. */
+function addressesTo(
+  role: Role,
+  addresses: readonly Address[],
+): { readonly entries: readonly Entry[]; readonly issues: readonly Issue[] } {
+  const placed = addresses.map(({ kind }, index) => {
+    const isFirst = addresses.findIndex(other => other.kind === kind) === index;
+    return isFirst ? SLOTS[role][kind] : undefined;
+  });
+  return {
+    entries: addresses.flatMap((address, index) => {
+      const slot = placed[index];
+      return slot === undefined ? [] : [[slot, addressTo(address)] as const];
+    }),
+    issues: placed.flatMap((slot, index) =>
+      slot === undefined
+        ? [{ path: `addresses.${String(index)}.kind`, message: NO_VALUE }]
+        : [],
+    ),
+  };
+}
+
+/** The fields of a customer or vendor from the unified fields given, and what cannot be written. */
+export function contactBody(
+  role: Role,
+  fields: ContactUpdate,
+): { readonly body: Body; readonly issues: readonly Issue[] } {
+  const texts = TEXTS.flatMap(([from, to]): Entry[] => {
+    const value = fields[from];
+    return value === undefined ? [] : [[to, value]];
+  });
+  const wrapped = WRAPPED.flatMap(([from, to, inner]): Entry[] => {
+    const value = fields[from];
+    return value === undefined ? [] : [[to, { [inner]: value }]];
+  });
+  const { entries, issues } = addressesTo(role, fields.addresses ?? []);
+  return {
+    body: Object.fromEntries([...texts, ...wrapped, ...entries]),
+    issues,
+  };
 }
