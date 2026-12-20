@@ -57,5 +57,6 @@
   },
   "input": {
     "pageSize": 2
-  }
+  },
+  "cursorFromRequest": true
 }
