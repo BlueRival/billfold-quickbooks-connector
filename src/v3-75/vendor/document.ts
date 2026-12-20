@@ -16,6 +16,7 @@ const Ref = z.object({ value: z.string().min(1) });
 const ItemDetail = z.object({
   ItemRef: Ref.optional(),
   ClassRef: Ref.optional(),
+  TaxCodeRef: Ref.optional(),
   Qty: z.number().optional(),
   UnitPrice: z.number().optional(),
   TaxInclusiveAmt: z.number().optional(),
@@ -35,11 +36,16 @@ export const Line = z.object({
     .object({
       AccountRef: Ref,
       ClassRef: Ref.optional(),
+      TaxCodeRef: Ref.optional(),
       TaxInclusiveAmt: z.number().optional(),
     })
     .optional(),
   DiscountLineDetail: z
-    .object({ DiscountAccountRef: Ref.optional(), ClassRef: Ref.optional() })
+    .object({
+      DiscountAccountRef: Ref.optional(),
+      ClassRef: Ref.optional(),
+      TaxCodeRef: Ref.optional(),
+    })
     .optional(),
 });
 export type Line = z.infer<typeof Line>;
@@ -61,7 +67,9 @@ const Txn = z.object({
   ExchangeRate: z.number().optional(),
   PrivateNote: z.string().optional(),
   GlobalTaxCalculation: z.string().optional(),
-  TxnTaxDetail: z.object({ TotalTax: z.number().optional() }).optional(),
+  TxnTaxDetail: z
+    .object({ TxnTaxCodeRef: Ref.optional(), TotalTax: z.number().optional() })
+    .optional(),
   TotalAmt: z.number(),
   Balance: z.number(),
   ClassRef: Ref.optional(),

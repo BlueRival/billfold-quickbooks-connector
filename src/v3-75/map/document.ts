@@ -13,8 +13,10 @@
 // QuickBooks has no draft. A discount line is a line with a negative amount on its discount
 // account. A description line moves no money and is read as 0. A subtotal line repeats other
 // lines and is left out. TaxInclusiveAmt is "the total amount of the line item including tax",
-// so it is the amount of a line of a tax inclusive document. Tax codes are not tax rates and are
-// not read. Where a credit was used is recorded on payments, not on the credit.
+// so it is the amount of a line of a tax inclusive document. A unified tax rate is a tax code
+// (see ./tax), so a line's TaxCodeRef is its tax rate. On a US line it is TAX or NON, and TAX
+// stands for TxnTaxCodeRef: "the US tax model can have just a single tax code for the entire
+// transaction" (Finance.xsd). A TAX line of a document without one has no tax rate. Where a credit was used is recorded on payments, not on the credit.
 
 import {
   Bill as UnifiedBill,
@@ -45,12 +47,13 @@ import {
 } from './txn';
 import type { Money, Ref, Tracking } from './txn';
 
-/** What a line holds: its own fields, its amount without and with tax, and its class. */
+/** What a line holds: its own fields, its amount without and with tax, its class and tax code. */
 interface Part {
   readonly fields: object;
   readonly net: number | undefined;
   readonly gross: number | undefined;
   readonly classRef?: Ref;
+  readonly taxCodeRef?: Ref;
 }
 
 type Reader = (line: Line) => Part | undefined;
@@ -72,6 +75,7 @@ const READERS: Readonly<Partial<Record<string, Reader>>> = {
           net: Amount,
           gross: detail.TaxInclusiveAmt,
           classRef: detail.ClassRef,
+          taxCodeRef: detail.TaxCodeRef,
         },
   ItemBasedExpenseLineDetail: ({
     ItemBasedExpenseLineDetail: detail,
@@ -88,6 +92,7 @@ const READERS: Readonly<Partial<Record<string, Reader>>> = {
           net: Amount,
           gross: detail.TaxInclusiveAmt,
           classRef: detail.ClassRef,
+          taxCodeRef: detail.TaxCodeRef,
         },
   AccountBasedExpenseLineDetail: ({
     AccountBasedExpenseLineDetail: detail,
@@ -100,6 +105,7 @@ const READERS: Readonly<Partial<Record<string, Reader>>> = {
           net: Amount,
           gross: detail.TaxInclusiveAmt,
           classRef: detail.ClassRef,
+          taxCodeRef: detail.TaxCodeRef,
         },
   DiscountLineDetail: ({ DiscountLineDetail: detail, Amount }) =>
     detail === undefined
@@ -109,6 +115,7 @@ const READERS: Readonly<Partial<Record<string, Reader>>> = {
           net: negative(Amount),
           gross: negative(Amount),
           classRef: detail.ClassRef,
+          taxCodeRef: detail.TaxCodeRef,
         },
   DescriptionOnly: () => ({ fields: {}, net: 0, gross: 0 }),
 };
@@ -119,7 +126,14 @@ interface LineContext {
   readonly inclusive: boolean;
   readonly classRef: Ref;
   readonly department: readonly Tracking[];
+  readonly txnTaxCodeRef: Ref;
 }
+
+/** The tax code of a line. TAX on a line stands for the one tax code of the document. */
+const taxRateIdOf = (part: Part, ctx: LineContext): string | undefined =>
+  part.taxCodeRef?.value === 'TAX'
+    ? ctx.txnTaxCodeRef?.value
+    : part.taxCodeRef?.value;
 
 function lineFrom(line: Line, ctx: LineContext): DocumentLine | undefined {
   const part = READERS[line.DetailType]?.(line);
@@ -132,6 +146,7 @@ function lineFrom(line: Line, ctx: LineContext): DocumentLine | undefined {
       description: line.Description,
       ...part.fields,
       amount: ctx.money(ctx.inclusive ? part.gross : part.net),
+      taxRateId: taxRateIdOf(part, ctx),
       tracking: [
         ...trackingOf('class', part.classRef ?? ctx.classRef),
         ...ctx.department,
@@ -207,6 +222,7 @@ function documentOf(txn: Txn, contactId: string, balance: number): object {
       inclusive: taxMode === 'inclusive',
       classRef: txn.ClassRef,
       department: trackingOf('department', txn.DepartmentRef),
+      txnTaxCodeRef: txn.TxnTaxDetail?.TxnTaxCodeRef,
     }),
     ...totalsOf(txn, money),
     balance: money(balance),

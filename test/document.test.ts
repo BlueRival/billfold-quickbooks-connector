@@ -111,6 +111,14 @@ const SALES_LINE = {
     TaxCodeRef: { value: 'TAX' },
   },
 };
+/** The sales line, naming another tax code. */
+const coded = (value: string) => ({
+  ...SALES_LINE,
+  SalesItemLineDetail: {
+    ...SALES_LINE.SalesItemLineDetail,
+    TaxCodeRef: { value },
+  },
+});
 const SUBTOTAL_LINE = {
   Amount: 100,
   DetailType: 'SubTotalLineDetail',
@@ -273,6 +281,37 @@ describe('the invoices of QuickBooks v3-75', () => {
     ]);
   });
 
+  it('reads the tax code of a taxable line as the code of the invoice', async () => {
+    const items = await invoicesFrom({
+      ...INVOICE,
+      TxnTaxDetail: { TxnTaxCodeRef: { value: '3' }, TotalTax: 7.2 },
+    });
+    const [sales, discount] = UNIFIED.lines;
+    expect(items).toEqual([
+      { ...UNIFIED, lines: [{ ...sales, taxRateId: '3' }, discount] },
+    ]);
+  });
+
+  it('reads the tax code each line names, apart from TAX', async () => {
+    const discount = {
+      ...DISCOUNT_LINE,
+      DiscountLineDetail: {
+        ...DISCOUNT_LINE.DiscountLineDetail,
+        TaxCodeRef: { value: '5' },
+      },
+    };
+    const items = await invoicesFrom({
+      ...INVOICE,
+      TxnTaxDetail: { TxnTaxCodeRef: { value: '3' }, TotalTax: 7.2 },
+      Line: [coded('NON'), coded('7'), discount],
+    });
+    expect(items).toMatchObject([
+      {
+        lines: [{ taxRateId: 'NON' }, { taxRateId: '7' }, { taxRateId: '5' }],
+      },
+    ]);
+  });
+
   it.each([
     ['TaxExcluded', 'exclusive'],
     ['NotApplicable', 'none'],
@@ -403,6 +442,7 @@ describe('the bills of QuickBooks v3-75', () => {
             description: 'Fuel',
             accountId: '56',
             amount: 4550,
+            taxRateId: 'NON',
             tracking: [{ categoryId: 'class', optionId: 'class:7' }],
           },
           {

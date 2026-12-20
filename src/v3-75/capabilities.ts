@@ -181,6 +181,7 @@ const LINE = [
   'quantity',
   'unitPrice',
   'amount',
+  'taxRateId',
   'tracking',
   'tracking.categoryId',
   'tracking.optionId',
@@ -201,11 +202,10 @@ const DOCUMENT = [
   'total',
   'balance',
 ];
-// QuickBooks has no reference field. A discount is its own line, and tax codes are not tax rates.
+// QuickBooks has no reference field, a discount is its own line, and a line's tax is not stated.
 const UNREAD_DOCUMENT = [
   'reference',
   'lines.discountPercent',
-  'lines.taxRateId',
   'lines.taxAmount',
 ];
 
