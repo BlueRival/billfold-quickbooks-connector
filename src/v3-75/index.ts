@@ -1,0 +1,28 @@
+// The adapter for version 3 of the Accounting API at minor version 75.
+// Limits written from https://developer.intuit.com/app/developer/qbo/docs/learn/limits-and-throttles:
+// "500 requests per minute per realm ID" and "10 requests per second, per realm ID and app".
+
+import { AdapterId } from 'billfold/connector';
+import type { Adapter } from 'billfold/connector';
+import type { Settings } from '../options';
+import { classify } from './classify';
+import { companyOf } from './company';
+
+export function adapterOf(settings: Settings): Adapter {
+  return {
+    id: AdapterId.parse('v3-75'),
+    capabilities: {
+      contactRoles: 'separate',
+      currencies: 'any',
+      objects: {},
+      reports: {},
+    },
+    limits: [
+      { kind: 'rate', scope: 'tenant', limit: 500, windowMs: 60_000 },
+      { kind: 'rate', scope: 'tenant', limit: 10, windowMs: 1000 },
+    ],
+    classify,
+    company: companyOf(settings),
+    objects: {},
+  };
+}

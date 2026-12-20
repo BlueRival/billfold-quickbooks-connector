@@ -1,0 +1,145 @@
+import type { JsonValue } from 'billfold/connector';
+import { describe, expect, it } from 'vitest';
+import { quickbooks } from '../../../connectors/quickbooks/src';
+import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
+import { classify } from '../../../connectors/quickbooks/src/v3-75/classify';
+import { callContext, mockHttp, reply, SETTINGS } from './mock';
+
+const adapter = adapterOf(SETTINGS);
+const BASE = 'https://sandbox-quickbooks.api.intuit.com/v3/company/4620816365';
+
+// Shaped as the samples on Intuit's CompanyInfo and Preferences pages, with invented values.
+const INFO = {
+  CompanyInfo: {
+    CompanyName: 'Northwind Bakery',
+    LegalName: 'Northwind Bakery LLC',
+    FiscalYearStartMonth: 'July',
+    EmployerId: '12-3456789',
+    Country: 'USA',
+    SyncToken: '4',
+  },
+};
+const preferences = (multi?: boolean): JsonValue => ({
+  Preferences: {
+    CurrencyPrefs: {
+      HomeCurrency: { value: 'USD' },
+      ...(multi === undefined ? {} : { MultiCurrencyEnabled: multi }),
+    },
+  },
+});
+
+/** Inspects a company whose Preferences read gives this answer. */
+const inspectWith = async (body: JsonValue, status = 200) => {
+  const configured = quickbooks.configure(SETTINGS);
+  if (!configured.ok) {
+    throw new Error('The test options are not valid.');
+  }
+  const { http } = mockHttp([reply(body, status)]);
+  return await configured.value.inspect(callContext(http));
+};
+
+/** A body with one error of the Accounting API. */
+const fault = (code: string): string =>
+  JSON.stringify({ Fault: { Error: [{ code }], type: 'ValidationFault' } });
+
+describe('the company read of QuickBooks v3-75', () => {
+  it('reads CompanyInfo and Preferences at minor version 75', async () => {
+    const { http, sent } = mockHttp([reply(INFO), reply(preferences(true))]);
+    const company = await adapter.company.get(callContext(http));
+    expect(sent.map(({ url, query }) => ({ url, query }))).toEqual([
+      { url: `${BASE}/companyinfo/4620816365`, query: { minorversion: '75' } },
+      { url: `${BASE}/preferences`, query: { minorversion: '75' } },
+    ]);
+    expect(company.ok && company.value).toEqual({
+      tenantId: '4620816365',
+      name: 'Northwind Bakery',
+      legalName: 'Northwind Bakery LLC',
+      homeCurrency: 'USD',
+      fiscalYearStartMonth: 7,
+      fiscalYearStartDay: 1,
+      taxNumber: '12-3456789',
+      multiCurrency: true,
+    });
+  });
+
+  it('leaves out what the company has not set', async () => {
+    const bare = {
+      CompanyInfo: {
+        CompanyName: 'Northwind',
+        FiscalYearStartMonth: 'January',
+      },
+    };
+    const { http } = mockHttp([reply(bare), reply(preferences())]);
+    const company = await adapterOf({
+      ...SETTINGS,
+      environment: 'production',
+    }).company.get(callContext(http));
+    expect(company.ok && company.value).toEqual({
+      tenantId: '4620816365',
+      name: 'Northwind',
+      homeCurrency: 'USD',
+      fiscalYearStartMonth: 1,
+      fiscalYearStartDay: 1,
+    });
+  });
+
+  it('hands on a failure of either read', async () => {
+    const first = mockHttp([reply({}, 401)]);
+    const second = mockHttp([reply(INFO), reply({}, 403)]);
+    const one = await adapter.company.get(callContext(first.http));
+    const two = await adapter.company.get(callContext(second.http));
+    expect([one.ok || one.error.code, two.ok || two.error.code]).toEqual([
+      'auth_required',
+      'permission_denied',
+    ]);
+    expect(first.sent).toHaveLength(1);
+  });
+});
+
+describe('the inspection of a QuickBooks company', () => {
+  it('offers every currency only when multicurrency is on', async () => {
+    const on = await inspectWith(preferences(true));
+    const off = await inspectWith(preferences(false));
+    const unset = await inspectWith(preferences());
+    expect(
+      [on, off, unset].map(
+        found => found.ok && found.value.capabilities.currencies,
+      ),
+    ).toEqual(['any', 'home_only', 'home_only']);
+    expect(on.ok && on.value.adapterId).toBe('v3-75');
+  });
+
+  it('hands on a failed read', async () => {
+    const found = await inspectWith({}, 401);
+    expect(found.ok || found.error.code).toBe('auth_required');
+  });
+});
+
+describe('the meaning of an answer of the Accounting API', () => {
+  it.each([
+    [200, '{}', { kind: 'ok' }],
+    [401, '', { kind: 'error', code: 'auth_required' }],
+    [403, '', { kind: 'error', code: 'permission_denied' }],
+    [404, '', { kind: 'error', code: 'not_found' }],
+    [429, '', { kind: 'retry', reason: 'rate_limited', afterMs: 60_000 }],
+    [503, '', { kind: 'retry', reason: 'unavailable' }],
+    [
+      400,
+      fault('610'),
+      { kind: 'error', code: 'not_found', vendorCode: '610' },
+    ],
+    [
+      400,
+      fault('2020'),
+      { kind: 'error', code: 'internal', vendorCode: '2020' },
+    ],
+    [
+      400,
+      '{"Fault":{}}',
+      { kind: 'error', code: 'internal', vendorCode: '400' },
+    ],
+    [400, 'not json', { kind: 'error', code: 'internal', vendorCode: '400' }],
+  ])('reads %i %s', (status, bodyText, meaning) => {
+    expect(classify({ status, headers: {}, bodyText })).toEqual(meaning);
+  });
+});
