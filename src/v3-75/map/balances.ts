@@ -2,7 +2,7 @@
 // Written from https://developer.intuit.com/app/developer/qbo/docs/api/accounting/report-entities/trialbalance,
 // https://developer.intuit.com/app/developer/qbo/docs/api/accounting/report-entities/profitandloss and
 // https://developer.intuit.com/app/developer/qbo/docs/api/accounting/report-entities/balancesheet,
-// and settled in the sandbox on 2026-12-19:
+// and settled in the sandbox on 2026-12-20:
 // - the trial balance is a flat list of rows with no type, each with the account (its id in the
 //   first cell), the debit and the credit, then a GrandTotal section that only sums;
 // - a statement holds one section per group: Income, COGS, Expenses, OtherIncome and OtherExpenses

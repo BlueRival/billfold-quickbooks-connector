@@ -498,6 +498,25 @@ Rows {Row[]} (nested sections), Summary {ColData[]}, and ColData[{value, id, hre
     companies in other languages: NOT STATED IN DOCS.
   - The columns of the foreign currency amounts: NOT STATED IN DOCS (the multicurrency column table on the page is
     empty).
+- TrialBalance, ProfitAndLoss and BalanceSheet, settled by sandbox calls on 2026-12-20 (source pages:
+  https://developer.intuit.com/app/developer/qbo/docs/api/accounting/report-entities/trialbalance,
+  .../report-entities/profitandloss, .../report-entities/balancesheet):
+  - TrialBalance: the columns carry no `ColKey` MetaData (types Account, Money, Money). Account rows have no `type`;
+    `ColData` is [account with `id`, debit, credit]. The report is flat, with a `GrandTotal` Section that holds only
+    a Summary. `accounting_method=Cash` works.
+  - ProfitAndLoss: the columns carry `ColKey` account and total. Top-level Sections carry a `group`: Income, COGS,
+    GrossProfit, Expenses, NetOperatingIncome, OtherIncome, OtherExpenses, NetOtherIncome, NetIncome. GrossProfit,
+    NetOperatingIncome, NetOtherIncome and NetIncome hold only a Summary. A Data row carries the account id in
+    `ColData[0]`. An account with sub accounts is a Section whose `Header.ColData[0]` carries its id and whose
+    `Header.ColData[1]` its own amount, which can be empty (6 of 10 headers had an amount). No child row repeats its
+    parent's id, and no id appears twice.
+  - BalanceSheet: top-level groups TotalAssets and TotalLiabilitiesAndEquity. Equity holds a Data row with `group`
+    NetIncome and no account id: the net income of the current fiscal year.
+  - The retained earnings account shows its own balance plus the net income of every earlier fiscal year. A
+    ProfitAndLoss from `start_date=1900-01-01` is accepted, so that income can be read and taken out again.
+  - `select Id, AccountSubType from Account where AccountSubType = 'RetainedEarnings'` answers with the company's
+    retained earnings account (one in the sandbox).
+  - Amounts are strings, can be negative, and can lack their leading zero.
 
 ## 12. Known gaps and quirks
 - Account, Customer, Vendor, Item, Class, Department, CompanyCurrency cannot be deleted; deactivate with Active=false.
