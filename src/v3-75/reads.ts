@@ -78,7 +78,9 @@ function statementOf<R extends Changed>(
 }
 
 /** The records less those left out, or nothing when one of them could not be mapped. */
-function mapped<R>(records: readonly Mapped<R>[]): readonly R[] | undefined {
+export function mapped<R>(
+  records: readonly Mapped<R>[],
+): readonly R[] | undefined {
   if (records.includes(undefined)) {
     return undefined;
   }
@@ -184,3 +186,40 @@ export async function readOne<R>(
   const found = await ctx.http.json(request, schema, classify);
   return recordOf(found, 'not_found');
 }
+
+// An IN list on Id: "Only = and IN are supported for the ID field." The page states no limit
+// on its values; 100 at a time is a choice, not a settled limit.
+const AT_ONCE = 100;
+// Ids are put in a statement, so only those made of safe characters are asked for.
+const SAFE_ID = /^[A-Za-z0-9-]+$/;
+
+/** The records of every query, a hundred ids at a time, or the first failure. */
+export async function byIds<T>(
+  ctx: CallContext,
+  settings: Settings,
+  [entity, ids]: readonly [string, readonly string[]],
+  schema: z.ZodType<readonly T[]>,
+): Promise<Result<readonly T[]>> {
+  const all: T[] = [];
+  for (let start = 0; start < ids.length; start += AT_ONCE) {
+    const list = ids
+      .slice(start, start + AT_ONCE)
+      .map(id => `'${id}'`)
+      .join(', ');
+    const statement = `select * from ${entity} where Id in (${list}) maxresults 1000`;
+    const found = await ctx.http.json(
+      queryOf(settings, ctx, statement),
+      schema,
+      classify,
+    );
+    if (!found.ok) {
+      return found;
+    }
+    all.push(...found.value.value);
+  }
+  return ok(all);
+}
+
+/** The values once each, safe to put in a statement. */
+export const safe = (values: readonly string[]): readonly string[] =>
+  [...new Set(values)].filter(id => SAFE_ID.test(id));

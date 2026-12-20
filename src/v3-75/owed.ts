@@ -7,14 +7,12 @@
 //   (a payment line can be "linked to the representative journal entry")
 // Settled in the sandbox on 2026-12-20: a payment line for a journal entry has a positive Amount
 // whichever way the entry moved the balance, so the entry itself is read. The page states no
-// limit on the values of an IN list; 100 at a time is a choice, not a settled limit.
+// limit on the values of an IN list (see ./reads.ts).
 
 import type { CallContext, Result } from 'billfold/connector';
 import { ok } from 'billfold/connector';
-import type { z } from 'zod';
 import type { Settings } from '../options';
-import { classify } from './classify';
-import { queryOf } from './request';
+import { byIds, safe } from './reads';
 import { AccountQueryResponse } from './vendor/account';
 import type { Line } from './vendor/journal';
 import { JournalEntryQueryResponse } from './vendor/journal';
@@ -47,41 +45,7 @@ export const VENDOR_SIDE: Side = {
   debit: -1,
 };
 
-const AT_ONCE = 100;
-// Ids are put in a statement, so only those made of safe characters are asked for.
-const SAFE_ID = /^[A-Za-z0-9-]+$/;
 const NOTHING: Owed = () => undefined;
-
-/** The records of every query, a hundred ids at a time, or the first failure. */
-async function byIds<T>(
-  ctx: CallContext,
-  settings: Settings,
-  [entity, ids]: readonly [string, readonly string[]],
-  schema: z.ZodType<readonly T[]>,
-): Promise<Result<readonly T[]>> {
-  const all: T[] = [];
-  for (let start = 0; start < ids.length; start += AT_ONCE) {
-    const list = ids
-      .slice(start, start + AT_ONCE)
-      .map(id => `'${id}'`)
-      .join(', ');
-    const statement = `select * from ${entity} where Id in (${list}) maxresults 1000`;
-    const found = await ctx.http.json(
-      queryOf(settings, ctx, statement),
-      schema,
-      classify,
-    );
-    if (!found.ok) {
-      return found;
-    }
-    all.push(...found.value.value);
-  }
-  return ok(all);
-}
-
-/** The values once each, safe to put in a statement. */
-const safe = (values: readonly string[]): readonly string[] =>
-  [...new Set(values)].filter(id => SAFE_ID.test(id));
 
 /** A journal line for a contact: the account and what it adds to what the contact owes. */
 interface Part {

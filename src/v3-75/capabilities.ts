@@ -164,6 +164,15 @@ export const TRACKING_OPTION = {
   fields: readOnly([...RECORD, 'categoryId', 'name', 'parentId'], []),
 };
 
+// A tax rate is a tax code, and its rate comes from the TaxRate records it names, whose changes do
+// not change the code: a list cannot ask for the codes changed since a time. A code has no short
+// code apart from its name.
+export const TAX_RATE = {
+  ...READS,
+  modifiedSince: 'none',
+  fields: readOnly([...RECORD, 'name', 'ratePercent', 'appliesTo'], ['code']),
+} as const;
+
 const LINE = [
   'id',
   'description',

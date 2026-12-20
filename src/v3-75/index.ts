@@ -17,6 +17,7 @@ import {
   JOURNAL_ENTRY,
   LEDGER_LINE,
   PAYMENT,
+  TAX_RATE,
   TRACKING_CATEGORY,
   TRACKING_OPTION,
   VENDOR_CREDIT,
@@ -34,6 +35,7 @@ import { itemsOf } from './item';
 import { journalEntriesOf } from './journal';
 import { ledgerOf } from './ledger';
 import { billPaymentsOf, paymentsOf } from './payment';
+import { taxRatesOf } from './tax';
 import { categories, optionsOf } from './tracking';
 
 export function adapterOf(settings: Settings): Adapter {
@@ -48,6 +50,7 @@ export function adapterOf(settings: Settings): Adapter {
         item: ITEM,
         tracking_category: TRACKING_CATEGORY,
         tracking_option: TRACKING_OPTION,
+        tax_rate: TAX_RATE,
         invoice: INVOICE,
         credit_note: CREDIT_NOTE,
         bill: BILL,
@@ -71,6 +74,7 @@ export function adapterOf(settings: Settings): Adapter {
       item: itemsOf(settings),
       tracking_category: categories,
       tracking_option: optionsOf(settings),
+      tax_rate: taxRatesOf(settings),
       invoice: invoicesOf(settings),
       credit_note: creditNotesOf(settings),
       bill: billsOf(settings),
