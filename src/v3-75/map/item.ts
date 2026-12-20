@@ -6,7 +6,9 @@
 // ./tax), so SalesTaxCodeRef and PurchaseTaxCodeRef are the item's tax rates, apart from TAX, which
 // stands for the code of the document it is used on. A US item names no code: one that is not
 // Taxable is sold with NON by default (sandbox, 2026-12-20: 31 of 38 lines of such items were NON).
-// Its purchase side has no code.
+// Its purchase side has no code. An item is bought only when it names an expense account: one with
+// a cost and no expense account is fault 6000 on a bill (sandbox, 2026-12-20), so it has no
+// purchase side.
 
 import { Item as UnifiedItem } from 'billfold';
 import type { ItemType } from 'billfold';
@@ -46,12 +48,14 @@ function sides(item: Item): object {
       accountId: item.IncomeAccountRef?.value,
       taxRateId: salesCodeOf(item),
     }),
-    ...side('purchase', {
-      unitPrice: decimal(item.PurchaseCost),
-      accountId: item.ExpenseAccountRef?.value,
-      description: item.PurchaseDesc,
-      taxRateId: codeOf(item.PurchaseTaxCodeRef),
-    }),
+    ...(item.ExpenseAccountRef === undefined
+      ? {}
+      : side('purchase', {
+          unitPrice: decimal(item.PurchaseCost),
+          accountId: item.ExpenseAccountRef.value,
+          description: item.PurchaseDesc,
+          taxRateId: codeOf(item.PurchaseTaxCodeRef),
+        })),
   };
 }
 

@@ -107,7 +107,6 @@ describe('the items of QuickBooks v3-75', () => {
         name: 'Lawn Care',
         type: 'service',
         sales: { unitPrice: '0', accountId: '45', taxRateId: 'NON' },
-        purchase: { unitPrice: '0' },
       },
     ]);
   });
@@ -137,18 +136,22 @@ describe('the items of QuickBooks v3-75', () => {
     },
   );
 
+  // Sandbox, 2026-12-20: a bill line with an item that has a cost and no expense account is fault
+  // 6000, so such an item is not bought.
+  it('reads no purchase side on an item with no expense account', async () => {
+    const { http } = mockHttp([reply({ Item: SERVICE, time: 'x' })]);
+    const result = await get(http, '4');
+    expect(result.ok && result.value).not.toHaveProperty('purchase');
+  });
+
   it('leaves out a side with nothing on it', async () => {
+    const bare = new Set(['UnitPrice', 'IncomeAccountRef', 'Taxable']);
     const record = Object.fromEntries(
-      Object.entries(SERVICE).filter(
-        ([key]) => key !== 'UnitPrice' && key !== 'PurchaseCost',
-      ),
+      Object.entries(SERVICE).filter(([key]) => !bare.has(key)),
     );
     const { http } = mockHttp([reply({ Item: record, time: 'x' })]);
     const result = await get(http, '4');
-    expect(result.ok && [result.value.sales, result.value.purchase]).toEqual([
-      { accountId: '45', taxRateId: 'NON' },
-      undefined,
-    ]);
+    expect(result.ok && result.value).not.toHaveProperty('sales');
   });
 
   it('reads the tax codes an item names, apart from TAX', async () => {
@@ -156,6 +159,7 @@ describe('the items of QuickBooks v3-75', () => {
       ...SERVICE,
       SalesTaxCodeRef: { value: '7' },
       PurchaseTaxCodeRef: { value: '8' },
+      ExpenseAccountRef: { value: '80' },
     };
     const deferred = { ...INVENTORY, SalesTaxCodeRef: { value: 'TAX' } };
     const { http } = mockHttp([reply(found(coded, deferred))]);
