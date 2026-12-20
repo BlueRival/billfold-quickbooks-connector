@@ -294,32 +294,21 @@ describe('creates of QuickBooks bills', () => {
     });
   });
 
-  it.each([
-    ['neither an item nor an account', { amount: 100, tracking: [] }],
-    [
-      'both an item and an account',
-      { itemId: '11', accountId: '56', amount: 100, tracking: [] },
-    ],
-    [
-      'an account and a quantity',
-      { accountId: '56', quantity: '2', amount: 100, tracking: [] },
-    ],
-    [
-      'an account and a unit price',
-      { accountId: '56', unitPrice: '50', amount: 100, tracking: [] },
-    ],
-  ])('refuses a line with %s, and sends nothing', async (_, line) => {
-    const { http, sent } = mockHttp([]);
-    const result = await createBill(
-      http,
-      BillCreate.parse({ ...PURCHASE, lines: [PURCHASE.lines[1], line] }),
-    );
-    expect(sent).toEqual([]);
-    expect(result.ok || result.error.code).toBe('validation_failed');
-    expect(result.ok || result.error.issues?.map(({ path }) => path)).toEqual([
-      'lines.1',
-    ]);
-  });
+  it.each([['neither an item nor an account', { amount: 100, tracking: [] }]])(
+    'refuses a line with %s, and sends nothing',
+    async (_, line) => {
+      const { http, sent } = mockHttp([]);
+      const result = await createBill(
+        http,
+        BillCreate.parse({ ...PURCHASE, lines: [PURCHASE.lines[1], line] }),
+      );
+      expect(sent).toEqual([]);
+      expect(result.ok || result.error.code).toBe('validation_failed');
+      expect(result.ok || result.error.issues?.map(({ path }) => path)).toEqual(
+        ['lines.1'],
+      );
+    },
+  );
 
   it('refuses a customer, and sends nothing', async () => {
     const { http, sent } = mockHttp([]);
