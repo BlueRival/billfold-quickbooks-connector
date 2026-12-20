@@ -42,6 +42,7 @@ const existsIn = (entity: Entity) =>
     .transform(() => true);
 
 const CONTACT = 'No contact has this id.';
+const ACCOUNT = 'No account has this id.';
 
 /** What one line names, in the order of its fields. */
 function lineNames(
@@ -66,7 +67,7 @@ function lineNames(
             path: `${at}.accountId`,
             entity: 'account' as const,
             id: accountId,
-            message: 'No account has this id.',
+            message: ACCOUNT,
           },
         ]),
   ];
@@ -99,8 +100,37 @@ export async function checkReferences(
   [settings, deal]: readonly [Settings, Deal],
   input: DocumentWrite,
 ): Promise<Result<void>> {
+  return await checkNamed(ctx, settings, namesOf(input, deal));
+}
+
+/** Refuses a parent account that is not there. Sandbox calls, 2026-12-20 (billfold#141): one
+ * is refused with fault 2010, which names no field. */
+export async function checkParent(
+  ctx: CallContext,
+  settings: Settings,
+  parentId: string | undefined,
+): Promise<Result<void>> {
+  const named =
+    parentId === undefined
+      ? []
+      : [
+          {
+            path: 'parentId',
+            entity: 'account' as const,
+            id: parentId,
+            message: ACCOUNT,
+          },
+        ];
+  return await checkNamed(ctx, settings, named);
+}
+
+async function checkNamed(
+  ctx: CallContext,
+  settings: Settings,
+  names: readonly Named[],
+): Promise<Result<void>> {
   const read = new Map<string, boolean>();
-  for (const { path, entity, id, message } of namesOf(input, deal)) {
+  for (const { path, entity, id, message } of names) {
     const key = `${entity}/${encodeURIComponent(id)}`;
     if (!read.has(key)) {
       const found = await readOne(ctx, {
