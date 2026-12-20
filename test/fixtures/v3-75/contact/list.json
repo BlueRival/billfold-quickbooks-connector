@@ -1,0 +1,45 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/vendor",
+  "operation": "list",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "QueryResponse": {
+        "Vendor": [
+          {
+            "Id": "5",
+            "SyncToken": "0",
+            "DisplayName": "Mill Supply",
+            "CompanyName": "Mill Supply Co",
+            "AcctNum": "MS-100",
+            "BillAddr": {
+              "Id": "2",
+              "Line1": "12 Oak Street",
+              "Line2": "Suite 4",
+              "Line3": "Back door",
+              "City": "Springfield",
+              "CountrySubDivisionCode": "CA",
+              "PostalCode": "94000",
+              "Country": "US"
+            },
+            "Active": true,
+            "Vendor1099": false,
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          }
+        ],
+        "startPosition": 1,
+        "maxResults": 1
+      },
+      "time": "2026-12-19T16:44:55.332-08:00"
+    }
+  },
+  "input": {
+    "cursor": "eyJjb25uZWN0b3JJZCI6InF1aWNrYm9va3MiLCJhZGFwdGVySWQiOiJ2My03NSIsImN1cnNvciI6ImV5SjJJam94TENKd1lYSjBJam94TENKd2IzTnBkR2x2YmlJNk1YMCJ9"
+  }
+}

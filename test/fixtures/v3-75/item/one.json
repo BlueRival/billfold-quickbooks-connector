@@ -1,0 +1,54 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/item",
+  "operation": "get",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "Item": {
+        "Id": "11",
+        "SyncToken": "2",
+        "Name": "Garden Hose",
+        "FullyQualifiedName": "Garden Hose",
+        "Sku": "GH-50",
+        "Description": "Fifty feet of hose",
+        "PurchaseDesc": "Hose, bulk",
+        "Active": true,
+        "Type": "Inventory",
+        "Taxable": true,
+        "UnitPrice": 24.5,
+        "PurchaseCost": 12.75,
+        "TrackQtyOnHand": true,
+        "QtyOnHand": 40,
+        "InvStartDate": "2026-01-01",
+        "SalesTaxCodeRef": {
+          "value": "3"
+        },
+        "PurchaseTaxCodeRef": {
+          "value": "3"
+        },
+        "IncomeAccountRef": {
+          "value": "79",
+          "name": "Sales"
+        },
+        "ExpenseAccountRef": {
+          "value": "80",
+          "name": "Cost of Goods Sold"
+        },
+        "AssetAccountRef": {
+          "value": "81",
+          "name": "Inventory Asset"
+        },
+        "domain": "QBO",
+        "sparse": false,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        }
+      },
+      "time": "2026-12-19T16:44:55.332-08:00"
+    }
+  }
+}

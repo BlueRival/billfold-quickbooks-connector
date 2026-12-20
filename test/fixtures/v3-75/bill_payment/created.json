@@ -1,0 +1,137 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/billpayment",
+  "operation": "create",
+  "input": {
+    "contactId": "vendor:41",
+    "date": "2026-12-11",
+    "currency": "USD",
+    "exchangeRate": "1.5",
+    "amount": 2000,
+    "accountId": "35",
+    "reference": "CHK-9",
+    "memo": "By check",
+    "allocations": [
+      {
+        "documentType": "bill",
+        "documentId": "25",
+        "amount": 2000
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "Invoice": {
+        "Id": "130",
+        "SyncToken": "0",
+        "Balance": 100
+      },
+      "Bill": {
+        "Id": "25",
+        "SyncToken": "0",
+        "Balance": 50
+      },
+      "Account": {
+        "Id": "35",
+        "SyncToken": "0",
+        "Name": "Paying",
+        "AccountType": "Bank",
+        "Active": true,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        }
+      },
+      "BillPayment": {
+        "Id": "130",
+        "SyncToken": "1",
+        "DocNumber": "N-1",
+        "TxnDate": "2026-11-20",
+        "CurrencyRef": {
+          "value": "USD",
+          "name": "United States Dollar"
+        },
+        "ExchangeRate": 1.5,
+        "VendorRef": {
+          "value": "41",
+          "name": "Hilltop Supply"
+        },
+        "PrivateNote": "By check",
+        "PayType": "Check",
+        "CheckPayment": {
+          "BankAccountRef": {
+            "value": "35"
+          },
+          "PrintStatus": "NotSet"
+        },
+        "TotalAmt": 30,
+        "Line": [
+          {
+            "Amount": 50,
+            "LinkedTxn": [
+              {
+                "TxnId": "25",
+                "TxnType": "Bill"
+              }
+            ],
+            "LineEx": {
+              "any": []
+            }
+          },
+          {
+            "Amount": 20,
+            "LinkedTxn": [
+              {
+                "TxnId": "31",
+                "TxnType": "VendorCredit"
+              }
+            ],
+            "LineEx": {
+              "any": []
+            }
+          }
+        ],
+        "domain": "QBO",
+        "sparse": false,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        }
+      },
+      "time": "2026-12-19T16:44:55.332-08:00"
+    }
+  },
+  "request": {
+    "VendorRef": {
+      "value": "41"
+    },
+    "TotalAmt": 20,
+    "TxnDate": "2026-12-11",
+    "CurrencyRef": {
+      "value": "USD"
+    },
+    "ExchangeRate": 1.5,
+    "DocNumber": "CHK-9",
+    "PrivateNote": "By check",
+    "Line": [
+      {
+        "Amount": 20,
+        "LinkedTxn": [
+          {
+            "TxnId": "25",
+            "TxnType": "Bill"
+          }
+        ]
+      }
+    ],
+    "PayType": "Check",
+    "CheckPayment": {
+      "BankAccountRef": {
+        "value": "35"
+      }
+    }
+  }
+}

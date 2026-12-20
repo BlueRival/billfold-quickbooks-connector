@@ -1,0 +1,26 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/class",
+  "operation": "get",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "Class": {
+        "Id": "5000000000000123",
+        "SyncToken": "1",
+        "Name": "Retail",
+        "FullyQualifiedName": "Retail",
+        "SubClass": false,
+        "Active": true,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        }
+      },
+      "time": "2026-12-19T16:44:55.332-08:00"
+    }
+  },
+  "id": "class:5000000000000123"
+}
