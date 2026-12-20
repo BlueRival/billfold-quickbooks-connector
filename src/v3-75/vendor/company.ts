@@ -26,12 +26,22 @@ export const CompanyInfoResponse = z.object({
     LegalName: z.string().optional(),
     FiscalYearStartMonth: z.enum(MONTHS),
     EmployerId: z.string().optional(),
+    Country: z.string().optional(),
+    DefaultTimeZone: z.string().optional(),
   }),
 });
 export type CompanyInfoResponse = z.infer<typeof CompanyInfoResponse>;
 
 export const PreferencesResponse = z.object({
   Preferences: z.object({
+    // In the sample response of the Preferences page, which says AccountingInfoPrefs is for Plus
+    // editions only; elsewhere it can be missing. The sandbox sent both on 2026-12-20.
+    AccountingInfoPrefs: z
+      .object({
+        ClassTrackingPerTxnLine: z.boolean().optional(),
+        TrackDepartments: z.boolean().optional(),
+      })
+      .optional(),
     CurrencyPrefs: z.object({
       HomeCurrency: z.object({ value: z.string() }),
       MultiCurrencyEnabled: z.boolean().optional(),
