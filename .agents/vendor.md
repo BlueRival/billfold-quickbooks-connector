@@ -328,6 +328,9 @@ MetaData {CreateTime, LastUpdatedTime}. Page names under DOC api/accounting/all-
     RentARoomReliefRentsReceived, UkTaxesWithheld, ForeignTaxesIncurred, PremiumsReceived, PremiumsPaid,
     FinanceCostsRestricted, CarriedForwardRelief, RentARoomReliefReliefClaimed
 ### c. Customers and vendors: two objects
+- Archive (sandbox, 2026-12-19): a sparse update with `Active: false` makes a customer or vendor inactive. One
+  with a non-zero Balance is refused with fault code 6220 (4 of 4 refusals had a balance; 73 of 73 records
+  without one passed). Billfold maps it to rejected, reason record_in_use.
 - Customer: POST /customer (create, full/sparse update), GET /customer/<id>, query. No delete: Active=false.
   Fields: Id, SyncToken, DisplayName (max 500, unique across Customer/Vendor/Employee), Title, GivenName, MiddleName, FamilyName,
   Suffix, CompanyName, PrintOnCheckName, FullyQualifiedName, PrimaryEmailAddr, PrimaryPhone, Mobile, Fax, AlternatePhone, WebAddr,

@@ -1,7 +1,7 @@
 // What every mapping from QuickBooks needs.
 
 import { CountryCode } from 'billfold';
-import type { BillfoldError } from 'billfold';
+import type { BillfoldError, RecordStatus } from 'billfold';
 import type { MetaData } from '../vendor/metadata';
 
 /** Marks a record of a kind that has no unified equivalent. Lists leave it out; a read answers not_found. */
@@ -58,3 +58,12 @@ export function idParts<P extends string>(
     ? undefined
     : { prefix: found, id: inner };
 }
+
+/**
+ * A status as a sparse update writes it: archived is Active false. QuickBooks deletes no list
+ * record; it makes it inactive (the Account, Customer and Vendor pages).
+ */
+export const activeOf = (
+  status: RecordStatus | undefined,
+): Readonly<Record<string, boolean>> =>
+  status === undefined ? {} : { Active: status === 'active' };

@@ -373,6 +373,17 @@ describe('writes of QuickBooks Online accounts', () => {
     expect(result.ok && result.value.id).toBe('81');
   });
 
+  it.each([
+    ['archived', false],
+    ['active', true],
+  ] as const)('sends a status of %s as Active %s', async (status, active) => {
+    const { http, sent } = mockHttp([saved]);
+    await update(http, { status }, { expectedVersion: '2' });
+    expect(bodies(sent)).toEqual([
+      { Id: '81', SyncToken: '2', sparse: true, Active: active },
+    ]);
+  });
+
   it('reads the latest version first when none is given', async () => {
     const { http, sent } = mockHttp([saved, saved]);
     await update(http, { name: 'Rye' });

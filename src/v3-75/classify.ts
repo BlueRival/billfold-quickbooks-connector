@@ -62,6 +62,14 @@ const BY_CODE: Readonly<Record<string, Classification>> = {
     reason: 'duplicate_name',
     vendorCode: '6240',
   },
+  // A customer or vendor with an open balance cannot be made inactive (sandbox, 2026-12-19: every
+  // refusal of Active false came on a record with a balance, and every record without one passed).
+  '6220': {
+    kind: 'error',
+    code: 'rejected',
+    reason: 'record_in_use',
+    vendorCode: '6220',
+  },
   // The company has as many accounts as its plan allows; the message says to upgrade.
   '-11283': {
     kind: 'error',
