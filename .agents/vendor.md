@@ -512,8 +512,12 @@ Rows {Row[]} (nested sections), Summary {ColData[]}, and ColData[{value, id, hre
     parent's id, and no id appears twice.
   - BalanceSheet: top-level groups TotalAssets and TotalLiabilitiesAndEquity. Equity holds a Data row with `group`
     NetIncome and no account id: the net income of the current fiscal year.
-  - The retained earnings account shows its own balance plus the net income of every earlier fiscal year. A
-    ProfitAndLoss from `start_date=1900-01-01` is accepted, so that income can be read and taken out again.
+  - On the BalanceSheet and the TrialBalance, the retained earnings account shows its own balance plus the net
+    income of every earlier fiscal year, and the TrialBalance shows the income and expense accounts from the start
+    of the fiscal year only. A TrialBalance at 2026-06-30 differed from the ledger by 100.00 of 2025 net income,
+    shown on the retained earnings account; with it moved back to its accounts, the TrialBalance matched the
+    ledger at 2025-12-31 and 2026-06-30. A ProfitAndLoss from `start_date=1900-01-01` is accepted, so that
+    income can be read and taken out again.
   - `select Id, AccountSubType from Account where AccountSubType = 'RetainedEarnings'` answers with the company's
     retained earnings account (one in the sandbox).
   - Amounts are strings, can be negative, and can lack their leading zero.
