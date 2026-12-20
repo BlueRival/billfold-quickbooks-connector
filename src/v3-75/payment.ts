@@ -6,6 +6,7 @@
 import type { HandlerOf } from 'billfold/connector';
 import type { Settings } from '../options';
 import { billPaymentFrom, paymentFrom } from './map/payment';
+import { deletedOf } from './deleted';
 import { listOf, readOne } from './reads';
 import {
   BillPaymentQueryResponse,
@@ -25,6 +26,7 @@ export function paymentsOf(settings: Settings): HandlerOf<'payment'> {
         ),
       },
     ]),
+    listDeleted: deletedOf(settings, 'Payment'),
     get: async (ctx, id) =>
       await readOne(ctx, {
         settings,
@@ -48,6 +50,7 @@ export function billPaymentsOf(settings: Settings): HandlerOf<'bill_payment'> {
         ),
       },
     ]),
+    listDeleted: deletedOf(settings, 'BillPayment'),
     get: async (ctx, id) =>
       await readOne(ctx, {
         settings,

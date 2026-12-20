@@ -136,6 +136,11 @@ Source: DOC learn/limits-and-throttles.
   - Full payload per object. Response: CDCResponse[].QueryResponse[] each with entity arrays, startPosition, maxResults, totalCount; "time".
   - Deleted records appear as stubs: {"status":"Deleted","domain":"QBO","Id":"979","MetaData":{"LastUpdatedTime":"..."}}.
   - Behavior when more than 1000 objects changed (how to continue paging): NOT STATED IN DOCS (CDC pages read).
+  - Sandbox calls, 2026-12-20: startPosition and maxResults on cdc are ignored. 1002 deleted journal entries came back in
+    one answer, with maxResults and totalCount both 1002, so the sandbox did not apply the 1000 cap. A deleted stub's
+    LastUpdatedTime is the moment of the delete (an entry created, then deleted 4 seconds later, showed the later time).
+    A changedSince more than 30 days back was answered 200. Whether production cuts an answer at 1000, and how it says
+    so, is still unsettled.
 - Deleted records elsewhere: transactions deleted via operation=delete are returned in CDC as above. Lists (Customer, Vendor, Account,
   Item, Class, Department) are deactivated (Active=false), not deleted.
 - Batch: POST /v3/company/<realmID>/batch with BatchItemRequest[] (each with bId, operation or Query). Max 30 payloads; order of

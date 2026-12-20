@@ -4,6 +4,7 @@
 import type { HandlerOf } from 'billfold/connector';
 import type { Settings } from '../options';
 import { journalEntryFrom } from './map/journal';
+import { deletedOf } from './deleted';
 import { listOf, readOne } from './reads';
 import {
   JournalEntryQueryResponse,
@@ -23,6 +24,7 @@ export function journalEntriesOf(
         ),
       },
     ]),
+    listDeleted: deletedOf(settings, 'JournalEntry'),
     get: async (ctx, id) =>
       await readOne(ctx, {
         settings,

@@ -29,6 +29,9 @@ const READS = {
   optimisticConcurrency: false,
 } as const;
 
+// Deleted transactions are listed from Change Data Capture, which reaches back 30 days.
+const TRANSACTION_READS = { ...READS, deletedWithinDays: 30 } as const;
+
 export const ACCOUNT = {
   ...READS,
   fields: readOnly(
@@ -148,7 +151,7 @@ const UNREAD_DOCUMENT = [
 
 /** Invoices and bills. */
 const OWED = {
-  ...READS,
+  ...TRANSACTION_READS,
   fields: readOnly([...DOCUMENT, 'dueDate'], UNREAD_DOCUMENT),
 };
 export const INVOICE = OWED;
@@ -156,7 +159,7 @@ export const BILL = OWED;
 
 // Where a credit was used is recorded on the payment that used it.
 const CREDIT = {
-  ...READS,
+  ...TRANSACTION_READS,
   fields: readOnly(DOCUMENT, [
     ...UNREAD_DOCUMENT,
     'allocations',
@@ -183,7 +186,7 @@ const PAYMENT_FIELDS = [
   ...ALLOCATION.map(name => `allocations.${name}`),
   'unallocated',
 ];
-const PAID = { ...READS, fields: readOnly(PAYMENT_FIELDS, []) };
+const PAID = { ...TRANSACTION_READS, fields: readOnly(PAYMENT_FIELDS, []) };
 export const PAYMENT = PAID;
 export const BILL_PAYMENT = PAID;
 
@@ -199,7 +202,7 @@ const JOURNAL_LINE = [
   'tracking.optionId',
 ];
 export const JOURNAL_ENTRY = {
-  ...READS,
+  ...TRANSACTION_READS,
   fields: readOnly(
     [
       ...RECORD,

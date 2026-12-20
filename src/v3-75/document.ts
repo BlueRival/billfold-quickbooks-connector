@@ -13,6 +13,7 @@ import {
   invoiceFrom,
   vendorCreditFrom,
 } from './map/document';
+import { deletedOf } from './deleted';
 import { listOf, readOne } from './reads';
 import {
   BillQueryResponse,
@@ -36,6 +37,7 @@ export function invoicesOf(settings: Settings): HandlerOf<'invoice'> {
         ),
       },
     ]),
+    listDeleted: deletedOf(settings, 'Invoice'),
     get: async (ctx, id) =>
       await readOne(ctx, {
         settings,
@@ -59,6 +61,7 @@ export function creditNotesOf(settings: Settings): HandlerOf<'credit_note'> {
         ),
       },
     ]),
+    listDeleted: deletedOf(settings, 'CreditMemo'),
     get: async (ctx, id) =>
       await readOne(ctx, {
         settings,
@@ -82,6 +85,7 @@ export function billsOf(settings: Settings): HandlerOf<'bill'> {
         ),
       },
     ]),
+    listDeleted: deletedOf(settings, 'Bill'),
     get: async (ctx, id) =>
       await readOne(ctx, {
         settings,
@@ -105,6 +109,7 @@ export function vendorCreditsOf(
         ),
       },
     ]),
+    listDeleted: deletedOf(settings, 'VendorCredit'),
     get: async (ctx, id) =>
       await readOne(ctx, {
         settings,
