@@ -2,8 +2,9 @@
 // Written from https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/journalentry
 // A journal entry cannot be voided, only deleted, and has no draft, so every one read is posted.
 // A description line posts nothing and is left out. A line for an employee posts to its account,
-// and is read without a contact, since an employee is not a contact. Tax codes are not tax rates
-// and are not read.
+// and is read without a contact, since an employee is not a contact. A unified tax rate is a tax code
+// (see ./tax), so a line's TaxCodeRef is its tax rate; the page says lines carry one only outside
+// the US and Canada.
 
 import { JournalEntry as UnifiedJournalEntry, JournalLine } from 'billfold';
 import type { Side } from 'billfold';
@@ -43,6 +44,7 @@ function lineFrom(line: Line, money: Money): JournalLine | undefined {
       amount: money(line.Amount),
       description: line.Description,
       contactId: contactOf(detail.Entity),
+      taxRateId: detail.TaxCodeRef?.value,
       tracking: [
         ...trackingOf('class', detail.ClassRef),
         ...trackingOf('department', detail.DepartmentRef),

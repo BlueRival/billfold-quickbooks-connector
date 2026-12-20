@@ -149,6 +149,18 @@ describe('the journal entries of QuickBooks v3-75', () => {
     expect(items).not.toMatchObject([{ lines: [{ contactId: '5' }] }]);
   });
 
+  it('reads the tax code of a line as its tax rate', async () => {
+    const items = await journalsFrom({
+      ...ENTRY,
+      Line: [
+        line('0', 'Debit', 10, { TaxCodeRef: { value: '4' } }),
+        line('1', 'Credit', 10),
+      ],
+    });
+    expect(items).toMatchObject([{ lines: [{ taxRateId: '4' }, { id: '1' }] }]);
+    expect(items).not.toMatchObject([{ lines: [{}, { taxRateId: '4' }] }]);
+  });
+
   it('leaves out a description line, which posts nothing', async () => {
     const items = await journalsFrom({
       ...ENTRY,

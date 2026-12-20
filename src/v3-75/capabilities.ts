@@ -44,7 +44,7 @@ export const ACCOUNT = {
   fields: {
     ...readOnly(
       [...RECORD, 'currency'],
-      // TaxCodeRef names a tax code, not a tax rate.
+      // The schema marks an account's TaxCodeRef as QuickBooks Desktop only.
       ['taxRateId'],
     ),
     name: { ...WRITE, create: 'required' as const, maxLength: 100 },
@@ -257,6 +257,7 @@ const JOURNAL_LINE = [
   'amount',
   'description',
   'contactId',
+  'taxRateId',
   'tracking',
   'tracking.categoryId',
   'tracking.optionId',
@@ -274,8 +275,7 @@ export const JOURNAL_ENTRY = {
       'lines',
       ...JOURNAL_LINE.map(name => `lines.${name}`),
     ],
-    // Tax codes are not tax rates.
-    ['lines.taxRateId'],
+    [],
   ),
 };
 

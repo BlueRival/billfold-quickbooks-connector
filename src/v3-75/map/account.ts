@@ -6,8 +6,8 @@
 // sub type OtherCurrentAssets, so that it is not read back as another unified type. Fixed Asset and
 // Equity are sent with a sub type too (sandbox, 2026-12-19); the other types take Intuit's default.
 // Other Current Asset with the sub type Inventory is the unified `inventory`. Non-Posting accounts have
-// no unified type and are left out (decided on billfold#7). TaxCodeRef names a tax code, not a rate,
-// so `taxRateId` is not filled.
+// no unified type and are left out (decided on billfold#7). The schema marks TaxCodeRef as QuickBooks
+// Desktop only (Product: QBW), so `taxRateId` is not filled.
 
 import { Account as UnifiedAccount } from 'billfold';
 import type { AccountType, AccountUpdate } from 'billfold';

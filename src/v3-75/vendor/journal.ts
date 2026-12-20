@@ -19,6 +19,7 @@ export const Line = z.object({
       AccountRef: Ref,
       ClassRef: Ref.optional(),
       DepartmentRef: Ref.optional(),
+      TaxCodeRef: Ref.optional(),
       Entity: z
         .object({
           Type: z.enum(['Customer', 'Vendor', 'Employee']),
