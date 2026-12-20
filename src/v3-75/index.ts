@@ -15,6 +15,7 @@ import {
   INVOICE,
   ITEM,
   JOURNAL_ENTRY,
+  LEDGER_LINE,
   PAYMENT,
   TRACKING_CATEGORY,
   TRACKING_OPTION,
@@ -31,6 +32,7 @@ import {
 } from './document';
 import { itemsOf } from './item';
 import { journalEntriesOf } from './journal';
+import { ledgerOf } from './ledger';
 import { billPaymentsOf, paymentsOf } from './payment';
 import { categories, optionsOf } from './tracking';
 
@@ -53,6 +55,7 @@ export function adapterOf(settings: Settings): Adapter {
         payment: PAYMENT,
         bill_payment: BILL_PAYMENT,
         journal_entry: JOURNAL_ENTRY,
+        ledger_line: LEDGER_LINE,
       },
       reports: {},
     },
@@ -76,5 +79,6 @@ export function adapterOf(settings: Settings): Adapter {
       bill_payment: billPaymentsOf(settings),
       journal_entry: journalEntriesOf(settings),
     },
+    ledger: ledgerOf(settings),
   };
 }

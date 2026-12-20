@@ -218,3 +218,27 @@ export const JOURNAL_ENTRY = {
     ['lines.taxRateId'],
   ),
 };
+
+// Ledger lines come from the General Ledger report, which carries no change times. Its tracking
+// columns are not settled, so tracking is never filled.
+export const LEDGER_LINE = {
+  createModes: [],
+  modifiedSince: 'none',
+  optimisticConcurrency: false,
+  fields: readOnly(
+    [
+      'id',
+      'sourceType',
+      'sourceId',
+      'date',
+      'accountId',
+      'side',
+      'amount',
+      'currency',
+      'homeAmount',
+      'description',
+      'contactId',
+    ],
+    ['tracking', 'tracking.categoryId', 'tracking.optionId'],
+  ),
+} as const;
