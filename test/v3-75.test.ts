@@ -15,7 +15,8 @@ const INFO = {
     LegalName: 'Northwind Bakery LLC',
     FiscalYearStartMonth: 'July',
     EmployerId: '12-3456789',
-    Country: 'USA',
+    Country: 'US',
+    DefaultTimeZone: 'America/Los_Angeles',
     SyncToken: '4',
   },
 };
@@ -39,8 +40,15 @@ const inspectWith = async (body: JsonValue, status = 200) => {
 };
 
 /** A body with one error of the Accounting API. */
+// The form of a Fault as the sandbox returned it on 2026-12-20, with the text shortened.
 const fault = (code: string): string =>
-  JSON.stringify({ Fault: { Error: [{ code }], type: 'ValidationFault' } });
+  JSON.stringify({
+    Fault: {
+      Error: [{ Message: 'Message', Detail: 'Detail', code, element: '' }],
+      type: 'ValidationFault',
+    },
+    time: '2026-12-19T16:41:35.098-08:00',
+  });
 
 describe('the company read of QuickBooks v3-75', () => {
   it('reads CompanyInfo and Preferences at minor version 75', async () => {
@@ -58,8 +66,25 @@ describe('the company read of QuickBooks v3-75', () => {
       fiscalYearStartMonth: 7,
       fiscalYearStartDay: 1,
       taxNumber: '12-3456789',
+      countryCode: 'US',
+      timeZone: 'America/Los_Angeles',
       multiCurrency: true,
     });
+  });
+
+  it('leaves out a country or time zone it cannot read', async () => {
+    const odd = {
+      CompanyInfo: {
+        ...INFO.CompanyInfo,
+        Country: 'USA',
+        DefaultTimeZone: 'Pacific Time',
+      },
+    };
+    const { http } = mockHttp([reply(odd), reply(preferences())]);
+    const company = await adapter.company.get(callContext(http));
+    expect(
+      company.ok && [company.value.countryCode, company.value.timeZone],
+    ).toEqual([undefined, undefined]);
   });
 
   it('leaves out what the company has not set', async () => {
@@ -127,6 +152,11 @@ describe('the meaning of an answer of the Accounting API', () => {
       400,
       fault('610'),
       { kind: 'error', code: 'not_found', vendorCode: '610' },
+    ],
+    [
+      400,
+      fault('5010'),
+      { kind: 'error', code: 'conflict', vendorCode: '5010' },
     ],
     [
       400,

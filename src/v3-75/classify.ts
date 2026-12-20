@@ -22,7 +22,10 @@ const BY_STATUS: Readonly<Record<number, Classification>> = {
 };
 
 const BY_CODE: Readonly<Record<string, Classification>> = {
+  // "Object Not Found", answered with status 400 (sandbox call, 2026-12-20).
   '610': { kind: 'error', code: 'not_found', vendorCode: '610' },
+  // "Stale Object Error": the SyncToken sent is not the latest (sandbox call, 2026-12-20).
+  '5010': { kind: 'error', code: 'conflict', vendorCode: '5010' },
 };
 
 export function classify({ status, bodyText }: HttpResponse): Classification {
