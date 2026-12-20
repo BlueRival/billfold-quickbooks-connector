@@ -6,8 +6,8 @@
 import { createError, err } from 'billfold/connector';
 import type { HandlerOf } from 'billfold/connector';
 import type { Settings } from '../options';
+import { idParts } from './map/common';
 import { contactFrom, ROLES } from './map/contact';
-import type { Role } from './map/contact';
 import { listOf, readOne } from './reads';
 import {
   CustomerQueryResponse,
@@ -24,20 +24,6 @@ const READS = {
     contactFrom('vendor', Vendor),
   ),
 } as const;
-
-/** The role and the QuickBooks id that a contact's id names. */
-function partsOf(
-  id: string,
-): { readonly role: Role; readonly id: string } | undefined {
-  const [role, inner, ...rest] = id.split(':');
-  const found = ROLES.find(one => one === role);
-  return found === undefined ||
-    inner === undefined ||
-    inner === '' ||
-    rest.length > 0
-    ? undefined
-    : { role: found, id: inner };
-}
 
 export function contactsOf(settings: Settings): HandlerOf<'contact'> {
   return {
@@ -56,14 +42,14 @@ export function contactsOf(settings: Settings): HandlerOf<'contact'> {
       },
     ]),
     get: async (ctx, id) => {
-      const parts = partsOf(id);
+      const parts = idParts(id, ROLES);
       return parts === undefined
         ? err(createError('not_found'))
         : await readOne(ctx, {
             settings,
-            path: `${parts.role}/${encodeURIComponent(parts.id)}`,
-            operation: `${parts.role}.get`,
-            schema: READS[parts.role],
+            path: `${parts.prefix}/${encodeURIComponent(parts.id)}`,
+            operation: `${parts.prefix}.get`,
+            schema: READS[parts.prefix],
           });
     },
   };

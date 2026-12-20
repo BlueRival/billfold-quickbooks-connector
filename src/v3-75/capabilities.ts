@@ -94,3 +94,18 @@ export const ITEM = {
     ['sales.taxRateId', 'purchase.taxRateId', 'sales.description'],
   ),
 };
+
+export const TRACKING_CATEGORY = {
+  ...READS,
+  // The two categories are fixed and carry no times.
+  modifiedSince: 'none',
+  fields: readOnly(
+    ['id', 'status', 'name', 'kind'],
+    ['version', 'createdAt', 'updatedAt'],
+  ),
+} as const;
+
+export const TRACKING_OPTION = {
+  ...READS,
+  fields: readOnly([...RECORD, 'categoryId', 'name', 'parentId'], []),
+};

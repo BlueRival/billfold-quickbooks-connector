@@ -20,3 +20,21 @@ export function countryFrom(country: string | undefined): object {
 /** A number from QuickBooks as a decimal string. One too large for plain notation fails the unified check. */
 export const decimal = (value: number | undefined): string | undefined =>
   value === undefined ? undefined : String(value);
+
+/**
+ * The prefix and the QuickBooks id that a composed id such as `vendor:58` names, or nothing when
+ * the id is not one of these prefixes, a colon and a non-empty id.
+ */
+export function idParts<P extends string>(
+  id: string,
+  prefixes: readonly P[],
+): { readonly prefix: P; readonly id: string } | undefined {
+  const [prefix, inner, ...rest] = id.split(':');
+  const found = prefixes.find(one => one === prefix);
+  return found === undefined ||
+    inner === undefined ||
+    inner === '' ||
+    rest.length > 0
+    ? undefined
+    : { prefix: found, id: inner };
+}
