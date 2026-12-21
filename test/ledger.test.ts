@@ -18,13 +18,19 @@ const KEYS = [
   'debt_amt',
   'credit_amt',
 ] as const;
-type Key = (typeof KEYS)[number];
+/** The tracking columns, asked for after the others; the report answers each only while the
+ * company tracks it. */
+const TRACKED = ['klass_name', 'dept_name'] as const;
+type Key = (typeof KEYS)[number] | (typeof TRACKED)[number];
 type Cell = { readonly value?: string; readonly id?: string };
 
 /** One posting row, in the column order of the report, as the sandbox sent it on 2026-12-20. */
-const row = (cells: Partial<Record<Key, Cell>>) => ({
+const row = (
+  cells: Partial<Record<Key, Cell>>,
+  keys: readonly Key[] = KEYS,
+) => ({
   type: 'Data',
-  ColData: KEYS.map(key => ({ value: '', ...cells[key] })),
+  ColData: keys.map(key => ({ value: '', ...cells[key] })),
 });
 
 /** An account section, which holds rows and other sections. */
@@ -35,7 +41,11 @@ const section = (rows: readonly JsonValue[]) => ({
   Summary: { ColData: [{ value: 'Total for Checking' }] },
 });
 
-const report = (rows: readonly JsonValue[], currency = 'USD') =>
+const report = (
+  rows: readonly JsonValue[],
+  currency = 'USD',
+  keys: readonly Key[] = KEYS,
+) =>
   reply({
     Header: {
       Time: '2026-12-19T17:24:37-08:00',
@@ -47,7 +57,7 @@ const report = (rows: readonly JsonValue[], currency = 'USD') =>
       Option: [{ Name: 'NoReportData', Value: 'false' }],
     },
     Columns: {
-      Column: KEYS.map(key => ({
+      Column: keys.map(key => ({
         ColTitle: key,
         ColType: 'String',
         MetaData: [{ Name: 'ColKey', Value: key }],
@@ -130,7 +140,7 @@ describe('QuickBooks ledger lines', () => {
         start_date: '2026-10-15',
         end_date: '2026-11-20',
         accounting_method: 'Accrual',
-        columns: KEYS.join(','),
+        columns: [...KEYS, ...TRACKED].join(','),
       },
     });
     expect(found).toMatchObject({ items: [{ sourceId: '130' }] });
@@ -394,7 +404,101 @@ describe('QuickBooks ledger lines', () => {
     expect(typeof foreign.found).toBe('string');
   });
 
-  it('lists ledger lines, with tracking not read', () => {
+  it('reads the class and the location of a posting, in the column order the report chose', async () => {
+    // Sandbox, 2026-12-21, both tracked: the report put the tracking columns before the amounts,
+    // and a posting without a class or location has an empty cell with an empty id.
+    const keys: readonly Key[] = [
+      'tx_date',
+      'txn_type',
+      'name',
+      'cust_name',
+      'vend_name',
+      'dept_name',
+      'klass_name',
+      'debt_amt',
+      'credit_amt',
+      'memo',
+      'account_name',
+    ];
+    const posting = {
+      tx_date: { value: '2026-11-09' },
+      txn_type: { value: 'Journal Entry', id: '150' },
+      account_name: { value: 'Office Supplies', id: '19' },
+      debt_amt: { value: '12.34' },
+    };
+    const { found } = await linesOf(
+      NOVEMBER,
+      report(
+        [
+          row(
+            {
+              ...posting,
+              klass_name: { value: 'Retail', id: '5000000000000123' },
+              dept_name: { value: 'North', id: '2' },
+            },
+            keys,
+          ),
+          row(
+            {
+              ...posting,
+              account_name: { value: 'Checking', id: '35' },
+              debt_amt: { value: '' },
+              credit_amt: { value: '12.34' },
+              klass_name: { value: '', id: '' },
+              dept_name: { value: '', id: '' },
+            },
+            keys,
+          ),
+        ],
+        'USD',
+        keys,
+      ),
+    );
+    expect(found).toMatchObject({
+      items: [
+        {
+          accountId: '19',
+          amount: 1234,
+          tracking: [
+            { categoryId: 'class', optionId: 'class:5000000000000123' },
+            { categoryId: 'department', optionId: 'department:2' },
+          ],
+        },
+        { accountId: '35', side: 'credit', tracking: [] },
+      ],
+    });
+  });
+
+  it('reads the one tracking column a company that tracks only locations answers', async () => {
+    // Sandbox, 2026-12-21: with only locations tracked, the report leaves out klass_name.
+    const keys: readonly Key[] = [...KEYS, 'dept_name'];
+    const { found } = await linesOf(
+      NOVEMBER,
+      report(
+        [
+          row(
+            {
+              tx_date: { value: '2026-11-05' },
+              txn_type: { value: 'Invoice', id: '130' },
+              account_name: { value: 'Accounts Receivable (A/R)', id: '84' },
+              debt_amt: { value: '1.00' },
+              dept_name: { value: 'North', id: '2' },
+            },
+            keys,
+          ),
+        ],
+        'USD',
+        keys,
+      ),
+    );
+    expect(found).toMatchObject({
+      items: [
+        { tracking: [{ categoryId: 'department', optionId: 'department:2' }] },
+      ],
+    });
+  });
+
+  it('lists ledger lines, with their tracking read', () => {
     expect(capabilities.objects.ledger_line).toMatchObject({
       createModes: [],
       modifiedSince: 'none',
@@ -402,7 +506,7 @@ describe('QuickBooks ledger lines', () => {
       fields: {
         id: { read: true },
         contactId: { read: true },
-        tracking: { read: false },
+        tracking: { read: true, create: 'unsupported' },
       },
     });
   });

@@ -361,8 +361,7 @@ export const JOURNAL_ENTRY = {
   },
 } as const;
 
-// Ledger lines come from the General Ledger report, which carries no change times. Its tracking
-// columns are not settled, so tracking is never filled.
+// Ledger lines come from the General Ledger report, which carries no change times.
 export const LEDGER_LINE = {
   createModes: [],
   modifiedSince: 'none',
@@ -380,7 +379,10 @@ export const LEDGER_LINE = {
       'homeAmount',
       'description',
       'contactId',
+      'tracking',
+      'tracking.categoryId',
+      'tracking.optionId',
     ],
-    ['tracking', 'tracking.categoryId', 'tracking.optionId'],
+    [],
   ),
 } as const;

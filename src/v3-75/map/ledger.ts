@@ -10,14 +10,19 @@
 // - a row of an inventory adjustment can have neither a debit nor a credit: it posts nothing.
 // The report has no id for a posting, so the id of a line is made from its transaction, account,
 // side and amount, with a count that tells equal postings of one transaction apart.
+// - klass_name and dept_name carry the id of the Class and the Department of a posting; the
+//   report answers each only while the company tracks it (the page names them as the columns of
+//   class and location tracking), and puts them where it chooses (sandbox, 2026-12-21).
 // Not settled: the page lists no column names for a company with multicurrency, so every line is
-// in the home currency; and the sandbox holds no classes or locations, so tracking is not read.
+// in the home currency.
 
 import { CurrencyCode, LedgerLine, toMinorUnits } from 'billfold';
 import type { z } from 'zod';
 import type { LedgerSource, Side } from 'billfold';
 import { columnKeys, dataRows } from '../vendor/report';
 import type { Cell, Report, ReportRow } from '../vendor/report';
+import { KINDS } from './tracking';
+import type { Kind } from './tracking';
 
 /** The columns asked for, by their keys. */
 export const COLUMNS = [
@@ -31,8 +36,21 @@ export const COLUMNS = [
   'debt_amt',
   'credit_amt',
 ] as const;
-type Column = (typeof COLUMNS)[number];
-type Cells = (column: Column) => Cell;
+
+/** The column of each kind of tracking, asked for too; the report answers only those the company
+ * tracks. */
+const TRACKED: Readonly<Record<Kind, string>> = {
+  class: 'klass_name',
+  department: 'dept_name',
+};
+
+/** Every column asked for. */
+export const REQUESTED: readonly string[] = [
+  ...COLUMNS,
+  ...KINDS.map(kind => TRACKED[kind]),
+];
+
+type Cells = (column: string) => Cell;
 
 const SOURCES: Readonly<Partial<Record<string, LedgerSource>>> = {
   Invoice: 'invoice',
@@ -97,6 +115,15 @@ function contactOf(cells: Cells): string | undefined {
   return vendor === undefined ? undefined : `vendor:${vendor}`;
 }
 
+function trackingOf(cells: Cells): z.input<typeof LedgerLine>['tracking'] {
+  return KINDS.flatMap(kind => {
+    const option = idOf(cells(TRACKED[kind]));
+    return option === undefined
+      ? []
+      : [{ categoryId: kind, optionId: `${kind}:${option}` }];
+  });
+}
+
 const slug = (type: string): string =>
   type
     .toLowerCase()
@@ -135,7 +162,7 @@ function draftOf(
       homeAmount: amount.value,
       ...(memo === '' ? {} : { description: memo }),
       ...(contactId === undefined ? {} : { contactId }),
-      tracking: [],
+      tracking: trackingOf(cells),
     },
   };
 }
