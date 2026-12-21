@@ -21,7 +21,7 @@ import type { LedgerLine, LedgerQuery } from 'billfold';
 import { z } from 'zod';
 import type { Settings } from '../options';
 import { classify } from './classify';
-import { COLUMNS, ledgerLinesOf } from './map/ledger';
+import { ledgerLinesOf, REQUESTED } from './map/ledger';
 import { readOf } from './request';
 import { CUT_NOTICE, cellCount, Report } from './vendor/report';
 
@@ -102,7 +102,7 @@ function requestOf(
       start_date: start,
       end_date: end,
       accounting_method: 'Accrual',
-      columns: COLUMNS.join(','),
+      columns: REQUESTED.join(','),
       ...(query.accountIds === undefined
         ? {}
         : { account: query.accountIds.join(',') }),
