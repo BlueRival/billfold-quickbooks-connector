@@ -35,7 +35,7 @@ Billfold keeps each company under Intuit's limits of 500 requests per minute and
 
 ## Live tests
 
-The live tests run the client suite against a QuickBooks sandbox company. They are never part of `npm test`.
+The live tests run the client suite against a QuickBooks sandbox company. They do not run with the unit tests.
 
 ```sh
 npm run test:live -- test/live/quickbooks
