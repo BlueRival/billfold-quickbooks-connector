@@ -7,7 +7,6 @@ import type {
   Result,
 } from 'billfold/connector';
 import type { Settings } from '../options';
-import { classify } from './classify';
 import { readOf } from './request';
 import { PreferencesResponse } from './vendor/company';
 
@@ -90,7 +89,6 @@ export async function inspect(
   const answer = await ctx.http.json(
     readOf(settings, ctx, 'preferences', 'company.inspect'),
     PreferencesResponse,
-    classify,
   );
   if (!answer.ok) {
     return answer;

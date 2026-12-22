@@ -11,7 +11,6 @@ import { createError, err, ok } from 'billfold/connector';
 import type { CallContext, HandlerOf, Result } from 'billfold/connector';
 import type { TaxRate as UnifiedTaxRate } from 'billfold';
 import type { Settings } from '../options';
-import { classify } from './classify';
 import { taxRateFrom } from './map/tax';
 import { byIds, mapped, safe } from './reads';
 import { queryOf } from './request';
@@ -30,11 +29,7 @@ async function codesWhere(
   settings: Settings,
   statement: string,
 ): Promise<Result<readonly TaxCode[]>> {
-  const found = await ctx.http.json(
-    queryOf(settings, ctx, statement),
-    CODES,
-    classify,
-  );
+  const found = await ctx.http.json(queryOf(settings, ctx, statement), CODES);
   return found.ok ? ok(found.value.value) : found;
 }
 

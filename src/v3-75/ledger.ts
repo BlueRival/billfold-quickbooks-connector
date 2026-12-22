@@ -20,7 +20,6 @@ import { LocalDate } from 'billfold';
 import type { LedgerLine, LedgerQuery } from 'billfold';
 import { z } from 'zod';
 import type { Settings } from '../options';
-import { classify } from './classify';
 import { ledgerLinesOf, REQUESTED } from './map/ledger';
 import { readOf } from './request';
 import { CUT_NOTICE, cellCount, Report } from './vendor/report';
@@ -134,7 +133,6 @@ async function readFrom(
     const found = await ctx.http.json(
       requestOf(settings, ctx, query, [window.from, end]),
       schema,
-      classify,
     );
     if (!found.ok) {
       return found;

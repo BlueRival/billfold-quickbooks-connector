@@ -1,7 +1,7 @@
 import { Credentials } from 'billfold/connector';
 import { describe, expect, it } from 'vitest';
 import { authOf, classifyOAuth } from '../../../connectors/quickbooks/src/auth';
-import { authContext, mockHttp, reply, SETTINGS } from './mock';
+import { authContext, mockAuthHttp, reply, SETTINGS } from './mock';
 
 const auth = authOf(SETTINGS);
 const BASIC = { kind: 'basic', user: 'client-1', password: 'secret-1' };
@@ -41,7 +41,7 @@ describe('the sign-in of the QuickBooks connector', () => {
   });
 
   it('turns the code into credentials for the company of the callback', async () => {
-    const { http, sent } = mockHttp([reply(TOKEN)]);
+    const { http, sent } = mockAuthHttp([reply(TOKEN)]);
     const grant = await auth.exchange(authContext(http), {
       redirectUri: 'https://app.example/back',
       callbackParams: CALLBACK,
@@ -74,7 +74,7 @@ describe('the sign-in of the QuickBooks connector', () => {
   });
 
   it('sends nothing when the callback has no code or no company', async () => {
-    const { http, sent } = mockHttp([]);
+    const { http, sent } = mockAuthHttp([]);
     const ctx = authContext(http);
     const redirectUri = 'https://app.example/back';
     const denied = await auth.exchange(ctx, {
@@ -93,7 +93,7 @@ describe('the sign-in of the QuickBooks connector', () => {
   });
 
   it('hands on a refused exchange', async () => {
-    const { http } = mockHttp([reply({ error: 'invalid_grant' }, 400)]);
+    const { http } = mockAuthHttp([reply({ error: 'invalid_grant' }, 400)]);
     const grant = await auth.exchange(authContext(http), {
       redirectUri: 'https://app.example/back',
       callbackParams: CALLBACK,
@@ -102,7 +102,7 @@ describe('the sign-in of the QuickBooks connector', () => {
   });
 
   it('refreshes with the refresh token, and asks for a sign-in without one', async () => {
-    const { http, sent } = mockHttp([reply(TOKEN)]);
+    const { http, sent } = mockAuthHttp([reply(TOKEN)]);
     const ctx = authContext(http);
     const refreshed = await auth.refresh(
       ctx,
@@ -118,7 +118,7 @@ describe('the sign-in of the QuickBooks connector', () => {
   });
 
   it('revokes the refresh token, or the access token when there is none', async () => {
-    const { http, sent } = mockHttp([reply(''), reply('', 400)]);
+    const { http, sent } = mockAuthHttp([reply(''), reply('', 400)]);
     const ctx = authContext(http);
     const done = await auth.revoke?.(
       ctx,

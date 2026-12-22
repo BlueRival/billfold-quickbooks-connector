@@ -12,7 +12,6 @@ import { createError, err, ok } from 'billfold/connector';
 import type { CallContext, ObjectHandler } from 'billfold/connector';
 import { DeletedRecord } from 'billfold';
 import type { Settings } from '../options';
-import { classify } from './classify';
 import { utc } from './map/common';
 import { askedFrom } from './reads';
 import { readOf } from './request';
@@ -53,7 +52,6 @@ export function deletedOf(settings: Settings, entity: string): ListDeleted {
         },
       },
       schema,
-      classify,
     );
     if (!found.ok) {
       return found;

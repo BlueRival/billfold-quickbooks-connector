@@ -27,7 +27,6 @@ import { NativeBalances, NativeBalanceSheet } from 'billfold/connector';
 import type { LocalDate, ReportBasis } from 'billfold';
 import type { z } from 'zod';
 import type { Settings } from '../options';
-import { classify } from './classify';
 import {
   BALANCE_SHEET,
   PROFIT_AND_LOSS,
@@ -86,7 +85,7 @@ async function read<T>(
   request: HttpRequest,
   schema: z.ZodType<T | undefined>,
 ): Promise<Result<T>> {
-  const found = await ctx.http.json(request, schema, classify);
+  const found = await ctx.http.json(request, schema);
   if (!found.ok) {
     return found;
   }

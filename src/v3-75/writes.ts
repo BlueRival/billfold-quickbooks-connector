@@ -15,7 +15,7 @@ import type {
 import { z } from 'zod';
 import type { Settings } from '../options';
 import type { Mapped } from './map/common';
-import { classify, classifyFor } from './classify';
+import { classifyFor } from './classify';
 import { readOne, recordOf } from './reads';
 import { writeOf } from './request';
 
@@ -139,6 +139,6 @@ export async function deleteOne(
     ...request,
     query: { ...request.query, operation: 'delete' },
   };
-  const found = await ctx.http.json(sent, DELETED, classify);
+  const found = await ctx.http.json(sent, DELETED);
   return found.ok ? ok(undefined) : found;
 }
