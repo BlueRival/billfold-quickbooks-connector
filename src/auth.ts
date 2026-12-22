@@ -83,7 +83,7 @@ async function readToken(
     retrySafe: false,
     auth,
   };
-  const answer = await http.json(request, Token, classifyOAuth);
+  const answer = await http.json(request, Token);
   return answer.ok ? ok(fromToken(answer.value.value, clock.now())) : answer;
 }
 
@@ -95,6 +95,7 @@ export function authOf({ clientId, clientSecret }: Settings): ConnectorAuth {
     password: clientSecret,
   };
   return {
+    classify: classifyOAuth,
     signInUrl: ({ redirectUri, state }) =>
       `${SIGN_IN}?${new URLSearchParams({
         client_id: clientId,
@@ -143,7 +144,7 @@ export function authOf({ clientId, clientSecret }: Settings): ConnectorAuth {
         retrySafe: true,
         auth: basic,
       };
-      const answer = await http.text(request, classifyOAuth);
+      const answer = await http.text(request);
       return answer.ok ? ok(undefined) : answer;
     },
   };

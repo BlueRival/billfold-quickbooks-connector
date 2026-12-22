@@ -19,7 +19,6 @@ import type { CallContext, ObjectHandler, Result } from 'billfold/connector';
 import type { ListQuery, Page } from 'billfold';
 import { z } from 'zod';
 import type { Settings } from '../options';
-import { classify } from './classify';
 import { LEFT_OUT } from './map/common';
 import type { Mapped } from './map/common';
 import { queryOf, readOf } from './request';
@@ -139,7 +138,6 @@ export function listOf<R extends Changed>(
     const found = await ctx.http.json(
       queryOf(settings, ctx, statement),
       entity.schema,
-      classify,
     );
     const items = found.ok ? mapped(found.value.value) : undefined;
     if (!found.ok || items === undefined) {
@@ -187,7 +185,7 @@ export async function readOne<R>(
   },
 ): Promise<Result<R>> {
   const request = readOf(settings, ctx, path, operation);
-  const found = await ctx.http.json(request, schema, classify);
+  const found = await ctx.http.json(request, schema);
   return recordOf(found, 'not_found');
 }
 
@@ -216,7 +214,6 @@ export async function byIds<T>(
     const found = await ctx.http.json(
       queryOf(settings, ctx, statement),
       schema,
-      classify,
     );
     if (!found.ok) {
       return found;
