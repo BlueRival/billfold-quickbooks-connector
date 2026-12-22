@@ -85,7 +85,6 @@ export const authContext = (http: HttpClient): AuthContext => ({
 export const callContext = (http: HttpClient): CallContext => ({
   ...authContext(http),
   tenant: Tenant.parse({ tenantId: '4620816365', attributes: {} }),
-  access: 'read',
   credentials: Credentials.parse({
     accessToken: 'access-1',
     accessTokenExpiresAt: '2026-01-01T01:00:00.000Z',
