@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.10 - 2026-12-24
+
+- QuickBooks: the currency of a new customer or vendor can be set.
+
 ## 0.0.9 - 2026-12-24
 
 - QuickBooks: outside the US, every tax rate that a record names can be read, and the UK reverse charge rates are listed.
