@@ -400,6 +400,44 @@ describe('QuickBooks reports', () => {
     });
   });
 
+  // Shaped as the balance sheet of a UK sandbox company with an account of every type, 2026-12-23.
+  it('signs the groups of a UK balance sheet, where only the fixed and other assets are in TotalAssets', async () => {
+    const { found } = await sheetOf(
+      '2026-01-01',
+      statement('BalanceSheet', [
+        group('TotalAssets', [
+          group('FixedAssets', [data('3', '10.00')]),
+          group('OtherAssets', [data('4', '1.00')]),
+        ]),
+        group('BankAccounts', [data('35', '20.00')]),
+        group('AR', [data('70', '30.00')]),
+        group('OtherCurrentAssets', [data('65', '40.00')]),
+        group('totCurAsset', []),
+        group('CurrentLiabilities', [
+          group('AP', [data('71', '5.00')]),
+          group('CreditCards', [data('57', '6.00')]),
+        ]),
+        group('NetCurrentAssets', []),
+        group('LongTermLiabilities', [data('63', '7.00')]),
+        group('Equity', [data('55', '83.00')]),
+      ]),
+      ...unclosed(),
+    );
+    expect(found).toMatchObject({
+      balances: [
+        { accountId: '3', balance: 1000 },
+        { accountId: '4', balance: 100 },
+        { accountId: '35', balance: 2000 },
+        { accountId: '70', balance: 3000 },
+        { accountId: '65', balance: 4000 },
+        { accountId: '71', balance: -500 },
+        { accountId: '57', balance: -600 },
+        { accountId: '63', balance: -700 },
+        { accountId: '55', balance: -8300 },
+      ],
+    });
+  });
+
   it('leaves retained earnings out when they come to nothing', async () => {
     const { found } = await sheetOf(
       '2026-01-01',

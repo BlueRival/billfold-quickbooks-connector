@@ -8,6 +8,10 @@
 // - a statement holds one section per group: Income, COGS, Expenses, OtherIncome and OtherExpenses
 //   on the profit and loss, TotalAssets and TotalLiabilitiesAndEquity on the balance sheet. Groups
 //   that only sum, such as GrossProfit and NetIncome, hold no rows;
+// - a UK balance sheet has more groups at the top: TotalAssets holds the fixed and the other assets
+//   only, next to BankAccounts, AR, OtherCurrentAssets, CurrentLiabilities, LongTermLiabilities and
+//   Equity (UK sandbox company with an account of every type, 2026-12-23). A Canadian one has the
+//   two groups of a US one;
 // - an account is a Data row whose first cell carries its id. A parent account is a section whose
 //   header carries its id and its own amount, empty when it has none, with its sub accounts inside;
 // - a statement shows amounts as it reads: income, liabilities and equity are positive for a credit;
@@ -36,6 +40,13 @@ export const PROFIT_AND_LOSS: Signs = {
 export const BALANCE_SHEET: Signs = {
   TotalAssets: 1,
   TotalLiabilitiesAndEquity: -1,
+  // The UK layout.
+  BankAccounts: 1,
+  AR: 1,
+  OtherCurrentAssets: 1,
+  CurrentLiabilities: -1,
+  LongTermLiabilities: -1,
+  Equity: -1,
 };
 
 interface Draft {
