@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.9 - 2026-12-24
+
+- QuickBooks: outside the US, every tax rate that a record names can be read, and the UK reverse charge rates are listed.
+
 ## 0.0.8 - 2026-12-24
 
 - QuickBooks: the balance sheet works for UK companies.
