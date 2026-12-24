@@ -1,7 +1,7 @@
 // Compares the reports that a QuickBooks Online sandbox company gives with the reports core
 // computes from the same company's journal lines. Only reads.
 
-import { LocalDate } from 'billfold';
+import { LocalDate } from '@billfold/server';
 import type {
   AgedReport,
   BalanceSheet,
@@ -9,9 +9,9 @@ import type {
   ProfitAndLoss,
   StatementRow,
   TrialBalance,
-} from 'billfold';
-import { ok } from 'billfold/connector';
-import type { Adapter, Connector } from 'billfold/connector';
+} from '@billfold/server';
+import { ok } from '@billfold/server/connector';
+import type { Adapter, Connector } from '@billfold/server/connector';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { quickbooks } from '../../../connectors/quickbooks/src/index';
 import { Env, open } from './open';

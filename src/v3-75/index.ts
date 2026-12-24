@@ -2,8 +2,8 @@
 // Limits written from https://developer.intuit.com/app/developer/qbo/docs/learn/limits-and-throttles:
 // "500 requests per minute per realm ID" and "10 requests per second, per realm ID and app".
 
-import { AdapterId } from 'billfold/connector';
-import type { Adapter } from 'billfold/connector';
+import { AdapterId } from '@billfold/server/connector';
+import type { Adapter } from '@billfold/server/connector';
 import type { Settings } from '../options';
 import { accountsOf } from './account';
 import {

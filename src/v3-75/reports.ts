@@ -12,7 +12,7 @@
 // - without start_date, end_date is ignored and the report covers a period up to today. The trial
 //   balance and the balance sheet are the same for any start_date, so they send 1900-01-01.
 
-import { createError, err, ok } from 'billfold/connector';
+import { createError, err, ok } from '@billfold/server/connector';
 import type {
   CallContext,
   HttpRequest,
@@ -22,9 +22,9 @@ import type {
   NativeRequests,
   ReportHandlers,
   Result,
-} from 'billfold/connector';
-import { NativeBalances, NativeBalanceSheet } from 'billfold/connector';
-import type { LocalDate, ReportBasis } from 'billfold';
+} from '@billfold/server/connector';
+import { NativeBalances, NativeBalanceSheet } from '@billfold/server/connector';
+import type { LocalDate, ReportBasis } from '@billfold/server';
 import type { z } from 'zod';
 import type { Settings } from '../options';
 import {

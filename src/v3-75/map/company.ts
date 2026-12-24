@@ -7,8 +7,8 @@
 // DefaultTimeZone (2026-12-20). A value that is not a two-letter code or a time zone this runtime
 // knows is left out.
 
-import { CompanyInfo } from 'billfold';
-import type { TenantId } from 'billfold';
+import { CompanyInfo } from '@billfold/server';
+import type { TenantId } from '@billfold/server';
 import { MONTHS } from '../vendor/company';
 import { countryFrom } from './common';
 import type {

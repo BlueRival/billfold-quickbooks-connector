@@ -9,8 +9,8 @@
 // whichever way the entry moved the balance, so the entry itself is read. The page states no
 // limit on the values of an IN list (see ./reads.ts).
 
-import type { CallContext, Result } from 'billfold/connector';
-import { ok } from 'billfold/connector';
+import type { CallContext, Result } from '@billfold/server/connector';
+import { ok } from '@billfold/server/connector';
 import type { Settings } from '../options';
 import { byIds, safe } from './reads';
 import { AccountQueryResponse } from './vendor/account';

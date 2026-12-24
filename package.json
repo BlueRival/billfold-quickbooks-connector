@@ -1,6 +1,6 @@
 {
   "name": "@billfold/quickbooks",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "QuickBooks Online connector for Billfold.",
   "keywords": [
     "accounting",
@@ -44,10 +44,10 @@
     "zod": "4.6.7"
   },
   "peerDependencies": {
-    "billfold": "0.0.x"
+    "@billfold/server": "0.0.x"
   },
   "peerDependenciesMeta": {
-    "billfold": {
+    "@billfold/server": {
       "optional": true
     }
   }

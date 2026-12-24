@@ -14,8 +14,8 @@
 // - the balance sheet shows the net income of the year so far as a Data row of group NetIncome, with
 //   no id, positive for a profit;
 
-import type { CurrencyCode } from 'billfold';
-import { NativeBalances } from 'billfold/connector';
+import type { CurrencyCode } from '@billfold/server';
+import { NativeBalances } from '@billfold/server/connector';
 import { currencyOf, minorOf } from './amounts';
 import { ReportRow } from '../vendor/report';
 import type { Report } from '../vendor/report';

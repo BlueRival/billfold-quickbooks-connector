@@ -1,12 +1,16 @@
-import { RemoteId } from 'billfold';
+import { RemoteId } from '@billfold/server';
 import type {
   ContactCreate,
   ContactUpdate,
   ListQuery,
   UpdateOptions,
-} from 'billfold';
-import { encodeCursor } from 'billfold/connector';
-import type { HttpClient, HttpRequest, JsonValue } from 'billfold/connector';
+} from '@billfold/server';
+import { encodeCursor } from '@billfold/server/connector';
+import type {
+  HttpClient,
+  HttpRequest,
+  JsonValue,
+} from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
 import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';

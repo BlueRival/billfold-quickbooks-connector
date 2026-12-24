@@ -3,9 +3,9 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/customer
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/vendor
 
-import type { Contact } from 'billfold';
-import { createError, err } from 'billfold/connector';
-import type { HandlerOf } from 'billfold/connector';
+import type { Contact } from '@billfold/server';
+import { createError, err } from '@billfold/server/connector';
+import type { HandlerOf } from '@billfold/server/connector';
 import type { Settings } from '../options';
 import { idParts } from './map/common';
 import { CONTACT_FIELDS, contactBody, contactFrom, ROLES } from './map/contact';

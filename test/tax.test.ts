@@ -1,6 +1,10 @@
-import { RemoteId } from 'billfold';
-import type { ListQuery } from 'billfold';
-import type { HttpClient, HttpRequest, JsonValue } from 'billfold/connector';
+import { RemoteId } from '@billfold/server';
+import type { ListQuery } from '@billfold/server';
+import type {
+  HttpClient,
+  HttpRequest,
+  JsonValue,
+} from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
 import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';

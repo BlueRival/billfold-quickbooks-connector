@@ -1,5 +1,9 @@
-import { RemoteId } from 'billfold';
-import type { HttpClient, HttpResponse, JsonValue } from 'billfold/connector';
+import { RemoteId } from '@billfold/server';
+import type {
+  HttpClient,
+  HttpResponse,
+  JsonValue,
+} from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
 import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';

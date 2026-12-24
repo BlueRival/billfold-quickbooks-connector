@@ -5,7 +5,11 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/bill
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/vendorcredit
 
-import type { CallContext, HandlerOf, Result } from 'billfold/connector';
+import type {
+  CallContext,
+  HandlerOf,
+  Result,
+} from '@billfold/server/connector';
 import type { Settings } from '../options';
 import {
   billFrom,

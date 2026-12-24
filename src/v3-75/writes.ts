@@ -5,13 +5,13 @@
 // A refusal names the field it is about by its QuickBooks name; each entity's table turns it into
 // the unified path.
 
-import { ok } from 'billfold/connector';
+import { ok } from '@billfold/server/connector';
 import type {
   CallContext,
   HttpRequest,
   JsonValue,
   Result,
-} from 'billfold/connector';
+} from '@billfold/server/connector';
 import { z } from 'zod';
 import type { Settings } from '../options';
 import type { Mapped } from './map/common';

@@ -1,11 +1,11 @@
-import { capabilitiesOf, ok } from 'billfold/connector';
-import type { Capabilities, FieldCapability } from 'billfold';
+import { capabilitiesOf, ok } from '@billfold/server/connector';
+import type { Capabilities, FieldCapability } from '@billfold/server';
 import type {
   Adapter,
   CallContext,
   Inspection,
   Result,
-} from 'billfold/connector';
+} from '@billfold/server/connector';
 import type { Settings } from '../options';
 import { readOf } from './request';
 import { PreferencesResponse } from './vendor/company';

@@ -3,7 +3,7 @@
 // and settled in the sandbox on 2026-12-20: a void keeps the record, sets its total to 0 and writes
 // "Voided" before the private note, on documents and payments alike. That is the only sign of a void.
 
-import { CurrencyCode, toMinorUnits } from 'billfold';
+import { CurrencyCode, toMinorUnits } from '@billfold/server';
 import { present, timesOf } from './common';
 import type { MetaData } from '../vendor/metadata';
 import type { Kind } from './tracking';

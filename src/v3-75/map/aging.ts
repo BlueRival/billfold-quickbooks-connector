@@ -8,8 +8,8 @@
 //   is a section whose header carries its id, with its sub customers inside as Data rows;
 // - a GrandTotal section only sums. The rows add up to it, column by column.
 
-import { NativeAging } from 'billfold/connector';
-import type { CurrencyCode } from 'billfold';
+import { NativeAging } from '@billfold/server/connector';
+import type { CurrencyCode } from '@billfold/server';
 import { allRows } from '../vendor/report';
 import type { Cell, Report, ReportRow } from '../vendor/report';
 import { currencyOf, minorOf } from './amounts';

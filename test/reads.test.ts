@@ -1,6 +1,6 @@
-import type { ListQuery } from 'billfold';
-import type { JsonValue } from 'billfold/connector';
-import { Instant } from 'billfold';
+import type { ListQuery } from '@billfold/server';
+import type { JsonValue } from '@billfold/server/connector';
+import { Instant } from '@billfold/server';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { listOf } from '../../../connectors/quickbooks/src/v3-75/reads';

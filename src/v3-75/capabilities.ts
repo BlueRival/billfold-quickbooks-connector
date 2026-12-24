@@ -1,6 +1,6 @@
 // What this adapter can do with each type of record, in the unified model's terms.
 
-import type { FieldCapability } from 'billfold';
+import type { FieldCapability } from '@billfold/server';
 
 const READ = {
   read: true,
