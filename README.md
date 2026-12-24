@@ -43,13 +43,13 @@ npm run test:live -- test/live/quickbooks
 
 They need these environment variables:
 
-| Variable                   | What it holds                                                                          |
-| -------------------------- | -------------------------------------------------------------------------------------- |
-| `QUICKBOOKS_CLIENT_ID`     | The sandbox client ID of your app.                                                     |
-| `QUICKBOOKS_CLIENT_SECRET` | The sandbox client secret of your app.                                                 |
-| `QUICKBOOKS_ENVIRONMENT`   | `sandbox`. The tests refuse any other value.                                           |
-| `QUICKBOOKS_TOKENS_FILE`   | The path of a JSON file with the tokens of a signed-in sandbox company.                |
-| `QUICKBOOKS_RECORD_TO`     | Optional. The path of a file to append each request and answer to, one JSON line each. |
+| Variable                   | What it holds                                                                                            |
+| -------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `QUICKBOOKS_CLIENT_ID`     | The sandbox client ID of your app.                                                                       |
+| `QUICKBOOKS_CLIENT_SECRET` | The sandbox client secret of your app.                                                                   |
+| `QUICKBOOKS_ENVIRONMENT`   | `sandbox`. The tests refuse any other value.                                                             |
+| `QUICKBOOKS_TOKENS_FILE`   | The path of a JSON file with the tokens of a signed-in sandbox company.                                  |
+| `QUICKBOOKS_RECORD_TO`     | Optional. The path of a file to append each request and answer to, with their times, one JSON line each. |
 
 The tokens file holds Intuit's token answer as it came, plus two fields:
 
