@@ -81,7 +81,8 @@ const ADDRESS = [
 // removed and one sent replaces the whole address (sandbox calls, 2026-12-20), so addresses are
 // written on create only; a vendor keeps a billing address only, which a case says. The account
 // number is AcctNum, a vendor field of at most 100 characters; a customer has none, which a case
-// says too. CurrencyRef is not written yet. The tax id (TaxIdentifier) reads back masked, all but
+// says too. The currency is set on create and cannot change after it (sandbox calls, 2026-12-23).
+// The tax id (TaxIdentifier) reads back masked, all but
 // its last four characters X (sandbox calls, 2026-12-20), so taxNumber is neither read nor written.
 const ROLE = { ...READ, create: 'required' } as const;
 const NAME_PART = { ...WRITE, maxLength: 100 } as const;
@@ -91,10 +92,7 @@ export const CONTACT = {
   ...READS,
   optimisticConcurrency: true,
   fields: {
-    ...readOnly(
-      [...RECORD, 'currency', 'addresses.countryCode'],
-      ['taxNumber'],
-    ),
+    ...readOnly([...RECORD, 'addresses.countryCode'], ['taxNumber']),
     name: { ...WRITE, create: 'required' as const, maxLength: 500 },
     isCustomer: ROLE,
     isVendor: ROLE,
@@ -105,6 +103,7 @@ export const CONTACT = {
     phone: WRITE,
     website: WRITE,
     accountNumber: { ...WRITE, maxLength: 100 },
+    currency: { ...READ, create: 'optional' as const },
     status: ARCHIVE,
     addresses: ADDRESS_PART,
     'addresses.kind': {

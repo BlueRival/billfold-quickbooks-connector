@@ -1,4 +1,4 @@
-import { RemoteId } from '@billfold/server';
+import { CurrencyCode, RemoteId } from '@billfold/server';
 import type {
   ContactCreate,
   ContactUpdate,
@@ -288,6 +288,7 @@ describe('writes of QuickBooks Online contacts', () => {
       email: 'ada@example.com',
       phone: '555-0101',
       website: 'https://example.com',
+      currency: CurrencyCode.parse('EUR'),
       addresses: [
         {
           kind: 'billing',
@@ -313,6 +314,7 @@ describe('writes of QuickBooks Online contacts', () => {
         PrimaryEmailAddr: { Address: 'ada@example.com' },
         PrimaryPhone: { FreeFormNumber: '555-0101' },
         WebAddr: { URI: 'https://example.com' },
+        CurrencyRef: { value: 'EUR' },
         BillAddr: {
           Line1: '12 Oak Street',
           Line2: 'Suite 4',
