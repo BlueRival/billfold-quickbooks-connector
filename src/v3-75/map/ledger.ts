@@ -8,6 +8,8 @@
 // - when a row names a customer and a vendor, name holds the one the transaction is with;
 // - an amount can come without its leading zero, as ".00";
 // - a row of an inventory adjustment can have neither a debit nor a credit: it posts nothing.
+// - a payment that links a credit to a charge has rows with no account and the amount .00: they
+//   post nothing (sandbox, 2026-12-23).
 // The report has no id for a posting, so the id of a line is made from its transaction, account,
 // side and amount, with a count that tells equal postings of one transaction apart.
 // - klass_name and dept_name carry the id of the Class and the Department of a posting; the
@@ -201,6 +203,9 @@ function draftOf(cells: Cells, money: Money): Draft | 'invalid' | undefined {
   const account = idOf(cells('account_name'));
   if (amounts === undefined || amounts === 'invalid') {
     return amounts;
+  }
+  if (account === undefined && amounts.homeAmount === 0) {
+    return undefined;
   }
   if (source === undefined || account === undefined) {
     return 'invalid';

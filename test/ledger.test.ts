@@ -79,6 +79,15 @@ const invoiceRow = row({
   debt_amt: { value: '1234.50' },
 });
 
+/** A row of a payment that applies a credit to an invoice. It names no account. */
+const link = (amount: string) =>
+  row({
+    tx_date: { value: '2026-11-05' },
+    txn_type: { value: 'Payment', id: '74' },
+    account_name: { value: '', id: '' },
+    debt_amt: { value: amount },
+  });
+
 /** An answer over the size limit, with the notice the Developer FAQ names at its end. */
 const cut = report([
   invoiceRow,
@@ -221,6 +230,14 @@ describe('QuickBooks ledger lines', () => {
     expect(await Promise.all(answers)).toEqual(
       answers.map(() => 'response_invalid'),
     );
+  });
+
+  it('leaves out a row that links a credit to a charge, which has no account and no amount', async () => {
+    const zero = await linesOf(NOVEMBER, report([invoiceRow, link('.00')]));
+    const other = await linesOf(NOVEMBER, report([invoiceRow, link('.01')]));
+    expect(zero.found).toMatchObject({ items: [{ sourceId: '130' }] });
+    expect(zero.found).toHaveProperty('items.length', 1);
+    expect(other.found).toBe('response_invalid');
   });
 
   it('asks for the whole range at once when the answer is whole', async () => {

@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.6 - 2026-12-24
+
+- QuickBooks: the ledger and the reports computed from it work for a company that has applied a credit to an invoice.
+
 ## 0.0.5 - 2026-12-24
 
 - QuickBooks: ledger lines and the general ledger show the right home currency amounts for transactions in a foreign currency, and include exchange gains and losses.
