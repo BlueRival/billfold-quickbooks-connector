@@ -14,7 +14,9 @@
 // QuickBooks has no draft. A discount line is a line with a negative amount on its discount
 // account. A description line moves no money and is read as 0. A subtotal line repeats other
 // lines and is left out. TaxInclusiveAmt is "the total amount of the line item including tax",
-// so it is the amount of a line of a tax inclusive document. A unified tax rate is a tax code
+// so it is the amount of a line of a tax inclusive document. QuickBooks also takes a tax inclusive
+// document whose lines have none: it keeps the word, takes Amount as the amount without tax, and
+// adds the tax (Canadian sandbox company, 2026-12-24), so that one is read as tax exclusive. A unified tax rate is a tax code
 // (see ./tax), so a line's TaxCodeRef is its tax rate. On a US line it is TAX or NON, and TAX
 // stands for TxnTaxCodeRef: "the US tax model can have just a single tax code for the entire
 // transaction" (Finance.xsd). A TAX line of a document without one has no tax rate. Outside
@@ -164,15 +166,18 @@ function lineFrom(line: Line, ctx: LineContext): DocumentLine | undefined {
   return found.data;
 }
 
-/** The lines, with the lines of each group in its place, or nothing when one cannot be read. */
+/** The lines that hold an amount of their own, with the lines of each group in its place. */
+const ownLines = (lines: readonly AnyLine[]): readonly Line[] =>
+  lines
+    .flatMap((line): readonly Line[] => line.GroupLineDetail?.Line ?? [line])
+    .filter(line => line.DetailType !== 'SubTotalLineDetail');
+
+/** The unified lines, or nothing when one cannot be read. */
 function linesFrom(
   lines: readonly AnyLine[],
   ctx: LineContext,
 ): readonly DocumentLine[] | undefined {
-  const read = lines
-    .flatMap((line): readonly Line[] => line.GroupLineDetail?.Line ?? [line])
-    .filter(line => line.DetailType !== 'SubTotalLineDetail')
-    .map(line => lineFrom(line, ctx));
+  const read = ownLines(lines).map(line => lineFrom(line, ctx));
   const lineList = read.flatMap(line => (line === undefined ? [] : [line]));
   return lineList.length === read.length ? lineList : undefined;
 }
@@ -183,9 +188,16 @@ const TAX_MODES: Readonly<Partial<Record<string, TaxMode>>> = {
   NotApplicable: 'none',
 };
 
+/** Whether every line has an amount that includes its tax. */
+const hasGross = (lines: readonly AnyLine[]): boolean =>
+  ownLines(lines).every(
+    line => READERS[line.DetailType]?.(line)?.gross !== undefined,
+  );
+
 function taxModeOf(txn: Txn): TaxMode | undefined {
   if (txn.GlobalTaxCalculation !== undefined) {
-    return TAX_MODES[txn.GlobalTaxCalculation];
+    const said = TAX_MODES[txn.GlobalTaxCalculation];
+    return said === 'inclusive' && !hasGross(txn.Line) ? 'exclusive' : said;
   }
   const detail = txn.TxnTaxDetail;
   return detail?.TxnTaxCodeRef === undefined && (detail?.TotalTax ?? 0) === 0
