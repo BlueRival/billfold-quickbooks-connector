@@ -4,7 +4,8 @@
 // A description line posts nothing and is left out. A line for an employee posts to its account,
 // and is read without a contact, since an employee is not a contact. A unified tax rate is a tax code
 // (see ./tax), so a line's TaxCodeRef is its tax rate; the page says lines carry one only outside
-// the US and Canada.
+// the US and Canada. Amount is without the tax, which is in TaxAmount, also for an entry sent as tax
+// inclusive (UK sandbox company, 2026-12-23).
 
 import {
   fromMinorUnits,
@@ -47,7 +48,8 @@ function contactOf(entity: Entity | undefined): string | undefined {
 
 function lineFrom(line: Line, money: Money): JournalLine | undefined {
   const detail = line.JournalEntryLineDetail;
-  if (detail === undefined) {
+  const tax = money(detail?.TaxAmount ?? 0);
+  if (detail === undefined || tax === undefined) {
     return undefined;
   }
   return JournalLine.safeParse(
@@ -59,6 +61,7 @@ function lineFrom(line: Line, money: Money): JournalLine | undefined {
       description: line.Description,
       contactId: contactOf(detail.Entity),
       taxRateId: detail.TaxCodeRef?.value,
+      taxAmount: tax === 0 ? undefined : tax,
       tracking: [
         ...trackingOf('class', detail.ClassRef),
         ...trackingOf('department', detail.DepartmentRef),
