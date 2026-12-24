@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.8 - 2026-12-24
+
+- QuickBooks: the balance sheet works for UK companies.
+
 ## 0.0.7 - 2026-12-24
 
 - QuickBooks: ledger lines of UK and Canadian companies have the right source type.
