@@ -281,6 +281,27 @@ describe('the invoices of QuickBooks v3-75', () => {
     ]);
   });
 
+  // Canadian sandbox company, 2026-12-24: QuickBooks takes such an invoice, and adds the tax to Amount.
+  it('reads a tax inclusive invoice without amounts that include tax as tax exclusive', async () => {
+    const items = await invoicesFrom({
+      ...INVOICE,
+      GlobalTaxCalculation: 'TaxInclusive',
+      TotalAmt: 124.3,
+      Balance: 124.3,
+      TxnTaxDetail: { TotalTax: 24.3 },
+      Line: [{ ...SALES_LINE, Amount: 100 }],
+    });
+    expect(items).toMatchObject([
+      {
+        taxMode: 'exclusive',
+        lines: [{ amount: 10000 }],
+        subtotal: 10000,
+        taxTotal: 2430,
+        total: 12430,
+      },
+    ]);
+  });
+
   it('reads the tax code of a taxable line as the code of the invoice', async () => {
     const items = await invoicesFrom({
       ...INVOICE,
@@ -355,10 +376,6 @@ describe('the invoices of QuickBooks v3-75', () => {
     [
       'a line of a kind it does not know',
       { ...INVOICE, Line: [{ Amount: 1, DetailType: 'DepositLineDetail' }] },
-    ],
-    [
-      'a tax inclusive line without its amount with tax',
-      { ...INVOICE, GlobalTaxCalculation: 'TaxInclusive' },
     ],
     [
       'a discount line without an amount',
