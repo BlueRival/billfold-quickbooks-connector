@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.12 - 2026-12-24
+
+- QuickBooks: tax codes with a tax charged on another tax are listed, with their exact rate.
+
 ## 0.0.11 - 2026-12-24
 
 - Journal lines have `taxAmount`, and journal entries with tax balance.
