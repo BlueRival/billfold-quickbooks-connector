@@ -170,6 +170,22 @@ describe('the journal entries of QuickBooks v3-75', () => {
     expect(items).not.toMatchObject([{ lines: [{}, { taxRateId: '4' }] }]);
   });
 
+  // UK sandbox company, 2026-12-23: Amount is without the tax, also for an entry made with it.
+  it('reads the tax of a line next to its amount, and none where there is none', async () => {
+    const taxed = { TaxCodeRef: { value: '3' }, TaxAmount: 20 };
+    const items = await journalsFrom({
+      ...ENTRY,
+      Line: [
+        line('0', 'Debit', 100, taxed),
+        line('1', 'Credit', 120, { ...taxed, TaxAmount: 0 }),
+      ],
+    });
+    expect(items).toMatchObject([
+      { lines: [{ amount: 10000, taxAmount: 2000 }, { amount: 12000 }] },
+    ]);
+    expect(items).not.toHaveProperty('0.lines.1.taxAmount');
+  });
+
   it('leaves out a description line, which posts nothing', async () => {
     const items = await journalsFrom({
       ...ENTRY,
@@ -200,6 +216,10 @@ describe('the journal entries of QuickBooks v3-75', () => {
     [
       'an amount finer than the currency',
       { ...ENTRY, Line: [line('0', 'Debit', 10.001)] },
+    ],
+    [
+      'a tax finer than the currency',
+      { ...ENTRY, Line: [line('0', 'Debit', 10, { TaxAmount: 2.001 })] },
     ],
     [
       'a line without its detail',

@@ -50,7 +50,7 @@
           {
             "Id": "1",
             "Description": "Line 1",
-            "Amount": 250.5,
+            "Amount": 200.5,
             "DetailType": "JournalEntryLineDetail",
             "JournalEntryLineDetail": {
               "PostingType": "Credit",
@@ -59,14 +59,16 @@
                 "name": "An account"
               },
               "TaxCodeRef": {
-                "value": "NON"
+                "value": "3"
               },
               "Entity": {
                 "Type": "Vendor",
                 "EntityRef": {
                   "value": "41"
                 }
-              }
+              },
+              "TaxApplicableOn": "Sales",
+              "TaxAmount": 50
             }
           }
         ],

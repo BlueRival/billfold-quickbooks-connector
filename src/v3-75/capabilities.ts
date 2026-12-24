@@ -342,7 +342,10 @@ export const JOURNAL_ENTRY = {
   ...TRANSACTION_READS,
   createModes: ['posted'],
   fields: {
-    ...readOnly([...RECORD, 'lines.id', 'lines.taxRateId'], []),
+    ...readOnly(
+      [...RECORD, 'lines.id', 'lines.taxRateId', 'lines.taxAmount'],
+      [],
+    ),
     number: { ...CREATE, maxLength: 21 },
     date: CREATE_REQUIRED,
     currency: CREATE_REQUIRED,
