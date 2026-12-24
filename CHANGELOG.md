@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.7 - 2026-12-24
+
+- QuickBooks: ledger lines of UK and Canadian companies have the right source type.
+
 ## 0.0.6 - 2026-12-24
 
 - QuickBooks: the ledger and the reports computed from it work for a company that has applied a credit to an invoice.
