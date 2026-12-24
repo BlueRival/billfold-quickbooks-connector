@@ -3,10 +3,13 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/taxcode
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/taxrate
 // A line names a TaxCode, so the unified tax rate is the code, and its rate is the sum of the
-// RateValue of each TaxRate it names. Only rates charged on the amount (TaxOnAmount) are added:
-// the pages do not say how TaxOnAmountPlusTax and TaxOnTax compound, so a code with one is left
-// out. So is a code whose sales and purchase rates differ, one with no rate, and one naming a rate
-// that has no value. A UK reverse charge code holds a rate and its opposite, which add up to 0
+// taxes of each TaxRate it names. The pages do not say how the ways to charge a rate compound. By
+// calls to a sandbox company in Canada, 2026-12-24, in the order of TaxOrder:
+// - TaxOnAmount is charged on the amount;
+// - TaxOnTax is charged on the tax just before it, and on no earlier one;
+// - TaxOnAmountPlusTax is charged on the amount and the tax just before it, and on no earlier one.
+// A code is left out when its sales and purchase rates differ, when it has no rate, and when it
+// names a rate that has no value. A UK reverse charge code holds a rate and its opposite, which add up to 0
 // percent (sandbox, 2026-12-23). The code that is not taxable (the pseudo code NON) is a rate of 0 percent.
 
 import { TaxRate } from '@billfold/server';
@@ -22,33 +25,20 @@ export const NOT_TAXABLE = 'NON';
 const DIGITS = /^(-?)(\d+)(?:\.(\d+))?$/;
 
 /** The number times ten to the power of the scale, or nothing when it is not plain or too fine. */
-function scaled(value: number, scale: number): bigint | undefined {
+function scaled(value: number | undefined, scale: number): bigint | undefined {
   const [, sign = '', whole, fraction = ''] = DIGITS.exec(String(value)) ?? [];
   return whole === undefined || fraction.length > scale
     ? undefined
     : BigInt(sign + whole + fraction.padEnd(scale, '0'));
 }
 
-const SCALE = 10;
+/** Fine enough for three rates of three decimals, each charged on the one before. */
+const SCALE = 15;
+/** The whole amount, 100 percent. */
+const WHOLE = 100n * 10n ** BigInt(SCALE);
 
-/**
- * The exact sum of the values as a decimal string, or nothing when one is missing or not plain, or
- * when the sum is below zero.
- */
-function sumOf(values: readonly (number | undefined)[]): string | undefined {
-  const parts = values.map(value =>
-    value === undefined ? undefined : scaled(value, SCALE),
-  );
-  let total = 0n;
-  for (const part of parts) {
-    if (part === undefined) {
-      return undefined;
-    }
-    total += part;
-  }
-  if (total < 0n) {
-    return undefined;
-  }
+/** The scaled number as a decimal string. */
+function textOf(total: bigint): string {
   const digits = total.toString().padStart(SCALE + 1, '0');
   const point = digits.length - SCALE;
   const fraction = digits.slice(point).replace(/0+$/, '');
@@ -57,17 +47,46 @@ function sumOf(values: readonly (number | undefined)[]): string | undefined {
     : `${digits.slice(0, point)}.${fraction}`;
 }
 
-/** The rate of one list, or nothing when a rate is unknown or is not charged on the amount. */
+/** What a rate is charged on, in percent of the amount, or nothing when it is not known. */
+function baseOf(
+  type: string | undefined,
+  before: bigint | undefined,
+): bigint | undefined {
+  if (type === 'TaxOnAmount') {
+    return WHOLE;
+  }
+  if (before === undefined) {
+    return undefined;
+  }
+  return type === 'TaxOnTax'
+    ? before
+    : type === 'TaxOnAmountPlusTax'
+      ? WHOLE + before
+      : undefined;
+}
+
+/**
+ * The exact rate of one list as a decimal string, or nothing when a rate is missing or not plain,
+ * when what it is charged on is not known, or when the sum is below zero.
+ */
 function rateOf(
   details: readonly Detail[],
   rates: ReadonlyMap<string, number>,
 ): string | undefined {
-  const values = details.map(({ TaxRateRef, TaxTypeApplicable }) =>
-    TaxTypeApplicable === 'TaxOnAmount'
-      ? rates.get(TaxRateRef.value)
-      : undefined,
-  );
-  return sumOf(values);
+  let total = 0n;
+  let before: bigint | undefined;
+  for (const { TaxRateRef, TaxTypeApplicable } of details.toSorted(
+    (one, other) => one.TaxOrder - other.TaxOrder,
+  )) {
+    const value = scaled(rates.get(TaxRateRef.value), SCALE);
+    const base = baseOf(TaxTypeApplicable, before);
+    if (value === undefined || base === undefined) {
+      return undefined;
+    }
+    before = (value * base) / WHOLE;
+    total += before;
+  }
+  return total < 0n ? undefined : textOf(total);
 }
 
 /** The one rate of the code and what it applies to, or nothing when it has no single rate. */

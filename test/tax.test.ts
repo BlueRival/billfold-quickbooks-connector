@@ -34,10 +34,14 @@ const TIMES = {
   updatedAt: '2026-11-14T17:00:00.000Z',
 };
 
-const detail = (rateId: string, type = 'TaxOnAmount'): JsonValue => ({
+const detail = (
+  rateId: string,
+  type = 'TaxOnAmount',
+  order = 0,
+): JsonValue => ({
   TaxRateRef: { value: rateId, name: 'x' },
   TaxTypeApplicable: type,
-  TaxOrder: 0,
+  TaxOrder: order,
 });
 const rateList = (...details: readonly JsonValue[]): JsonValue => ({
   TaxRateDetail: details,
@@ -202,17 +206,50 @@ describe('the tax rates of QuickBooks v3-75', () => {
     expect(answer).toHaveProperty('value.items.length', 1);
   });
 
+  // Canadian sandbox company, 2026-12-24: invoices of 100 with rates of 13, 10 and 5. The tax was
+  // 14.3, 24.3, 14.37 (the last rate gave 0.065, rounded) and 28.5.
+  it.each([
+    ['14.3', ['TaxOnAmount', 'TaxOnTax']],
+    ['24.3', ['TaxOnAmount', 'TaxOnAmountPlusTax']],
+    ['14.365', ['TaxOnAmount', 'TaxOnTax', 'TaxOnTax']],
+    ['28.5', ['TaxOnAmount', 'TaxOnAmount', 'TaxOnAmountPlusTax']],
+  ])('compounds to %s percent when charged %j', async (percent, types) => {
+    const details = types.map((type, order) =>
+      detail(String(order + 1), type, order),
+    );
+    const codes = found(
+      'TaxCode',
+      // The order is that of TaxOrder, whatever the order of the list.
+      group('4', [rateList(...details.toReversed()), NONE]),
+    );
+    const values = found('TaxRate', rate('1', 13), rate('2', 10), rate('3', 5));
+    const { http } = mockHttp([reply(codes), reply(values)]);
+    expect(await list(http)).toMatchObject({
+      ok: true,
+      value: { items: [{ id: '4', ratePercent: percent }] },
+    });
+  });
+
   it.each(['TaxOnTax', 'TaxOnAmountPlusTax', 'Other'])(
-    'leaves out a code with a rate charged %s',
+    'leaves out a code whose first rate is charged %s',
     async type => {
       const codes = found(
         'TaxCode',
-        group('4', [rateList(detail('1'), detail('2', type)), NONE]),
+        group('4', [rateList(detail('1', type)), NONE]),
       );
       const { http } = mockHttp([reply(codes), reply(RATES)]);
       expect(await list(http)).toEqual({ ok: true, value: { items: [] } });
     },
   );
+
+  it('leaves out a code with a rate charged in a way that is not known', async () => {
+    const codes = found(
+      'TaxCode',
+      group('4', [rateList(detail('1'), detail('2', 'Other', 1)), NONE]),
+    );
+    const { http } = mockHttp([reply(codes), reply(RATES)]);
+    expect(await list(http)).toEqual({ ok: true, value: { items: [] } });
+  });
 
   it('leaves out a code with a rate that is not found or has no value', async () => {
     const codes = found(
