@@ -11,7 +11,7 @@ import {
   createError,
   err,
   ok,
-} from '@billfold/core/connector';
+} from '@billfold/server/connector';
 import type {
   AuthContext,
   Classification,
@@ -19,7 +19,7 @@ import type {
   HttpRequest,
   HttpResponse,
   Result,
-} from '@billfold/core/connector';
+} from '@billfold/server/connector';
 import { z } from 'zod';
 import { readJson } from './json';
 import type { Settings } from './options';

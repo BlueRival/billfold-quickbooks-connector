@@ -9,14 +9,14 @@
 // The capabilities say that an account line has no item, quantity or unit price, and that tax,
 // discounts and tracking are not written, so core refuses those before this runs.
 
-import { fromMinorUnits } from '@billfold/core';
+import { fromMinorUnits } from '@billfold/server';
 import type {
   CreditNoteCreate,
   DocumentLineWrite,
   InvoiceCreate,
-} from '@billfold/core';
-import { createError, err, ok } from '@billfold/core/connector';
-import type { Result } from '@billfold/core/connector';
+} from '@billfold/server';
+import { createError, err, ok } from '@billfold/server/connector';
+import type { Result } from '@billfold/server/connector';
 import type { Body } from '../writes';
 import { idParts, NOT_OURS } from './common';
 import type { Issue } from './common';

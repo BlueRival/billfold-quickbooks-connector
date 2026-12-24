@@ -25,8 +25,8 @@ import {
   DocumentLine,
   Invoice as UnifiedInvoice,
   VendorCredit as UnifiedVendorCredit,
-} from '@billfold/core';
-import type { DocumentStatus, TaxMode } from '@billfold/core';
+} from '@billfold/server';
+import type { DocumentStatus, TaxMode } from '@billfold/server';
 import type {
   AnyLine,
   Bill,

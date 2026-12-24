@@ -3,14 +3,14 @@ import type {
   AccountUpdate,
   ListQuery,
   UpdateOptions,
-} from '@billfold/core';
+} from '@billfold/server';
 import type {
   HttpClient,
   HttpRequest,
   JsonValue,
-} from '@billfold/core/connector';
-import { RemoteId } from '@billfold/core';
-import { encodeCursor } from '@billfold/core/connector';
+} from '@billfold/server/connector';
+import { RemoteId } from '@billfold/server';
+import { encodeCursor } from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
 import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';

@@ -1,4 +1,4 @@
-import { Credentials } from '@billfold/core/connector';
+import { Credentials } from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
 import { authOf, classifyOAuth } from '../../../connectors/quickbooks/src/auth';
 import { authContext, mockAuthHttp, reply, SETTINGS } from './mock';

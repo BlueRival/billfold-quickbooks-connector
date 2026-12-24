@@ -10,9 +10,9 @@
 // account number, is a vendor field of at most 100 characters; a customer has none, so the
 // connector refuses one.
 
-import { Contact } from '@billfold/core';
-import type { Address, ContactUpdate } from '@billfold/core';
-import type { JsonValue } from '@billfold/core/connector';
+import { Contact } from '@billfold/server';
+import type { Address, ContactUpdate } from '@billfold/server';
+import type { JsonValue } from '@billfold/server/connector';
 import type { Customer, PhysicalAddress, Vendor } from '../vendor/contact';
 import type { Body } from '../writes';
 import { activeOf, countryFrom, present, timesOf } from './common';

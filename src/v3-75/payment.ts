@@ -10,18 +10,18 @@
 // (PayType); the account is read to choose. A check from a credit card account is accepted and
 // stored, so the type is never guessed from the request.
 
-import { toMinorUnits } from '@billfold/core';
-import { createError, err, ok } from '@billfold/core/connector';
+import { toMinorUnits } from '@billfold/server';
+import { createError, err, ok } from '@billfold/server/connector';
 import type {
   CallContext,
   HandlerOf,
   ObjectHandler,
   Result,
-} from '@billfold/core/connector';
+} from '@billfold/server/connector';
 import type {
   BillPayment as UnifiedBillPayment,
   Payment as UnifiedPayment,
-} from '@billfold/core';
+} from '@billfold/server';
 import { z } from 'zod';
 import type { Settings } from '../options';
 import { timesOf } from './map/common';

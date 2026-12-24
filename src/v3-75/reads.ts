@@ -14,13 +14,13 @@ import {
   encodeCursor,
   err,
   ok,
-} from '@billfold/core/connector';
+} from '@billfold/server/connector';
 import type {
   CallContext,
   ObjectHandler,
   Result,
-} from '@billfold/core/connector';
-import type { ListQuery, Page } from '@billfold/core';
+} from '@billfold/server/connector';
+import type { ListQuery, Page } from '@billfold/server';
 import { z } from 'zod';
 import type { Settings } from '../options';
 import { LEFT_OUT } from './map/common';

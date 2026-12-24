@@ -14,14 +14,14 @@ import {
   encodeCursor,
   err,
   ok,
-} from '@billfold/core/connector';
+} from '@billfold/server/connector';
 import type {
   CallContext,
   LedgerHandler,
   Result,
-} from '@billfold/core/connector';
-import { LocalDate } from '@billfold/core';
-import type { LedgerLine, LedgerQuery } from '@billfold/core';
+} from '@billfold/server/connector';
+import { LocalDate } from '@billfold/server';
+import type { LedgerLine, LedgerQuery } from '@billfold/server';
 import { z } from 'zod';
 import type { Settings } from '../options';
 import { ledgerLinesOf, REQUESTED } from './map/ledger';

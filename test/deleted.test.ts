@@ -1,6 +1,6 @@
-import { Instant } from '@billfold/core';
-import type { ObjectType } from '@billfold/core';
-import type { JsonValue } from '@billfold/core/connector';
+import { Instant } from '@billfold/server';
+import type { ObjectType } from '@billfold/server';
+import type { JsonValue } from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
 import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';

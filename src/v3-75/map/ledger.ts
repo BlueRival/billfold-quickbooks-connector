@@ -16,9 +16,9 @@
 // Not settled: the page lists no column names for a company with multicurrency, so every line is
 // in the home currency.
 
-import { CurrencyCode, LedgerLine, toMinorUnits } from '@billfold/core';
+import { CurrencyCode, LedgerLine, toMinorUnits } from '@billfold/server';
 import type { z } from 'zod';
-import type { LedgerSource, Side } from '@billfold/core';
+import type { LedgerSource, Side } from '@billfold/server';
 import { columnKeys, dataRows } from '../vendor/report';
 import type { Cell, Report, ReportRow } from '../vendor/report';
 import { KINDS } from './tracking';

@@ -1,7 +1,7 @@
 // Reads products and services.
 // Written from https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/item
 
-import type { HandlerOf } from '@billfold/core/connector';
+import type { HandlerOf } from '@billfold/server/connector';
 import type { Settings } from '../options';
 import { itemFrom } from './map/item';
 import { listOf, readOne } from './reads';

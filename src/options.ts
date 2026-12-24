@@ -2,9 +2,9 @@
 // come from the app's "Keys and credentials" page in the Intuit developer portal:
 // https://developer.intuit.com/app/developer/qbo/docs/develop/authentication-and-authorization/oauth-2.0
 
-import { createError, err, ok } from '@billfold/core/connector';
-import type { Result } from '@billfold/core/connector';
-import type { ConfigField, Options } from '@billfold/core';
+import { createError, err, ok } from '@billfold/server/connector';
+import type { Result } from '@billfold/server/connector';
+import type { ConfigField, Options } from '@billfold/server';
 import { z } from 'zod';
 
 const WHERE =

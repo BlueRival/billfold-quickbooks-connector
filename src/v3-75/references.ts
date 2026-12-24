@@ -10,8 +10,8 @@
 // made, but the fault names the field only for the item of a sales line. A read by id of a record
 // that is not there is fault 610.
 
-import { createError, err, ok } from '@billfold/core/connector';
-import type { CallContext, Result } from '@billfold/core/connector';
+import { createError, err, ok } from '@billfold/server/connector';
+import type { CallContext, Result } from '@billfold/server/connector';
 import { z } from 'zod';
 import type { Settings } from '../options';
 import { idParts } from './map/common';

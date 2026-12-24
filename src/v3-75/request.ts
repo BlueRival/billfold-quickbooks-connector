@@ -8,7 +8,7 @@ import type {
   CallContext,
   HttpRequest,
   JsonValue,
-} from '@billfold/core/connector';
+} from '@billfold/server/connector';
 import type { Settings } from '../options';
 
 const BASE = {

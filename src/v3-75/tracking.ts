@@ -3,8 +3,8 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/class
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/department
 
-import { createError, err, ok } from '@billfold/core/connector';
-import type { HandlerOf } from '@billfold/core/connector';
+import { createError, err, ok } from '@billfold/server/connector';
+import type { HandlerOf } from '@billfold/server/connector';
 import type { Settings } from '../options';
 import { idParts } from './map/common';
 import { CATEGORIES, KINDS, optionFrom } from './map/tracking';

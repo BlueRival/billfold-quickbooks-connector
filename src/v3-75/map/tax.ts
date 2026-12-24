@@ -8,7 +8,7 @@
 // out. So is a code whose sales and purchase rates differ, one with no rate, and one naming a rate
 // that has no value. The code that is not taxable (the pseudo code NON) is a rate of 0 percent.
 
-import { TaxRate } from '@billfold/core';
+import { TaxRate } from '@billfold/server';
 import type { Detail, TaxCode } from '../vendor/tax';
 import { LEFT_OUT, present, timesOf } from './common';
 import type { Mapped } from './common';

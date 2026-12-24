@@ -16,8 +16,8 @@
 import {
   BillPayment as UnifiedBillPayment,
   Payment as UnifiedPayment,
-} from '@billfold/core';
-import type { PaymentAllocation } from '@billfold/core';
+} from '@billfold/server';
+import type { PaymentAllocation } from '@billfold/server';
 import type { Owed } from '../owed';
 import type { BillPayment, Line, Payment, Txn } from '../vendor/payment';
 import { decimal, present } from './common';

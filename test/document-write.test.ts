@@ -5,12 +5,12 @@ import {
   InvoiceCreate,
   RemoteId,
   VendorCreditCreate,
-} from '@billfold/core';
+} from '@billfold/server';
 import type {
   HttpClient,
   HttpRequest,
   JsonValue,
-} from '@billfold/core/connector';
+} from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
 import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
 import { SALE as SALE_DEAL } from '../../../connectors/quickbooks/src/v3-75/map/document-body';

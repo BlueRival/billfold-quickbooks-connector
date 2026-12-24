@@ -10,8 +10,8 @@
 // a cost and no expense account is fault 6000 on a bill (sandbox, 2026-12-20), so it has no
 // purchase side.
 
-import { Item as UnifiedItem } from '@billfold/core';
-import type { ItemType } from '@billfold/core';
+import { Item as UnifiedItem } from '@billfold/server';
+import type { ItemType } from '@billfold/server';
 import type { Item } from '../vendor/item';
 import { LEFT_OUT, decimal, present, timesOf } from './common';
 import { DOCUMENT_CODE, NOT_TAXABLE } from './tax';

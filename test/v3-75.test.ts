@@ -1,4 +1,4 @@
-import type { JsonValue } from '@billfold/core/connector';
+import type { JsonValue } from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
 import { quickbooks } from '../../../connectors/quickbooks/src';
 import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
