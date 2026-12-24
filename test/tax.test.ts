@@ -184,6 +184,24 @@ describe('the tax rates of QuickBooks v3-75', () => {
     ]);
   });
 
+  // UK sandbox company, 2026-12-23: the reverse charge codes hold 20 and -20 for purchases.
+  it('reads a reverse charge as 0 percent, and leaves out a code below 0', async () => {
+    const codes = found(
+      'TaxCode',
+      group('4', [NONE, rateList(detail('1'), detail('2'))]),
+      group('5', [NONE, rateList(detail('2'))]),
+    );
+    const { http } = mockHttp([
+      reply(codes),
+      reply(found('TaxRate', rate('1', 20), rate('2', -20))),
+    ]);
+    const answer = await list(http);
+    expect(answer.ok && answer.value.items).toMatchObject([
+      { id: '4', ratePercent: '0', appliesTo: ['purchases'] },
+    ]);
+    expect(answer).toHaveProperty('value.items.length', 1);
+  });
+
   it.each(['TaxOnTax', 'TaxOnAmountPlusTax', 'Other'])(
     'leaves out a code with a rate charged %s',
     async type => {

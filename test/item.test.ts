@@ -111,6 +111,27 @@ describe('the items of QuickBooks v3-75', () => {
     ]);
   });
 
+  // UK and Canadian sandbox companies, 2026-12-23: Taxable is false on every item there.
+  it('gives an item outside the US the tax rates it names, and no other', async () => {
+    const abroad = {
+      ...SERVICE,
+      SalesTaxIncluded: false,
+      ExpenseAccountRef: { value: '80' },
+    };
+    const coded = {
+      ...abroad,
+      SalesTaxCodeRef: { value: '3' },
+      PurchaseTaxCodeRef: { value: '5' },
+    };
+    const { http } = mockHttp([reply(found(abroad, coded))]);
+    const result = await list(http, {});
+    expect(result.ok && result.value.items).toMatchObject([
+      { sales: { accountId: '45' } },
+      { sales: { taxRateId: '3' }, purchase: { taxRateId: '5' } },
+    ]);
+    expect(result).not.toHaveProperty('value.items.0.sales.taxRateId');
+  });
+
   it('maps a non-inventory item', async () => {
     const record = { ...SERVICE, Type: 'NonInventory' };
     const { http } = mockHttp([reply({ Item: record, time: 'x' })]);

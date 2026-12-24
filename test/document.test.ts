@@ -312,6 +312,19 @@ describe('the invoices of QuickBooks v3-75', () => {
     ]);
   });
 
+  // UK and Canadian sandbox companies, 2026-12-23: a bill without a tax code comes back with NON on
+  // its lines, a code those companies do not have.
+  it('gives a line with NON no tax rate outside the US', async () => {
+    const items = await invoicesFrom({
+      ...INVOICE,
+      GlobalTaxCalculation: 'NotApplicable',
+      TxnTaxDetail: {},
+      Line: [coded('NON'), coded('7')],
+    });
+    expect(items).toMatchObject([{ lines: [{}, { taxRateId: '7' }] }]);
+    expect(items).not.toHaveProperty('0.lines.0.taxRateId');
+  });
+
   it.each([
     ['TaxExcluded', 'exclusive'],
     ['NotApplicable', 'none'],
