@@ -1,14 +1,14 @@
 // Opens a QuickBooks Online sandbox company for the live tests. The variables it needs are listed
 // in connectors/quickbooks/README.md.
 
-import { connect } from 'billfold';
+import { connect } from '@billfold/core';
 import type {
   Connection,
   Connector,
   Logger,
   SavedCredentials,
   UpdateCredentials,
-} from 'billfold';
+} from '@billfold/core';
 import { z } from 'zod';
 import { quickbooks } from '../../../connectors/quickbooks/src/index';
 import { recordingFetch } from '../record';

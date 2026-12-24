@@ -1,7 +1,7 @@
 // Reads, creates and changes the chart of accounts.
 // Written from https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/account
 
-import type { HandlerOf } from 'billfold/connector';
+import type { HandlerOf } from '@billfold/core/connector';
 import type { Settings } from '../options';
 import {
   ACCOUNT_FIELDS,

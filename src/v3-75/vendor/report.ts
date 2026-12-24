@@ -10,7 +10,7 @@
 // that an answer over the limit should end with the notice in `CUT_NOTICE`. It does not say how cells
 // are counted or where the notice sits.
 
-import type { JsonValue } from 'billfold/connector';
+import type { JsonValue } from '@billfold/core/connector';
 import { z } from 'zod';
 
 // Rows inside rows, held as read-only JSON until each is checked.

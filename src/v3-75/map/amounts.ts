@@ -2,9 +2,9 @@
 // string in the currency of the report header, empty for nothing, and can come without its leading
 // zero, as ".50" or "-.50".
 
-import { CurrencyCode, toMinorUnits } from 'billfold';
-import { ok } from 'billfold/connector';
-import type { Result } from 'billfold/connector';
+import { CurrencyCode, toMinorUnits } from '@billfold/core';
+import { ok } from '@billfold/core/connector';
+import type { Result } from '@billfold/core/connector';
 import type { Report } from '../vendor/report';
 
 /** Minor units of an amount; an empty amount is zero. */

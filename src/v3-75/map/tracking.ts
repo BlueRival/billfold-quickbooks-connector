@@ -6,7 +6,7 @@
 // and Department is an option of its category; its id names the category: `class:<Id>` or
 // `department:<Id>`, and so does the id of its parent.
 
-import { TrackingCategory, TrackingOption } from 'billfold';
+import { TrackingCategory, TrackingOption } from '@billfold/core';
 import type { Segment } from '../vendor/tracking';
 import { present, timesOf } from './common';
 

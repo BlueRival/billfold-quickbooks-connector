@@ -3,8 +3,8 @@ import {
   CurrencyCode,
   PaymentCreate,
   RemoteId,
-} from 'billfold';
-import type { HttpClient, HttpRequest } from 'billfold/connector';
+} from '@billfold/core';
+import type { HttpClient, HttpRequest } from '@billfold/core/connector';
 import { describe, expect, it } from 'vitest';
 import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';

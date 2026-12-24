@@ -7,9 +7,9 @@
 // answers with the inactive codes. A read of `taxcode/NON` is refused (fault 2030), so a read
 // finds the code in the list. A query of TaxRate by Id answers with the rates of those ids.
 
-import { createError, err, ok } from 'billfold/connector';
-import type { CallContext, HandlerOf, Result } from 'billfold/connector';
-import type { TaxRate as UnifiedTaxRate } from 'billfold';
+import { createError, err, ok } from '@billfold/core/connector';
+import type { CallContext, HandlerOf, Result } from '@billfold/core/connector';
+import type { TaxRate as UnifiedTaxRate } from '@billfold/core';
 import type { Settings } from '../options';
 import { taxRateFrom } from './map/tax';
 import { byIds, mapped, safe } from './reads';

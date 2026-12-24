@@ -1,7 +1,7 @@
 // What every mapping from QuickBooks needs.
 
-import { CountryCode } from 'billfold';
-import type { BillfoldError, RecordStatus } from 'billfold';
+import { CountryCode } from '@billfold/core';
+import type { BillfoldError, RecordStatus } from '@billfold/core';
 import type { MetaData } from '../vendor/metadata';
 
 /** Marks a record of a kind that has no unified equivalent. Lists leave it out; a read answers not_found. */

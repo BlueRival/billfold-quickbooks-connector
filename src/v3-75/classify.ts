@@ -7,7 +7,7 @@ import type {
   Classification,
   Classifier,
   HttpResponse,
-} from 'billfold/connector';
+} from '@billfold/core/connector';
 import { z } from 'zod';
 import { readJson } from '../json';
 

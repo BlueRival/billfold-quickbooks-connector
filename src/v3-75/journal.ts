@@ -1,7 +1,7 @@
 // Reads, creates and deletes journal entries.
 // Written from https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/journalentry
 
-import type { HandlerOf } from 'billfold/connector';
+import type { HandlerOf } from '@billfold/core/connector';
 import type { Settings } from '../options';
 import { journalEntryBody, journalEntryFrom } from './map/journal';
 import { deletedOf } from './deleted';

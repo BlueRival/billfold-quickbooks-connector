@@ -1,7 +1,7 @@
 // The QuickBooks Online connector for Billfold. This package exports this one value.
 
-import { ConnectorId, ok } from 'billfold/connector';
-import type { Connector } from 'billfold/connector';
+import { ConnectorId, ok } from '@billfold/core/connector';
+import type { Connector } from '@billfold/core/connector';
 import { authOf } from './auth';
 import { configFields, readSettings } from './options';
 import { adapterOf } from './v3-75';

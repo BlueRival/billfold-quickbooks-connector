@@ -8,9 +8,9 @@
 // totalCount that holds the full 1000. changedSince leaves out a change made in the second it
 // names (sandbox, 2026-12-20), so it is sent one second early.
 
-import { createError, err, ok } from 'billfold/connector';
-import type { CallContext, ObjectHandler } from 'billfold/connector';
-import { DeletedRecord } from 'billfold';
+import { createError, err, ok } from '@billfold/core/connector';
+import type { CallContext, ObjectHandler } from '@billfold/core/connector';
+import { DeletedRecord } from '@billfold/core';
 import type { Settings } from '../options';
 import { utc } from './map/common';
 import { askedFrom } from './reads';

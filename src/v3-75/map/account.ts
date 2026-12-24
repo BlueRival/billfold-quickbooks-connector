@@ -9,9 +9,9 @@
 // no unified type and are left out (decided on billfold#7). The schema marks TaxCodeRef as QuickBooks
 // Desktop only (Product: QBW), so `taxRateId` is not filled.
 
-import { Account as UnifiedAccount } from 'billfold';
-import type { AccountType, AccountUpdate } from 'billfold';
-import type { JsonValue } from 'billfold/connector';
+import { Account as UnifiedAccount } from '@billfold/core';
+import type { AccountType, AccountUpdate } from '@billfold/core';
+import type { JsonValue } from '@billfold/core/connector';
 import type { Account } from '../vendor/account';
 import { LEFT_OUT, activeOf, present, timesOf } from './common';
 import type { Mapped } from './common';

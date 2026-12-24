@@ -4,7 +4,11 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/learn/explore-the-quickbooks-online-api/minor-versions
 // - https://developer.intuit.com/app/developer/qbo/docs/learn/learn-basic-field-definitions (Request ID)
 
-import type { CallContext, HttpRequest, JsonValue } from 'billfold/connector';
+import type {
+  CallContext,
+  HttpRequest,
+  JsonValue,
+} from '@billfold/core/connector';
 import type { Settings } from '../options';
 
 const BASE = {

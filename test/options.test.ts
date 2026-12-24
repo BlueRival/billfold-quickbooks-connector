@@ -1,5 +1,5 @@
-import type { BillfoldError } from 'billfold';
-import { checkConnector } from 'billfold/connector';
+import type { BillfoldError } from '@billfold/core';
+import { checkConnector } from '@billfold/core/connector';
 import { describe, expect, it } from 'vitest';
 import { quickbooks } from '../../../connectors/quickbooks/src';
 import { SETTINGS } from './mock';

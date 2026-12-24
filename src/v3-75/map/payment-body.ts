@@ -7,10 +7,10 @@
 // Sandbox, 2026-12-19: a bill payment with no lines is fault 2020, so it is refused here. Where the
 // money comes from is written by the handler, because a bill payment has to read the account.
 
-import { fromMinorUnits } from 'billfold';
-import type { BillPaymentCreate, PaymentCreate } from 'billfold';
-import { createError, err, ok } from 'billfold/connector';
-import type { Result } from 'billfold/connector';
+import { fromMinorUnits } from '@billfold/core';
+import type { BillPaymentCreate, PaymentCreate } from '@billfold/core';
+import { createError, err, ok } from '@billfold/core/connector';
+import type { Result } from '@billfold/core/connector';
 import type { Body } from '../writes';
 import { idParts, NOT_OURS } from './common';
 import type { Issue } from './common';

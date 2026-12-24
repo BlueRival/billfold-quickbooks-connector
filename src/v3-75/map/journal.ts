@@ -10,15 +10,15 @@ import {
   fromMinorUnits,
   JournalEntry as UnifiedJournalEntry,
   JournalLine,
-} from 'billfold';
+} from '@billfold/core';
 import type {
   JournalEntryCreate,
   JournalLineWrite,
   Side,
   TrackingRef,
-} from 'billfold';
-import { createError, err, ok } from 'billfold/connector';
-import type { Result } from 'billfold/connector';
+} from '@billfold/core';
+import { createError, err, ok } from '@billfold/core/connector';
+import type { Result } from '@billfold/core/connector';
 import type { JournalEntry, Line } from '../vendor/journal';
 import type { Body } from '../writes';
 import { decimal, idParts, NOT_OURS, present } from './common';

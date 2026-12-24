@@ -1,5 +1,5 @@
-import { ok } from 'billfold/connector';
-import type { CompanyHandler } from 'billfold/connector';
+import { ok } from '@billfold/core/connector';
+import type { CompanyHandler } from '@billfold/core/connector';
 import type { Settings } from '../options';
 import { companyFrom } from './map/company';
 import { readOf } from './request';

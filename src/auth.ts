@@ -5,7 +5,13 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/learn/scopes
 // - https://developer.intuit.com/app/developer/qbo/docs/develop/authentication-and-authorization/faq
 
-import { Credentials, Tenant, createError, err, ok } from 'billfold/connector';
+import {
+  Credentials,
+  Tenant,
+  createError,
+  err,
+  ok,
+} from '@billfold/core/connector';
 import type {
   AuthContext,
   Classification,
@@ -13,7 +19,7 @@ import type {
   HttpRequest,
   HttpResponse,
   Result,
-} from 'billfold/connector';
+} from '@billfold/core/connector';
 import { z } from 'zod';
 import { readJson } from './json';
 import type { Settings } from './options';
