@@ -359,12 +359,17 @@ describe('QuickBooks ledger lines', () => {
 
   it.each([
     ['Credit Memo', 'credit_note'],
+    ['Credit Note', 'credit_note'],
     ['Payment', 'payment'],
     ['Vendor Credit', 'vendor_credit'],
+    ['Supplier Credit', 'vendor_credit'],
     ['Bill Payment (Check)', 'bill_payment'],
+    ['Bill Payment (Cheque)', 'bill_payment'],
     ['Bill Payment (Credit Card)', 'bill_payment'],
     ['Deposit', 'bank_transaction'],
     ['Check', 'bank_transaction'],
+    ['Cheque', 'bank_transaction'],
+    ['Cheque Expense', 'bank_transaction'],
     ['Expense', 'bank_transaction'],
     ['Cash Expense', 'bank_transaction'],
     ['Credit Card Expense', 'bank_transaction'],

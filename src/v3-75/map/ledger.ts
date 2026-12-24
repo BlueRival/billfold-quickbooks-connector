@@ -73,17 +73,25 @@ export const REQUESTED: readonly string[] = [
 
 type Cells = (column: string) => Cell;
 
+// The text of txn_type is the only sign of the kind of transaction, and it depends on the country.
+// The names were read from the reports of sandbox companies in the US (2026-12-20), and in the UK and
+// Canada (2026-12-23), with a transaction of each kind.
 const SOURCES: Readonly<Partial<Record<string, LedgerSource>>> = {
   Invoice: 'invoice',
   'Credit Memo': 'credit_note',
+  'Credit Note': 'credit_note',
   Payment: 'payment',
   Bill: 'bill',
   'Vendor Credit': 'vendor_credit',
+  'Supplier Credit': 'vendor_credit',
   'Bill Payment (Check)': 'bill_payment',
+  'Bill Payment (Cheque)': 'bill_payment',
   'Bill Payment (Credit Card)': 'bill_payment',
   'Journal Entry': 'journal_entry',
   Deposit: 'bank_transaction',
   Check: 'bank_transaction',
+  Cheque: 'bank_transaction',
+  'Cheque Expense': 'bank_transaction',
   Expense: 'bank_transaction',
   'Cash Expense': 'bank_transaction',
   'Credit Card Expense': 'bank_transaction',
