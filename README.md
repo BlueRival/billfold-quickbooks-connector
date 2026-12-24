@@ -1,6 +1,53 @@
 # @billfold/quickbooks
 
-The QuickBooks Online connector for [Billfold](https://bluerival.com/oss/billfold). It is not finished: see "Known gaps".
+<img src="https://bluerival.com/oss/billfold/_assets/_mascot/icon_center_300.png" alt="The Billfold emperor penguin" width="180" align="right">
+
+[![Release](https://github.com/BlueRival/billfold-quickbooks-connector/actions/workflows/release.yml/badge.svg)](https://github.com/BlueRival/billfold-quickbooks-connector/actions/workflows/release.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/BlueRival/billfold-quickbooks-connector/badge)](https://scorecard.dev/viewer/?uri=github.com/BlueRival/billfold-quickbooks-connector)
+[![Socket Badge](https://badge.socket.dev/npm/package/@billfold/quickbooks)](https://badge.socket.dev/npm/package/@billfold/quickbooks)
+
+**Reads and writes the books of a QuickBooks Online company through the one interface of Billfold.**
+
+[Documentation](https://bluerival.com/oss/billfold/quickbooks) | [Change log](https://github.com/BlueRival/billfold-quickbooks-connector/blob/main/CHANGELOG.md)
+
+This is the QuickBooks Online connector for [Billfold](https://bluerival.com/oss/billfold). It is a test release: see "Known gaps".
+Billfold is not affiliated with or endorsed by Intuit.
+
+- **One export:** the package gives you `quickbooks`, which you pass to the functions of `@billfold/server`.
+- **Companies inside and outside the US:** tested against sandbox companies in the US, Canada and the UK.
+- **Typed:** ships its types, for `import` and for `require`.
+
+<br clear="right">
+
+## Install
+
+```sh
+npm install @billfold/server @billfold/quickbooks
+```
+
+Node.js 22.18.0 or newer. The first two numbers of the version must match those of `@billfold/server`.
+
+## Quick start
+
+```ts
+import { startSignIn } from '@billfold/server';
+import { quickbooks } from '@billfold/quickbooks';
+
+const started = await startSignIn({
+  connector: quickbooks,
+  options: {
+    clientId: 'your client ID',
+    clientSecret: 'your client secret',
+    environment: 'sandbox',
+  },
+  access: 'read',
+  redirectUri: 'https://app.test/callback',
+  state: 'a value that ties the answer to this user',
+});
+if (started.ok) {
+  console.log(started.value.url); // Send the user to this address.
+}
+```
 
 ## Register an app at Intuit
 
@@ -28,47 +75,58 @@ Billfold keeps each company under Intuit's limits of 500 requests per minute and
 
 ## Known gaps
 
-- Invoices, bills, credit notes, vendor credits, payments, bill payments and journal entries are read, not yet
-  written.
-- A contact's addresses are written on create only.
+- Accounts and contacts are read, created, changed and archived. An account's type is set on create only, and so are a
+  contact's role, currency and addresses. A contact's tax number is not read or written.
+- Invoices, bills, credit notes, vendor credits, payments, bill payments and journal entries are read, created and
+  deleted. They are not changed, and each is posted as it is created.
+- A new invoice, bill or credit is written without tax.
+- A payment pays invoices, and a bill payment pays bills. Using a credit as a payment is not written yet.
+- Items, tax rates, tracking categories and tracking options are read, not yet written.
+- A tax rate that puts a tax on top of another tax is left out.
 - Deleted records are listed for transactions only, from the last 30 days.
 
 ## Live tests
 
-The live tests run the client suite against a QuickBooks sandbox company. They do not run with the unit tests.
+The live tests run the client suite against a QuickBooks sandbox company, and compare the reports of QuickBooks with the
+ones that core computes. They do not run with the unit tests.
 
 ```sh
-npm run test:live -- test/live/quickbooks
+npm run test:live
 ```
 
 They need these environment variables:
 
-| Variable                   | What it holds                                                                                            |
-| -------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `QUICKBOOKS_CLIENT_ID`     | The sandbox client ID of your app.                                                                       |
-| `QUICKBOOKS_CLIENT_SECRET` | The sandbox client secret of your app.                                                                   |
-| `QUICKBOOKS_ENVIRONMENT`   | `sandbox`. The tests refuse any other value.                                                             |
-| `QUICKBOOKS_TOKENS_FILE`   | The path of a JSON file with the tokens of a signed-in sandbox company.                                  |
-| `QUICKBOOKS_RECORD_TO`     | Optional. The path of a file to append each request and answer to, with their times, one JSON line each. |
-
-The tokens file holds Intuit's token answer as it came, plus two fields:
-
-```json
-{
-  "access_token": "...",
-  "refresh_token": "...",
-  "expires_in": 3600,
-  "x_refresh_token_expires_in": 8726400,
-  "token_type": "bearer",
-  "realmId": "the company id from the sign-in callback",
-  "obtainedAt": "2026-01-01T00:00:00+00:00"
-}
-```
-
-The tests write refreshed tokens back to the same file. Keep it outside the repository, readable only by you.
+| Variable                      | What it holds                                                                                            |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `QUICKBOOKS_CLIENT_ID`        | The sandbox client ID of your app.                                                                       |
+| `QUICKBOOKS_CLIENT_SECRET`    | The sandbox client secret of your app.                                                                   |
+| `QUICKBOOKS_ENVIRONMENT`      | `sandbox`. The tests refuse any other value.                                                             |
+| `QUICKBOOKS_COMPANY_ID`       | The ID of the sandbox company, from the companies that `finishSignIn` gave.                              |
+| `QUICKBOOKS_CREDENTIALS_FILE` | The path of a file that holds the `credentials` that `finishSignIn` gave. Each refresh writes it again.  |
+| `QUICKBOOKS_RECORD_TO`        | Optional. The path of a file to append each request and answer to, with their times, one JSON line each. |
 
 The recording keeps no headers and no bodies of sign-in calls, but it holds the sandbox company's data. Scrub it before
 any of it goes into the repository.
 
-The client suite creates records in the sandbox company and leaves them there.
-Use a sandbox company that holds nothing you need.
+The client suite creates records in the sandbox company and leaves them there. Use a sandbox company that holds nothing
+you need.
+
+## Versions and Support
+
+| Version | Branch | What to expect                                  |
+| ------- | ------ | ----------------------------------------------- |
+| `0.x`   | `main` | Any release may change how you use the package. |
+
+## Contribute
+
+[CONTRIBUTING.md](https://github.com/BlueRival/billfold-quickbooks-connector/blob/main/CONTRIBUTING.md) covers how to build
+and test the connector, how to open a pull request, who may merge it and how a change is released.
+
+## Security
+
+Report a vulnerability privately as described in
+[SECURITY.md](https://github.com/BlueRival/billfold-quickbooks-connector/blob/main/SECURITY.md).
+
+## License
+
+MIT. See [LICENSE](https://github.com/BlueRival/billfold-quickbooks-connector/blob/main/LICENSE).

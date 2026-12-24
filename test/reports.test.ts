@@ -1,7 +1,7 @@
 import { LocalDate } from '@billfold/server';
 import type { JsonValue } from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
-import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
+import { adapterOf } from '../src/v3-75';
 import { callContext, mockHttp, reply } from './mock';
 import { SETTINGS } from './mock';
 

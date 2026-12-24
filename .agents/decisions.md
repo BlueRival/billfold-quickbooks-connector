@@ -1,0 +1,201 @@
+# Decisions for the QuickBooks Online connector
+
+What is decided for QuickBooks Online, and what is not settled yet. The design of the library, the contract that a
+connector keeps and the unified model are in the core repository, https://github.com/BlueRival/billfold, under
+`.agents/`.
+
+- Notes: `vendor.md`.
+- The id `quickbooks` means QuickBooks Online. `quickbooks-desktop` is kept for the desktop product, which is a different
+  system with its own connector if it is ever built. It is not planned.
+- Auth: OAuth 2.0 authorization code. One company (realm) per sign-in. The realm id comes in the
+  callback and is stored in `tenant.tenantId`. Refresh token rotates periodically: always store the one
+  returned. Revoke endpoint exists.
+- Environments: sandbox and production base URLs, chosen by a `choice` config field `environment`.
+- Contacts: Customer and Vendor are separate entities. `contactRoles: separate`; ids composed as `customer:<id>`,
+  `vendor:<id>`.
+- Objects: Account, Customer, Vendor, Item, TaxCode/TaxRate (read), Class, Department (tracking, read), Invoice,
+  CreditMemo, Payment, Bill, VendorCredit, BillPayment, JournalEntry.
+- Kinds with no unified equivalent, left out of lists and `not_found` on `get` (decided on BlueRival/billfold#7): Non-Posting accounts
+  (any AccountType the account map does not name), and items of the types Category, Group, Bundle, Other Charge,
+  Discount and any other type than Inventory, NonInventory and Service.
+- Sync: queries filter on `MetaData.LastUpdatedTime` (`reliable`). Deletes from Change Data Capture, which reaches
+  back 30 days: `deletedWithinDays: 30`.
+- Settled 2026-12-20 by sandbox calls: an Account's shown `LastUpdatedTime` can be up to a second later than the time
+  the filter compares. `>=` with the shown time leaves the account out; `=` and `>=` half a second earlier find it.
+  Customer, Vendor, Item, Invoice, Bill, JournalEntry and Payment are found by `>=` with their shown time. Every list
+  asks from one second before `modifiedSince` and drops the records shown as changed before it.
+- Payments used for journal entries (decided on BlueRival/billfold#7): a Payment or BillPayment line can link a JournalEntry. Settled by
+  sandbox calls on 2026-12-20: the line's Amount is positive whichever way the entry moved the balance (a payment of 30
+  for an entry charging the customer 50 and one crediting 20 left nothing unapplied). So the connector reads the linked
+  entries (`select * from JournalEntry where Id in (...)`) and their accounts, and signs each allocation by the net of
+  the entry's lines for that contact on Accounts Receivable (debit adds) or Accounts Payable (credit adds). An entry
+  that cannot be read, or whose net for the contact is zero, makes the record `response_invalid`.
+- `IN` lists (sandbox calls, 2026-12-20): the query page states no limit. The limit is the length of the URL, not
+  the number of values: 500 ids (a URL of about 6,000 characters) are answered, 1,000 are refused with 400 and 2,000
+  with 414. The connector asks for 100 ids at a time.
+- Tax rates: a unified tax rate is a TaxCode, because lines and items name a TaxCode. Its `ratePercent` is the exact
+  decimal sum of what each TaxRate of the code charges. The code that is not taxable (NON) is 0 percent.
+  `appliesTo` says which of the sales and purchase rate lists have rates. A code is left out when it has no rates
+  (TAX and the other pseudo codes), when its sales and purchase rates differ, when it names a rate that has no value,
+  or when a rate is charged in a way that is not known. `modifiedSince` is `none`, because a change to a TaxRate does not change the code.
+- Settled by sandbox calls on 2026-12-20: only `select * from TaxCode` with no filter answers with the pseudo codes
+  TAX, NON and CustomSalesTax; any `WHERE` leaves them out. The TaxCode query ignores `MAXRESULTS`, so a list is one
+  page. `where Active = false` answers with the inactive codes. `GET taxcode/NON` and `taxcode/TAX` answer fault
+  2030, so a read of one code reads the list. An `IN` list naming NON or TAX answers fault 2090. Every rate list is
+  an object `{TaxRateDetail: [...]}`.
+- Compound taxes, settled in a Canadian sandbox company on 2026-12-24 (BlueRival/billfold#144). A rate charged `TaxOnTax` is charged on
+  the tax just before it, in the order of `TaxOrder`; one charged `TaxOnAmountPlusTax` on the amount and the tax just
+  before it. Earlier taxes do not count: on an invoice of 100, 13 and 10 percent on the amount and then 5 percent on
+  amount plus tax gave 5.50, which is 5 percent of 110. Each tax is rounded to the cent on the document.
+- A document kept as `TaxInclusive` whose lines have no `TaxInclusiveAmt` is read as tax exclusive (BlueRival/billfold#244). QuickBooks takes
+  one: `Amount` is without tax there, and the tax is added to it (Canadian sandbox company, 2026-12-24).
+- Unsettled until a company with such codes is available: whether the plain TaxCode query ever answers with
+  inactive codes (the connector filters them by `Active` either way; the sandbox company has none, and a TaxCode
+  cannot be made inactive through the API).
+- Tax rates of lines and items: a line's `TaxCodeRef` is its `taxRateId`. On a US line it is TAX or NON, and TAX
+  stands for the document's `TxnTaxDetail.TxnTaxCodeRef` (the XSD: the US model has "a single tax code for the entire
+  transaction"); a TAX line of a document without one has no tax rate. An item's `SalesTaxCodeRef` and
+  `PurchaseTaxCodeRef` are its side's `taxRateId`, apart from TAX. A US item names neither; one that is not `Taxable`
+  has the sales tax rate NON. Journal lines carry `TaxCodeRef` only outside the US and Canada (the XSD). An account's
+  `TaxCodeRef` is QuickBooks Desktop only (Product: QBW), so `taxRateId` is not read for accounts.
+- Settled by sandbox calls on 2026-12-20 (a US company): lines name only TAX or NON; invoices and estimates carry
+  `TxnTaxCodeRef` on most TAX documents; bills, expenses and vendor credits are all NON; journal lines, items and
+  accounts carry no tax code. Of the sales lines of items that are not `Taxable`, 31 were NON and 7 TAX, so `Taxable`
+  is the item's default, not a rule for its lines.
+- Tax codes outside the US (sandbox companies in the UK and Canada, 2026-12-23, BlueRival/billfold#144 and BlueRival/billfold#224): items, lines and
+  journal lines name codes of the company's own list, by number, and there are no pseudo codes in it. A line without a
+  tax code still comes back as NON, and is read without a tax rate; `GlobalTaxCalculation` on the document tells that it
+  is not a US one. An item without a code has none; `SalesTaxIncluded`, which no US item has, tells the same. A UK
+  reverse charge code holds the rates 20 and -20 for purchases and is read as 0 percent. A journal line with tax has the
+  amount without tax in `Amount` and the tax in `TaxAmount` (BlueRival/billfold#226), also
+  when the entry was sent as tax inclusive.
+- Concurrency: `SyncToken` maps to `version`; `optimisticConcurrency: true`. Updates are sparse updates.
+- Reports: native trial balance, profit and loss and balance sheet, on the accrual and cash basis, and native aged
+  receivables and payables for any day (AgedReceivables and AgedPayables with `report_date` and
+  `aging_method=Report_Date`). The general ledger is computed. Ledger lines come from the General Ledger report (or
+  TransactionList detail), which also serves the live cross-check of native against computed.
+- The QuickBooks trial balance and balance sheet fold the net income of every earlier fiscal year into the retained
+  earnings account. Both handlers read that income with a profit and loss from 1900-01-01 to the day before the
+  fiscal year starts. The balance sheet handler splits it out as `retainedEarnings`, so it and the account's own
+  balance come apart as the unified model has them. The trial balance handler moves it back to the income and
+  expense accounts, so the trial balance covers every ledger line up to `asOf` with no close, as
+  `architecture.md` section 6 has it, and an account that comes to zero is left out.
+  The retained earnings account is the one with sub type `RetainedEarnings`; a company with none, or with more than
+  one, gives `response_invalid`. A statement group the handler does not know that holds an account also gives
+  `response_invalid`, so an amount is never dropped or placed with the wrong sign.
+  The groups of the balance sheet depend on the country: those of the US, Canada and the UK are known (sandbox,
+  2026-12-23, BlueRival/billfold#222). A company elsewhere may have others, and then its balance sheet gives `response_invalid`.
+- Limits: 500 requests per minute per realm and 10 per second per realm. No concurrency limit is declared (see the
+  sandbox calls below).
+- First adapter: `v3-75` (`minorversion=75`, sent on every request). A later minor version is a new adapter when it
+  changes anything the connector reads or writes.
+- Settled by sandbox calls on 2026-12-20: a stale `SyncToken` answers 400 with Fault code 5010 (`conflict`); a missing
+  object answers 400 with code 610 (`not_found`); `CompanyInfo.Country` is a two-letter code and `DefaultTimeZone` an
+  IANA name. A 429 can carry a second, lower-case body form (`fault.error[].code` 3001).
+- Deleted transactions: one cdc request per entity. An answer that may have been cut at the documented 1000 cap
+  (totalCount above what it holds, or no totalCount and 1000 records) is refused with `response_invalid`, never passed
+  on as complete.
+- Settled by sandbox calls on 2026-12-20 (BlueRival/billfold#141): there is no concurrency limit below 12. Waves of 8 to 12
+  parallel calls, each wave 3 seconds after the one before, were all answered 200. Waves sent back to back were
+  refused with 429 (fault 3001, ThrottleExceeded) from the wave of 10 on: that is the limit of 10 per second, which
+  explains the earlier reading of about 6 parallel calls. No 403 came back.
+- Ledger lines: from the General Ledger report, accrual basis. Reports have no paging and an answer holds at most
+  400,000 cells (Developer FAQ), so a page asks for the whole range left and halves the window while the answer is
+  cut: it carries the notice of a cut, or holds 200,000 cells or more, since the FAQ does not say how cells are
+  counted. A day still cut gives `response_invalid`. The cursor holds the next day and twice the window that fit. Tracking comes from the columns `klass_name` and `dept_name`, which the page names
+  for class and location tracking. Sandbox, 2026-12-21: each cell holds the name and the `Id` of the Class or
+  Department, and an empty name and id on a posting without one; the report answers a tracking column only while
+  the company tracks it, leaving it out with no error otherwise; and it puts the columns in its own order, not the
+  order asked for. So both are always asked for and read where present. The report has no
+  posting id, so a line's id is built from transaction type, transaction id, account, side and amount, with a count
+  for equal postings. The source type is read from the display text of the transaction type; any other text is
+  `other`. The text depends on the country (sandbox, 2026-12-23, BlueRival/billfold#223): the UK has "Credit Note", "Supplier
+  Credit", "Cheque" and "Bill Payment (Cheque)"; Canada has "Supplier Credit", "Cheque Expense" and "Bill Payment
+  (Cheque)". Other countries and languages were not seen; a name not known gives `other`, with right amounts.
+- Ledger amounts in several currencies (sandbox companies in the UK, Canada and the US, 2026-12-23, BlueRival/billfold#221): in
+  a company with several currencies the columns `debt_amt` and `credit_amt` hold the amount in the currency of the
+  transaction (`amount`), `currency` names it, and `debt_home_amt` and `credit_home_amt` hold the home amount
+  (`homeAmount`), which adds up to zero over all lines. A company with one currency leaves those three out, with no
+  error, and `debt_amt` and `credit_amt` are its home amounts. A line that exists in the home currency only, such as an
+  exchange gain, is in the home currency, whatever currency its row names.
+- Account writes (sandbox calls, 2026-12-20): every write sends a new `requestid`, so a retry returns the first answer
+  and never writes twice; writes are `retrySafe`. Create sends Name and AccountType; `current_asset` is sent with the
+  sub type `OtherCurrentAssets` and `inventory` with `Inventory`, so the account reads back as the type written.
+  `fixed_asset` is sent with `OtherFixedAssets` and `equity` with `OwnersEquity` (sandbox, 2026-12-19): without a
+  sub type, QuickBooks refuses a Fixed Asset (6000, "unable to parse") and gives an Equity account a sub type that a
+  company may have only once (6000). The other types take Intuit's default, which the sandbox accepted for each.
+  Update is a sparse update at the expected version, or at the SyncToken read just before it. `type` is written on
+  create only: a sparse update that sends a type alone is answered 200 and ignored, and a type changes only with a
+  sub type to match. `currency` is not writable (CurrencyRef is read only; on create it is ignored without an error).
+  Fault 6240 (duplicate name) is `rejected`/`duplicate_name`; 6000 (business rule, for example a duplicate AcctNum or a
+  parent of another type), 2180 (a colon in the name) and 2050 (text too long) are `rejected`/`other`.
+- Account parents (sandbox calls, 2026-12-20, BlueRival/billfold#141): a sub-account whose type differs from its parent's is
+  refused (6000), so a host must give the parent's type. A parent that is not there is refused with fault 2010
+  ("invalid or unsupported property"), which names no field, so the connector reads the parent first and refuses
+  one that is not there with `rejected`/`other` on `parentId`, with nothing sent. A sub-account is archived by a
+  sparse update with Active false; QuickBooks then adds " (deleted)" to its name. The 2010 once seen when archiving a
+  sub-account did not come back.
+- Fault fields (BlueRival/billfold#7 item 5): a refusal names its field in `element`, by the QuickBooks name (seen in the sandbox: Name,
+  AcctNum, ParentRef.value, DisplayName, PrimaryEmailAddr). Each writable entity has a table from that name to the
+  unified path, built from the same list that writes the body, and the error's `issues` carry that path. An element
+  the table does not hold, or an empty one, gives no path. Address fields have no entry, because the element does not
+  say which address of the list it was.
+- Contact writes (sandbox calls, 2026-12-20): create posts a Customer when `isCustomer` is true, else a Vendor. name,
+  companyName, firstName, lastName, email, phone and website are written on create and update (DisplayName, CompanyName,
+  GivenName, FamilyName, PrimaryEmailAddr.Address, PrimaryPhone.FreeFormNumber, WebAddr.URI). Addresses are written on
+  create only: a billing address as BillAddr, a shipping address as ShipAddr. A vendor has no ShipAddr and one sent is
+  dropped without an error, so the connector refuses a vendor's shipping address, and a second address of one kind,
+  with `unsupported` on `addresses.<n>.kind`. Update is a sparse update. Faults: 6240 (a name another customer, vendor
+  or employee has) is `rejected`/`duplicate_name`; 2040 (a colon in the name) and 2210 (an email address without @ and
+  a dot) are `rejected`/`other`. A stale SyncToken on a vendor answers 400 with an empty code and a message that starts
+  with `StaleObjectError`; it is `conflict`.
+- Contact fields settled by sandbox calls on 2026-12-20 (BlueRival/billfold#141): addresses stay create-only. An address sent
+  on update replaces the whole address, with a new Id, even when it carries the old Id and one changed field; an
+  address cannot be removed (`ShipAddr: null` is ignored and `{}` leaves the old Id and Line1). A vendor's AcctNum is
+  `accountNumber`. A vendor's TaxIdentifier reads back masked (all but the last four characters are X), so it is not
+  `taxNumber`: `taxNumber` is listed as not readable and is not written.
+- The currency of a contact (sandbox companies in the US, the UK and Canada, 2026-12-23, BlueRival/billfold#225): CurrencyRef is
+  honored on create, also for a currency the company has not used before; without it the contact gets the home
+  currency. A company without multicurrency accepts its home currency only and refuses another with 6000. CurrencyRef on
+  update is ignored without an error, so `currency` is create-only.
+
+- Sandbox findings of 2026-12-19 (BlueRival/billfold#7, BlueRival/billfold#43, BlueRival/billfold#45):
+  - Change Data Capture leaves out a change made in the second `changedSince` names, so the connector sends it one
+    second early.
+  - A transaction delete does not check the SyncToken. The connector reads the record first, which also answers
+    `not_found` (fault 610) before anything is sent. Transactions therefore have no optimistic concurrency on delete.
+  - Without multicurrency, a transaction sent in another currency or at another rate is saved in the home currency
+    with no rate and no error, and a rate of 1 reads back as nothing. Inspection lists the home currency only and
+    `exchangeRate` as not writable.
+  - A company over its plan's account limit answers fault -11283 on an account create.
+  - `AccountingInfoPrefs` (class and location tracking) is sent only by companies on the Plus plan.
+    It carries `ClassTrackingPerTxnLine` and `TrackDepartments` both, the one turned off as false (sandbox,
+    2026-12-21), and the connector treats each on its own.
+  - An invoice line sent without an item is saved with item 1. So a sales line requires an item, and the testkit
+    gives line 1 an item when a line account cannot be written.
+  - A document created with no tax code and zero tax reads back as tax mode `none`.
+  - DocNumber and PaymentRefNum hold 21 characters; 22 is fault 6000 on a payment and 2050 on a document. PrivateNote
+    holds 4000.
+  - Fault 6270: an inventory item on a line dated before the item starts counting. Fault 6520: an inventory item line
+    on a bill without a quantity. Fault 6430: an account of the wrong type for a payment (an expense account to
+    deposit to, or to pay a check from). All three are `rejected`/`other`.
+  - An item with a cost and no expense account is fault 6000 on a bill, so such an item has no purchase side.
+  - A payment or bill payment line for more than the document still owes is cut to the balance with no error, and the
+    rest is left unapplied. The connector reads each document's balance first and refuses `over_allocated`, counting
+    earlier lines for the same document. A document that is not there (fault 610 on the read) is `rejected`
+    (`other`) at `allocations.N.documentId` (BlueRival/billfold#115, the rule in `unified-model.md` section 9).
+  - A bill payment with no lines is fault 2020; the connector refuses it before sending.
+  - A bill payment of PayType Check accepts a credit card account and stores it. The connector chooses PayType from
+    the account's type: a credit card account pays by credit card, any other account by check.
+  - Payments and bill payments are created posted. A line pays an invoice or a bill; credits, vendor credits and
+    journal entries as allocations are not written yet (BlueRival/billfold#19).
+
+- Records a document write names, decided 2026-12-20 (BlueRival/billfold#117):
+  - Sandbox calls: an invoice or bill that names a customer, vendor, item or account that is not there is fault 2500
+    ("Invalid Reference Id") and nothing is made. The fault names the field only for the item of a sales line; for
+    the others its element is the record type ("Names element", "Accounts element", "Items element").
+  - So before a document create, the adapter reads the contact and each distinct item and account the input names,
+    once each, in field order. One not there (fault 610 on the read) is `rejected` (`other`) at its field
+    (`contactId`, `lines.N.itemId`, `lines.N.accountId`) and nothing is sent. Any other failure of a read is
+    answered as it is. Tax and tracking are not written, so they are not read.
+  - Fault 2500 on any other write is `rejected` (`other`), not `internal`.

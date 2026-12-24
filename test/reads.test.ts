@@ -3,8 +3,8 @@ import type { JsonValue } from '@billfold/server/connector';
 import { Instant } from '@billfold/server';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { listOf } from '../../../connectors/quickbooks/src/v3-75/reads';
-import type { Entity } from '../../../connectors/quickbooks/src/v3-75/reads';
+import { listOf } from '../src/v3-75/reads';
+import type { Entity } from '../src/v3-75/reads';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';
 
 interface Row {

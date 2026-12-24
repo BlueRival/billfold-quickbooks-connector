@@ -1,7 +1,7 @@
 import type { BillfoldError } from '@billfold/server';
 import { checkConnector } from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
-import { quickbooks } from '../../../connectors/quickbooks/src';
+import { quickbooks } from '../src';
 import { SETTINGS } from './mock';
 
 const issuesOf = (

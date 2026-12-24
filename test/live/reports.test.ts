@@ -13,7 +13,7 @@ import type {
 import { ok } from '@billfold/server/connector';
 import type { Adapter, Connector } from '@billfold/server/connector';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { quickbooks } from '../../../connectors/quickbooks/src/index';
+import { quickbooks } from '../../src/index';
 import { Env, open } from './open';
 
 function withoutReports(adapter: Adapter): Adapter {

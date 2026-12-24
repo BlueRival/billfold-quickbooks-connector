@@ -12,9 +12,9 @@ import type {
   JsonValue,
 } from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
-import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
-import { SALE as SALE_DEAL } from '../../../connectors/quickbooks/src/v3-75/map/document-body';
-import { checkReferences } from '../../../connectors/quickbooks/src/v3-75/references';
+import { adapterOf } from '../src/v3-75';
+import { SALE as SALE_DEAL } from '../src/v3-75/map/document-body';
+import { checkReferences } from '../src/v3-75/references';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';
 
 const BASE = 'https://sandbox-quickbooks.api.intuit.com/v3/company/4620816365';

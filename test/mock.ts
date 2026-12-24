@@ -19,10 +19,9 @@ import {
   err,
   ok,
 } from '@billfold/server/connector';
-import { FakeClock } from '../../../src/testkit/clock';
-import { mockLogger } from '../../../src/testkit/logger';
-import { classifyOAuth } from '../../../connectors/quickbooks/src/auth';
-import { classify } from '../../../connectors/quickbooks/src/v3-75/classify';
+import { FakeClock, mockLogger } from '@billfold/server/testkit';
+import { classifyOAuth } from '../src/auth';
+import { classify } from '../src/v3-75/classify';
 
 export interface MockHttp {
   readonly http: HttpClient;

@@ -6,7 +6,7 @@ import type {
   JsonValue,
 } from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
-import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
+import { adapterOf } from '../src/v3-75';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';
 
 const { tax_rate: rates = {} } = adapterOf(SETTINGS).objects;

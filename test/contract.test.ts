@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import * as quickbooksModule from '../../../connectors/quickbooks/src';
-import { runConnectorContract } from '../../../src/testkit/contract/run';
+import * as quickbooksModule from '../src';
+import { runConnectorContract } from '@billfold/server/testkit';
 import { SETTINGS } from './mock';
 
 describe('the QuickBooks connector', () => {
@@ -8,7 +8,7 @@ describe('the QuickBooks connector', () => {
     const faults = await runConnectorContract({
       module: quickbooksModule,
       options: SETTINGS,
-      fixtures: 'test/connectors/quickbooks/fixtures',
+      fixtures: 'test/fixtures',
     });
     expect(faults).toEqual([]);
   });

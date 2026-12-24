@@ -12,9 +12,9 @@ import {
   string,
 } from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { quickbooks } from '../../../connectors/quickbooks/src';
-import { classifyOAuth } from '../../../connectors/quickbooks/src/auth';
-import { classify } from '../../../connectors/quickbooks/src/v3-75/classify';
+import { quickbooks } from '../src';
+import { classifyOAuth } from '../src/auth';
+import { classify } from '../src/v3-75/classify';
 
 const body = oneof(string(), json());
 const status = integer({ min: 100, max: 599 });

@@ -2,7 +2,7 @@ import { RemoteId } from '@billfold/server';
 import type { ListQuery } from '@billfold/server';
 import type { HttpClient, JsonValue } from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
-import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
+import { adapterOf } from '../src/v3-75';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';
 
 const BASE = 'https://sandbox-quickbooks.api.intuit.com/v3/company/4620816365';

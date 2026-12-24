@@ -1,11 +1,8 @@
 import type { JsonValue } from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
-import { quickbooks } from '../../../connectors/quickbooks/src';
-import { adapterOf } from '../../../connectors/quickbooks/src/v3-75';
-import {
-  classify,
-  classifyFor,
-} from '../../../connectors/quickbooks/src/v3-75/classify';
+import { quickbooks } from '../src';
+import { adapterOf } from '../src/v3-75';
+import { classify, classifyFor } from '../src/v3-75/classify';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';
 
 const adapter = adapterOf(SETTINGS);

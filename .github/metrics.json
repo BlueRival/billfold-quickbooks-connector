@@ -1,0 +1,12 @@
+{
+  "coverage": {
+    "lines": 100,
+    "branches": 100,
+    "functions": 100,
+    "statements": 100
+  },
+  "tests": 497,
+  "testSeconds": 1.4,
+  "lintWarnings": 10,
+  "vulnerabilities": 0
+}
