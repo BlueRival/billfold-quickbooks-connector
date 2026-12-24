@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.5 - 2026-12-24
+
+- QuickBooks: ledger lines and the general ledger show the right home currency amounts for transactions in a foreign currency, and include exchange gains and losses.
+
 ## 0.0.4 - 2026-12-24
 
 - Core is now the npm package `@billfold/server`. Install it and import from it. The package `billfold` still works: it gives you everything from `@billfold/server`.

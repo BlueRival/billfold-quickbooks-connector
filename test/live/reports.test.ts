@@ -63,10 +63,10 @@ const sheetTotals = (sheet: BalanceSheet) => ({
 
 const profitTotals = (profit: ProfitAndLoss) => profit.netIncome;
 
-const DAYS = ['2025-12-31', '2026-06-30'].map(day => LocalDate.parse(day));
+const DAYS = ['2025-12-31', '2026-12-31'].map(day => LocalDate.parse(day));
 const YEARS = [
   ['2025-01-01', '2025-12-31'],
-  ['2026-01-01', '2026-06-30'],
+  ['2026-01-01', '2026-12-31'],
 ].map(([from, to]) => ({
   from: LocalDate.parse(from),
   to: LocalDate.parse(to),

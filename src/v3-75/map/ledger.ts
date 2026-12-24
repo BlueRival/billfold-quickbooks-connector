@@ -13,8 +13,12 @@
 // - klass_name and dept_name carry the id of the Class and the Department of a posting; the
 //   report answers each only while the company tracks it (the page names them as the columns of
 //   class and location tracking), and puts them where it chooses (sandbox, 2026-12-21).
-// Not settled: the page lists no column names for a company with multicurrency, so every line is
-// in the home currency.
+// - in a company with several currencies, debt_amt and credit_amt are in the currency of the
+//   transaction, and the page does not name the columns with the home amounts: debt_home_amt and
+//   credit_home_amt. A company with one currency leaves those and currency out, with no error
+//   (sandbox companies in the UK, Canada and the US, 2026-12-23);
+// - there, a line with a home amount only, such as an exchange gain, is empty in the first two and
+//   can still name the currency of its transaction. A line of a stock adjustment can name none.
 
 import { CurrencyCode, LedgerLine, toMinorUnits } from '@billfold/server';
 import type { z } from 'zod';
@@ -44,9 +48,24 @@ const TRACKED: Readonly<Record<Kind, string>> = {
   department: 'dept_name',
 };
 
+/** The columns of an amount: one for each side. */
+type AmountColumns = Readonly<Record<Side, string>>;
+
+/** The home currency amount in a company with one currency, or else the transaction's own. */
+const OWN: AmountColumns = { debit: 'debt_amt', credit: 'credit_amt' };
+
+/** The home currency amount in a company with several currencies, the only one that answers it. */
+const HOME: AmountColumns = {
+  debit: 'debt_home_amt',
+  credit: 'credit_home_amt',
+};
+
 /** Every column asked for. */
 export const REQUESTED: readonly string[] = [
   ...COLUMNS,
+  HOME.debit,
+  HOME.credit,
+  'currency',
   ...KINDS.map(kind => TRACKED[kind]),
 ];
 
@@ -70,6 +89,12 @@ const SOURCES: Readonly<Partial<Record<string, LedgerSource>>> = {
   Transfer: 'bank_transaction',
 };
 
+/** How a report shows money: its home currency, and whether it has columns for home amounts. */
+interface Money {
+  readonly currency: CurrencyCode;
+  readonly hasHome: boolean;
+}
+
 interface Posting {
   readonly side: Side;
   readonly amount: string;
@@ -90,10 +115,10 @@ const OTHER: Readonly<Record<Side, Side>> = {
   credit: 'debit',
 };
 
-/** The side and the amount, without a sign, or nothing when the row posts nothing. */
-function postingOf(cells: Cells): Posting | undefined {
-  const debit = text(cells('debt_amt'));
-  const written = debit === '' ? text(cells('credit_amt')) : debit;
+/** The side and the amount, without a sign, or nothing when the columns are empty. */
+function postingOf(cells: Cells, columns: AmountColumns): Posting | undefined {
+  const debit = text(cells(columns.debit));
+  const written = debit === '' ? text(cells(columns.credit)) : debit;
   if (written === '') {
     return undefined;
   }
@@ -101,6 +126,45 @@ function postingOf(cells: Cells): Posting | undefined {
   const negative = written.startsWith('-');
   const amount = (negative ? written.slice(1) : written).replace(/^\./, '0.');
   return { side: negative ? OTHER[side] : side, amount };
+}
+
+/** The amounts of a line, as the unified line has them. */
+type Amounts = Pick<
+  z.input<typeof LedgerLine>,
+  'side' | 'amount' | 'currency' | 'homeAmount'
+>;
+
+/** The amount of a line in the home currency only. */
+function homeOnly(home: Posting, currency: CurrencyCode): Amounts | undefined {
+  const { side } = home;
+  const amount = toMinorUnits(home.amount, currency);
+  return amount.ok
+    ? { side, amount: amount.value, currency, homeAmount: amount.value }
+    : undefined;
+}
+
+/** The amounts of a row, nothing when it posts nothing, or `invalid`. */
+function amountsOf(
+  cells: Cells,
+  { currency, hasHome }: Money,
+): Amounts | 'invalid' | undefined {
+  const own = postingOf(cells, OWN);
+  const home = hasHome ? postingOf(cells, HOME) : own;
+  if (home === undefined) {
+    return own === undefined ? undefined : 'invalid';
+  }
+  const posted = homeOnly(home, currency);
+  const named = text(cells('currency'));
+  if (posted === undefined || own === undefined || named === '') {
+    return posted ?? 'invalid';
+  }
+  const ownCurrency = CurrencyCode.safeParse(named);
+  const amount = ownCurrency.success
+    ? toMinorUnits(own.amount, ownCurrency.data)
+    : undefined;
+  return amount?.ok === true && own.side === home.side
+    ? { ...posted, amount: amount.value, currency: named }
+    : 'invalid';
 }
 
 function contactOf(cells: Cells): string | undefined {
@@ -131,35 +195,27 @@ const slug = (type: string): string =>
     .replace(/^-|-$/g, '');
 
 /** The line of one row, nothing when it posts nothing, or `invalid`. */
-function draftOf(
-  cells: Cells,
-  currency: CurrencyCode,
-): Draft | 'invalid' | undefined {
-  const posting = postingOf(cells);
+function draftOf(cells: Cells, money: Money): Draft | 'invalid' | undefined {
+  const amounts = amountsOf(cells, money);
   const source = idOf(cells('txn_type'));
   const account = idOf(cells('account_name'));
-  const amount =
-    posting === undefined ? undefined : toMinorUnits(posting.amount, currency);
-  if (posting === undefined || amount === undefined) {
-    return undefined;
+  if (amounts === undefined || amounts === 'invalid') {
+    return amounts;
   }
-  if (!amount.ok || source === undefined || account === undefined) {
+  if (source === undefined || account === undefined) {
     return 'invalid';
   }
   const type = text(cells('txn_type'));
   const memo = text(cells('memo'));
   const contactId = contactOf(cells);
   return {
-    key: `${slug(type)}:${source}:${account}:${posting.side}:${String(amount.value)}`,
+    key: `${slug(type)}:${source}:${account}:${amounts.side}:${String(amounts.homeAmount)}`,
     fields: {
       sourceType: SOURCES[type] ?? 'other',
       sourceId: source,
       date: text(cells('tx_date')),
       accountId: account,
-      side: posting.side,
-      amount: amount.value,
-      currency,
-      homeAmount: amount.value,
+      ...amounts,
       ...(memo === '' ? {} : { description: memo }),
       ...(contactId === undefined ? {} : { contactId }),
       tracking: trackingOf(cells),
@@ -199,7 +255,11 @@ export function ledgerLinesOf(
   ) {
     return undefined;
   }
-  const drafts = rows.map(row => draftOf(cellsOf(row, keys), currency.data));
+  const money = {
+    currency: currency.data,
+    hasHome: keys.includes(HOME.debit) && keys.includes(HOME.credit),
+  };
+  const drafts = rows.map(row => draftOf(cellsOf(row, keys), money));
   const posted = drafts.flatMap(draft =>
     draft === undefined || draft === 'invalid' ? [] : [draft],
   );

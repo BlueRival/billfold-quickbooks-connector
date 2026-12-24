@@ -21,7 +21,10 @@ const KEYS = [
 /** The tracking columns, asked for after the others; the report answers each only while the
  * company tracks it. */
 const TRACKED = ['klass_name', 'dept_name'] as const;
-type Key = (typeof KEYS)[number] | (typeof TRACKED)[number];
+/** The columns that only a company with several currencies answers. */
+const HOME = ['debt_home_amt', 'credit_home_amt', 'currency'] as const;
+type Key =
+  (typeof KEYS)[number] | (typeof TRACKED)[number] | (typeof HOME)[number];
 type Cell = { readonly value?: string; readonly id?: string };
 
 /** One posting row, in the column order of the report, as the sandbox sent it on 2026-12-20. */
@@ -128,6 +131,98 @@ describe('QuickBooks ledger lines', () => {
     });
   });
 
+  // Shaped as the answer of a UK sandbox company with several currencies, 2026-12-23: the plain
+  // columns hold the amount in the currency of the transaction.
+  it('reads the amount in its currency and in the home currency', async () => {
+    const keys: readonly Key[] = [...KEYS, ...HOME];
+    const posting = (cells: Partial<Record<Key, Cell>>) =>
+      row(
+        {
+          tx_date: { value: '2026-11-05' },
+          txn_type: { value: 'Invoice', id: '130' },
+          account_name: { value: 'Sales', id: '84' },
+          ...cells,
+        },
+        keys,
+      );
+    const { found } = await linesOf(
+      NOVEMBER,
+      report(
+        [
+          posting({
+            credit_amt: { value: '100.00' },
+            credit_home_amt: { value: '80.00' },
+            currency: { value: 'USD' },
+          }),
+          // An exchange gain names the currency of its transaction, but is a home amount only.
+          posting({
+            debt_home_amt: { value: '.01' },
+            currency: { value: 'USD' },
+          }),
+          // A line of a stock adjustment names no currency.
+          posting({
+            debt_amt: { value: '5.00' },
+            debt_home_amt: { value: '5.00' },
+          }),
+          posting({ currency: { value: 'GBP' } }),
+        ],
+        'GBP',
+        keys,
+      ),
+    );
+    expect(found).toMatchObject({
+      items: [
+        {
+          id: 'invoice:130:84:credit:8000:0',
+          side: 'credit',
+          amount: 10_000,
+          currency: 'USD',
+          homeAmount: 8000,
+        },
+        { side: 'debit', amount: 1, currency: 'GBP', homeAmount: 1 },
+        { side: 'debit', amount: 500, currency: 'GBP', homeAmount: 500 },
+      ],
+    });
+    expect(found).toHaveProperty('items.length', 3);
+  });
+
+  it('refuses a line whose two amounts disagree or cannot be read', async () => {
+    const keys: readonly Key[] = [...KEYS, ...HOME];
+    const answers = [
+      { credit_amt: '1.00', debt_home_amt: '1.00', currency: 'USD' },
+      { debt_amt: '1.005', debt_home_amt: '1.00', currency: 'USD' },
+      { debt_amt: '1.00', debt_home_amt: '1.005', currency: 'USD' },
+      { debt_amt: '1.00', debt_home_amt: '1.00', currency: 'dollars' },
+      { debt_amt: '1.00', currency: 'USD' },
+    ].map(async values => {
+      const cells = Object.fromEntries(
+        Object.entries(values).map(([key, value]) => [key, { value }]),
+      );
+      const { found } = await linesOf(
+        NOVEMBER,
+        report(
+          [
+            row(
+              {
+                tx_date: { value: '2026-11-05' },
+                txn_type: { value: 'Invoice', id: '130' },
+                account_name: { value: 'Sales', id: '84' },
+                ...cells,
+              },
+              keys,
+            ),
+          ],
+          'GBP',
+          keys,
+        ),
+      );
+      return found;
+    });
+    expect(await Promise.all(answers)).toEqual(
+      answers.map(() => 'response_invalid'),
+    );
+  });
+
   it('asks for the whole range at once when the answer is whole', async () => {
     const query = LedgerQuery.parse({ from: '2026-10-15', to: '2026-11-20' });
     const { found, sent } = await linesOf(query, report([invoiceRow]));
@@ -140,7 +235,7 @@ describe('QuickBooks ledger lines', () => {
         start_date: '2026-10-15',
         end_date: '2026-11-20',
         accounting_method: 'Accrual',
-        columns: [...KEYS, ...TRACKED].join(','),
+        columns: [...KEYS, ...HOME, ...TRACKED].join(','),
       },
     });
     expect(found).toMatchObject({ items: [{ sourceId: '130' }] });
