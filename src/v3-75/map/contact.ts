@@ -8,7 +8,8 @@
 // Writes (sandbox calls, 2026-12-20): a vendor has no ShipAddr, and one sent is dropped without an
 // error, so the connector refuses it. An address sent replaces the whole address. AcctNum, the
 // account number, is a vendor field of at most 100 characters; a customer has none, so the
-// connector refuses one.
+// connector refuses one. CurrencyRef is set on create, also to a currency the company has not used
+// before; one sent on update is ignored without an error (sandbox calls, 2026-12-23).
 
 import { Contact } from '@billfold/server';
 import type { Address, ContactUpdate } from '@billfold/server';
@@ -87,6 +88,7 @@ const WRAPPED = [
   ['email', 'PrimaryEmailAddr', 'Address'],
   ['phone', 'PrimaryPhone', 'FreeFormNumber'],
   ['website', 'WebAddr', 'URI'],
+  ['currency', 'CurrencyRef', 'value'],
 ] as const;
 
 /** The unified path of each field a contact write sends, by its QuickBooks name. */

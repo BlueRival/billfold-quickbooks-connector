@@ -6,6 +6,7 @@
     "isCustomer": false,
     "isVendor": true,
     "accountNumber": "MS-100",
+    "currency": "EUR",
     "addresses": []
   },
   "response": {
@@ -20,6 +21,7 @@
         "DisplayName": "Mill Supply",
         "CompanyName": "Mill Supply Co",
         "AcctNum": "MS-100",
+        "CurrencyRef": { "value": "EUR", "name": "Euro" },
         "BillAddr": {
           "Id": "2",
           "Line1": "12 Oak Street",
@@ -42,6 +44,7 @@
   },
   "request": {
     "DisplayName": "Mill Supply",
-    "AcctNum": "MS-100"
+    "AcctNum": "MS-100",
+    "CurrencyRef": { "value": "EUR" }
   }
 }

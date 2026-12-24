@@ -55,6 +55,8 @@ const inspectWith = async (body: JsonValue, status = 200) => {
 type Inspected = Awaited<ReturnType<typeof inspectWith>>;
 
 /** The values a written field of a journal entry takes. */
+const contactCurrency = (found: Inspected) =>
+  found.ok && found.value.capabilities.objects.contact?.fields['currency'];
 const journalField = (found: Inspected, name: string) =>
   found.ok && found.value.capabilities.objects.journal_entry?.fields[name];
 
@@ -171,6 +173,16 @@ describe('the inspection of a QuickBooks company', () => {
     expect(
       off.ok && off.value.capabilities.objects.ledger_line?.fields['currency'],
     ).toEqual({ read: true, create: 'unsupported', update: 'unsupported' });
+  });
+
+  // Sandbox, 2026-12-23: a company with one currency refuses a contact in another with 6000, and a
+  // change of currency is ignored without an error in every company.
+  it('sets the currency of a contact on create only, to the home one when multicurrency is off', async () => {
+    const on = await inspectWith(preferences(true));
+    const off = await inspectWith(preferences(false));
+    const field = { read: true, create: 'optional', update: 'unsupported' };
+    expect(contactCurrency(on)).toEqual(field);
+    expect(contactCurrency(off)).toEqual({ ...field, values: ['USD'] });
   });
 
   it.each([
