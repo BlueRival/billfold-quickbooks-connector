@@ -13,6 +13,7 @@ import { MetaData } from './metadata';
 const Detail = z.object({
   TaxRateRef: z.object({ value: z.string().min(1) }),
   TaxTypeApplicable: z.string().optional(),
+  TaxOrder: z.number().default(0),
 });
 export type Detail = z.infer<typeof Detail>;
 
