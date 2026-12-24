@@ -23,8 +23,8 @@ describe.each([
   ['the Accounting API', classify],
   ['the token endpoint', classifyOAuth],
 ])('the meaning of any answer of %s', (_name, meaningOf) => {
-  it('is ok below 400, a retry from 500, and never a throw', () => {
-    assert(
+  it('is ok below 400, a retry from 500, and never a throw', async () => {
+    await assert(
       property(status, body, (code, bodyText) => {
         const { kind } = meaningOf({ status: code, headers: {}, bodyText });
         const expected =
@@ -36,14 +36,14 @@ describe.each([
 });
 
 describe('any options', () => {
-  it('configure the connector or name what is wrong, and never throw', () => {
+  it('configure the connector or name what is wrong, and never throw', async () => {
     const key = constantFrom(
       'clientId',
       'clientSecret',
       'environment',
       'other',
     );
-    assert(
+    await assert(
       property(dictionary(key, string()), options => {
         const configured = quickbooks.configure(options);
         expect(
