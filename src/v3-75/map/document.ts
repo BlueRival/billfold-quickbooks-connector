@@ -17,7 +17,9 @@
 // so it is the amount of a line of a tax inclusive document. A unified tax rate is a tax code
 // (see ./tax), so a line's TaxCodeRef is its tax rate. On a US line it is TAX or NON, and TAX
 // stands for TxnTaxCodeRef: "the US tax model can have just a single tax code for the entire
-// transaction" (Finance.xsd). A TAX line of a document without one has no tax rate. Where a credit was used is recorded on payments, not on the credit.
+// transaction" (Finance.xsd). A TAX line of a document without one has no tax rate. Outside
+// the US a line without a tax code comes back with NON, which is no code of the company there, so it
+// has no tax rate (sandbox companies in the UK and Canada, 2026-12-23). Where a credit was used is recorded on payments, not on the credit.
 
 import {
   Bill as UnifiedBill,
@@ -37,7 +39,7 @@ import type {
   VendorCredit,
 } from '../vendor/document';
 import { decimal, present } from './common';
-import { DOCUMENT_CODE } from './tax';
+import { DOCUMENT_CODE, NOT_TAXABLE } from './tax';
 import {
   customer,
   memoOf,
@@ -129,13 +131,17 @@ interface LineContext {
   readonly classRef: Ref;
   readonly department: readonly Tracking[];
   readonly txnTaxCodeRef: Ref;
+  readonly isUs: boolean;
 }
 
 /** The tax code of a line. TAX on a line stands for the one tax code of the document. */
-const taxRateIdOf = (part: Part, ctx: LineContext): string | undefined =>
-  part.taxCodeRef?.value === DOCUMENT_CODE
-    ? ctx.txnTaxCodeRef?.value
-    : part.taxCodeRef?.value;
+function taxRateIdOf(part: Part, ctx: LineContext): string | undefined {
+  const code = part.taxCodeRef?.value;
+  if (code === DOCUMENT_CODE) {
+    return ctx.txnTaxCodeRef?.value;
+  }
+  return code === NOT_TAXABLE && !ctx.isUs ? undefined : code;
+}
 
 function lineFrom(line: Line, ctx: LineContext): DocumentLine | undefined {
   const part = READERS[line.DetailType]?.(line);
@@ -228,6 +234,7 @@ function documentOf(txn: Txn, contactId: string, balance: number): object {
       classRef: txn.ClassRef,
       department: trackingOf('department', txn.DepartmentRef),
       txnTaxCodeRef: txn.TxnTaxDetail?.TxnTaxCodeRef,
+      isUs: txn.GlobalTaxCalculation === undefined,
     }),
     ...totalsOf(txn, money),
     balance: money(balance),

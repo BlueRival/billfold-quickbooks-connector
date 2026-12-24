@@ -6,7 +6,9 @@
 // ./tax), so SalesTaxCodeRef and PurchaseTaxCodeRef are the item's tax rates, apart from TAX, which
 // stands for the code of the document it is used on. A US item names no code: one that is not
 // Taxable is sold with NON by default (sandbox, 2026-12-20: 31 of 38 lines of such items were NON).
-// Its purchase side has no code. An item is bought only when it names an expense account: one with
+// Its purchase side has no code. Outside the US every item has SalesTaxIncluded, Taxable is always
+// false and there is no code NON, so an item has only the codes it names (sandbox companies in the UK
+// and Canada, 2026-12-23). An item is bought only when it names an expense account: one with
 // a cost and no expense account is fault 6000 on a bill (sandbox, 2026-12-20), so it has no
 // purchase side.
 
@@ -36,9 +38,11 @@ function codeOf(ref: Item['SalesTaxCodeRef']): string | undefined {
 
 /** The tax code an item is sold with. */
 function salesCodeOf(item: Item): string | undefined {
-  return item.SalesTaxCodeRef === undefined && item.Taxable === false
-    ? NOT_TAXABLE
-    : codeOf(item.SalesTaxCodeRef);
+  const isUntaxedInUs =
+    item.SalesTaxCodeRef === undefined &&
+    item.SalesTaxIncluded === undefined &&
+    item.Taxable === false;
+  return isUntaxedInUs ? NOT_TAXABLE : codeOf(item.SalesTaxCodeRef);
 }
 
 function sides(item: Item): object {

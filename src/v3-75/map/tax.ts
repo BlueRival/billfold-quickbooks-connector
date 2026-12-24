@@ -6,7 +6,8 @@
 // RateValue of each TaxRate it names. Only rates charged on the amount (TaxOnAmount) are added:
 // the pages do not say how TaxOnAmountPlusTax and TaxOnTax compound, so a code with one is left
 // out. So is a code whose sales and purchase rates differ, one with no rate, and one naming a rate
-// that has no value. The code that is not taxable (the pseudo code NON) is a rate of 0 percent.
+// that has no value. A UK reverse charge code holds a rate and its opposite, which add up to 0
+// percent (sandbox, 2026-12-23). The code that is not taxable (the pseudo code NON) is a rate of 0 percent.
 
 import { TaxRate } from '@billfold/server';
 import type { Detail, TaxCode } from '../vendor/tax';
@@ -18,19 +19,22 @@ export const DOCUMENT_CODE = 'TAX';
 /** The pseudo code of a line that is not taxable. */
 export const NOT_TAXABLE = 'NON';
 
-const DIGITS = /^(\d+)(?:\.(\d+))?$/;
+const DIGITS = /^(-?)(\d+)(?:\.(\d+))?$/;
 
 /** The number times ten to the power of the scale, or nothing when it is not plain or too fine. */
 function scaled(value: number, scale: number): bigint | undefined {
-  const [, whole, fraction = ''] = DIGITS.exec(String(value)) ?? [];
+  const [, sign = '', whole, fraction = ''] = DIGITS.exec(String(value)) ?? [];
   return whole === undefined || fraction.length > scale
     ? undefined
-    : BigInt(whole + fraction.padEnd(scale, '0'));
+    : BigInt(sign + whole + fraction.padEnd(scale, '0'));
 }
 
 const SCALE = 10;
 
-/** The exact sum of the values as a decimal string, or nothing when one is missing or not plain. */
+/**
+ * The exact sum of the values as a decimal string, or nothing when one is missing or not plain, or
+ * when the sum is below zero.
+ */
 function sumOf(values: readonly (number | undefined)[]): string | undefined {
   const parts = values.map(value =>
     value === undefined ? undefined : scaled(value, SCALE),
@@ -41,6 +45,9 @@ function sumOf(values: readonly (number | undefined)[]): string | undefined {
       return undefined;
     }
     total += part;
+  }
+  if (total < 0n) {
+    return undefined;
   }
   const digits = total.toString().padStart(SCALE + 1, '0');
   const point = digits.length - SCALE;

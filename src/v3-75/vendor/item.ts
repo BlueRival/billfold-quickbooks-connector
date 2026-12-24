@@ -17,6 +17,7 @@ export const Item = z.object({
   Active: z.boolean(),
   Type: z.string(),
   Taxable: z.boolean().optional(),
+  SalesTaxIncluded: z.boolean().optional(),
   UnitPrice: z.number().optional(),
   PurchaseCost: z.number().optional(),
   TrackQtyOnHand: z.boolean().optional(),
