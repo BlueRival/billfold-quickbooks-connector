@@ -50,9 +50,11 @@ export function journalEntriesOf(
     list: listOf(settings, ENTITIES),
     listDeleted: deletedOf(settings, 'JournalEntry'),
     get: getOf(target),
-    create: async (ctx, input) => {
+    create: async (ctx, input, options) => {
       const body = journalEntryBody(input);
-      return body.ok ? await createOne(ctx, target, body.value) : body;
+      return body.ok
+        ? await createOne(ctx, target, { body: body.value, ...options })
+        : body;
     },
     delete: async (ctx, id) => await deleteOne(ctx, target, id),
   };

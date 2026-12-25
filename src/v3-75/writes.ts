@@ -15,7 +15,7 @@ import type {
 import { z } from 'zod';
 import type { Settings } from '../options';
 import type { Mapped } from './map/common';
-import { classifyFor } from './classify';
+import { classifyFor, classifyKey } from './classify';
 import { readOne, recordOf } from './reads';
 import { writeOf } from './request';
 
@@ -53,15 +53,40 @@ async function send<R>(
   return recordOf(found, 'response_invalid');
 }
 
+export interface Creation {
+  readonly body: Body;
+  /** The key the host gave the create, if it gave one. */
+  readonly key?: string | undefined;
+}
+
 export async function createOne<R>(
   ctx: CallContext,
   target: Writable<R>,
-  body: Body,
+  { body, key }: Creation,
 ): Promise<Result<R>> {
-  const { settings, entity } = target;
-  const operation = `${entity}.create`;
-  const request = writeOf(settings, ctx, { path: entity, operation, body });
+  const { settings, entity: path } = target;
+  const operation = `${path}.create`;
+  const request = writeOf(settings, ctx, { path, operation, body, key });
   return await send(ctx, target, request);
+}
+
+/**
+ * The record that an earlier create with this key made, or `undefined`. It sends the key with an
+ * empty body, which makes nothing (sandbox, 2026-12-25): a key that was used answers its record,
+ * also when that was deleted since, and a new one answers fault 2020 for what is missing.
+ */
+export async function createdBefore<R>(
+  ctx: CallContext,
+  target: Writable<R>,
+  key: string,
+): Promise<Result<R | undefined>> {
+  const { settings, entity: path, saved } = target;
+  const operation = `${path}.create`;
+  const request = writeOf(settings, ctx, { path, operation, body: {}, key });
+  const found = await ctx.http.json(request, saved, classifyKey);
+  return !found.ok && found.error.code === 'not_found'
+    ? ok(undefined)
+    : recordOf(found, 'response_invalid');
 }
 
 async function versionOf<R>(

@@ -125,6 +125,15 @@ export function classify({ status, bodyText }: HttpResponse): Classification {
 }
 
 /**
+ * Classifies the answer to a key sent with an empty body. Fault 2020, "Required param missing",
+ * says that nothing was made with the key (sandbox, 2026-12-25).
+ */
+export const classifyKey: Classifier = response =>
+  response.status === 400 && faultCode(response.bodyText) === '2020'
+    ? { kind: 'error', code: 'not_found', vendorCode: '2020' }
+    : classify(response);
+
+/**
  * Classifies like `classify`, and adds the unified path of the field a refusal names. `fields`
  * maps a QuickBooks field name to its unified path; a name it does not hold adds no path.
  */

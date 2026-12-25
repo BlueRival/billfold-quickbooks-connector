@@ -22,10 +22,12 @@ const SAVED = AccountResponse.transform(({ Account }) => accountFrom(Account));
 const writersOf = (
   target: Changeable<Account>,
 ): Pick<HandlerOf<'account'>, 'create' | 'update'> => ({
-  create: async (ctx, input) => {
+  create: async (ctx, input, options) => {
     const parent = await checkParent(ctx, target.settings, input.parentId);
     const body = { ...accountBody(input), ...sentTypeOf(input.type) };
-    return parent.ok ? await createOne(ctx, target, body) : parent;
+    return parent.ok
+      ? await createOne(ctx, target, { body, ...options })
+      : parent;
   },
   update: async (ctx, ...[id, changes, { expectedVersion }]) => {
     const parent = await checkParent(ctx, target.settings, changes.parentId);

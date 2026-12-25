@@ -20,6 +20,7 @@ import type {
 } from '@billfold/server/connector';
 import type {
   BillPayment as UnifiedBillPayment,
+  CreateOptions,
   Payment as UnifiedPayment,
 } from '@billfold/server';
 import { z } from 'zod';
@@ -34,7 +35,7 @@ import {
 } from './map/payment-body';
 import type { Deal, PaymentWrite } from './map/payment-body';
 import { AccountResponse } from './vendor/account';
-import { createOne, deleteOne } from './writes';
+import { createOne, createdBefore, deleteOne } from './writes';
 import type { Body, Writable } from './writes';
 import { deletedOf } from './deleted';
 import { CUSTOMER_SIDE, NOTHING, VENDOR_SIDE, owedOf } from './owed';
@@ -273,11 +274,30 @@ const fieldsOf = (deal: Deal): ReadonlyMap<string, string> =>
     ['CreditCardPayment', 'accountId'],
   ]);
 
+/**
+ * Refuses a payment of more than its documents owe. A create that is sent again looks like that,
+ * since its first payment lowered what they owe; then the answer is that payment.
+ */
+async function refuseOver<R>(
+  ctx: CallContext,
+  target: Writable<R>,
+  [issues, key]: readonly [readonly Issue[], string | undefined],
+): Promise<Result<R>> {
+  const before =
+    key === undefined ? ok(undefined) : await createdBefore(ctx, target, key);
+  if (!before.ok) {
+    return before;
+  }
+  return before.value === undefined
+    ? err(createError('rejected', { reason: 'over_allocated', issues }))
+    : ok(before.value);
+}
+
 /** Creates a payment, or refuses it before it is sent. */
 async function createWith<T extends Txn, R>(
   ctx: CallContext,
   [settings, writer, target]: readonly [Settings, Writer<T, R>, Writable<R>],
-  input: PaymentWrite,
+  { input, key }: { readonly input: PaymentWrite } & CreateOptions,
 ): Promise<Result<R>> {
   const body = paymentBody(input, writer.deal);
   if (!body.ok) {
@@ -292,10 +312,12 @@ async function createWith<T extends Txn, R>(
     return over;
   }
   if (over.value.length > 0) {
-    const issues = over.value;
-    return err(createError('rejected', { reason: 'over_allocated', issues }));
+    return await refuseOver(ctx, target, [over.value, key]);
   }
-  return await createOne(ctx, target, { ...body.value, ...source.value });
+  return await createOne(ctx, target, {
+    body: { ...body.value, ...source.value },
+    key,
+  });
 }
 
 /** The create and the delete of one kind of payment. */
@@ -313,8 +335,8 @@ function writerOf<T extends Txn, R>(
     version: kind.one.transform(({ SyncToken }) => SyncToken),
   };
   return {
-    create: async (ctx, input) =>
-      await createWith(ctx, [settings, writer, target], input),
+    create: async (ctx, input, options) =>
+      await createWith(ctx, [settings, writer, target], { input, ...options }),
     delete: async (ctx, id) => await deleteOne(ctx, target, id),
   };
 }

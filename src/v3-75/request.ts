@@ -36,7 +36,8 @@ export function readOf(
 }
 
 /**
- * A write to one path under the company, for example `account`. Each carries a new `requestid`:
+ * A write to one path under the company, for example `account`. Each carries a `requestid`, the
+ * key the host gave a create or else a new one:
  * "If our service receives another request with the same request ID, instead of performing the
  * operation again or returning an error, it can recognize and send the same response for the
  * original request" (Request ID, at most 50 characters). So a retry never writes twice.
@@ -48,10 +49,12 @@ export function writeOf(
     path,
     operation,
     body,
+    key = crypto.randomUUID(),
   }: {
     readonly path: string;
     readonly operation: string;
     readonly body: JsonValue;
+    readonly key?: string | undefined;
   },
 ): HttpRequest {
   const read = readOf(settings, ctx, { path, operation });
@@ -59,7 +62,7 @@ export function writeOf(
     ...read,
     method: 'POST',
     headers: { ...read.headers, 'content-type': 'application/json' },
-    query: { ...read.query, requestid: crypto.randomUUID() },
+    query: { ...read.query, requestid: key },
     body: { kind: 'json', value: body },
   };
 }
