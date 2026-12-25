@@ -3,6 +3,8 @@
 <img src="https://bluerival.com/oss/billfold/_assets/_mascot/icon_center_300.png" alt="The Billfold emperor penguin" width="180" align="right">
 
 [![Release](https://github.com/BlueRival/billfold-quickbooks-connector/actions/workflows/release.yml/badge.svg)](https://github.com/BlueRival/billfold-quickbooks-connector/actions/workflows/release.yml)
+[![codecov](https://codecov.io/gh/BlueRival/billfold-quickbooks-connector/branch/main/graph/badge.svg)](https://codecov.io/gh/BlueRival/billfold-quickbooks-connector)
+[![Quality Gate Status](https://sonarqube.us/api/project_badges/measure?project=BlueRival_billfold-quickbooks-connector&metric=alert_status)](https://sonarqube.us/summary/new_code?id=BlueRival_billfold-quickbooks-connector)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/BlueRival/billfold-quickbooks-connector/badge)](https://scorecard.dev/viewer/?uri=github.com/BlueRival/billfold-quickbooks-connector)
 [![Socket Badge](https://badge.socket.dev/npm/package/@billfold/quickbooks)](https://badge.socket.dev/npm/package/@billfold/quickbooks)
 
