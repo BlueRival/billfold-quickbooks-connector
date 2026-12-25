@@ -317,6 +317,8 @@ describe('QuickBooks reports', () => {
           data('60', '300.00'),
           data('61', '-20.00'),
           { type: 'Data', ColData: [] },
+          // A row that names no account counts for nothing.
+          { type: 'Data', ColData: [{ value: 'Note' }, { value: '7.00' }] },
           total('Subtotal', '280.00'),
         ]),
         group('OtherIncome', [data('70', '10.00')]),
@@ -474,6 +476,24 @@ describe('QuickBooks reports', () => {
       statement('ProfitAndLoss', [
         group('Expenses', [data('60', '90071992547409.91')]),
       ]),
+    );
+    expect(found).toBe('response_invalid');
+  });
+
+  it('refuses a balance sheet whose net income it cannot read', async () => {
+    const { found } = await sheetOf(
+      '2026-01-01',
+      statement('BalanceSheet', [
+        group('Equity', [
+          {
+            type: 'Data',
+            group: 'NetIncome',
+            ColData: [{ value: 'Net Income' }, { value: 'n/a' }],
+          },
+        ]),
+      ]),
+      retained(['34']),
+      statement('ProfitAndLoss', []),
     );
     expect(found).toBe('response_invalid');
   });

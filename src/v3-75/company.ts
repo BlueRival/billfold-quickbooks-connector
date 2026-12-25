@@ -12,14 +12,17 @@ export function companyOf(settings: Settings): CompanyHandler {
       const { tenantId } = ctx.tenant;
       const infoPath = `companyinfo/${encodeURIComponent(tenantId)}`;
       const info = await ctx.http.json(
-        readOf(settings, ctx, infoPath, 'company.get'),
+        readOf(settings, ctx, { path: infoPath, operation: 'company.get' }),
         CompanyInfoResponse,
       );
       if (!info.ok) {
         return info;
       }
       const preferences = await ctx.http.json(
-        readOf(settings, ctx, 'preferences', 'company.get'),
+        readOf(settings, ctx, {
+          path: 'preferences',
+          operation: 'company.get',
+        }),
         PreferencesResponse,
       );
       return preferences.ok

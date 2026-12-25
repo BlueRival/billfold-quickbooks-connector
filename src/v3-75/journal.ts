@@ -5,7 +5,7 @@ import type { HandlerOf } from '@billfold/server/connector';
 import type { Settings } from '../options';
 import { journalEntryBody, journalEntryFrom } from './map/journal';
 import { deletedOf } from './deleted';
-import { listOf, readOne } from './reads';
+import { getOf, listOf } from './reads';
 import { createOne, deleteOne } from './writes';
 import {
   JournalEntryQueryResponse,
@@ -24,6 +24,16 @@ const FIELDS: ReadonlyMap<string, string> = new Map([
   ['CurrencyRef', 'currency'],
 ]);
 
+const ENTITIES = [
+  {
+    name: 'JournalEntry',
+    active: false,
+    schema: JournalEntryQueryResponse.transform(({ QueryResponse }) =>
+      QueryResponse.JournalEntry.map(journalEntryFrom),
+    ),
+  },
+];
+
 export function journalEntriesOf(
   settings: Settings,
 ): HandlerOf<'journal_entry'> {
@@ -37,23 +47,9 @@ export function journalEntriesOf(
     ),
   };
   return {
-    list: listOf(settings, [
-      {
-        name: 'JournalEntry',
-        active: false,
-        schema: JournalEntryQueryResponse.transform(({ QueryResponse }) =>
-          QueryResponse.JournalEntry.map(journalEntryFrom),
-        ),
-      },
-    ]),
+    list: listOf(settings, ENTITIES),
     listDeleted: deletedOf(settings, 'JournalEntry'),
-    get: async (ctx, id) =>
-      await readOne(ctx, {
-        settings,
-        path: `journalentry/${encodeURIComponent(id)}`,
-        operation: 'journalentry.get',
-        schema: SAVED,
-      }),
+    get: getOf(target),
     create: async (ctx, input) => {
       const body = journalEntryBody(input);
       return body.ok ? await createOne(ctx, target, body.value) : body;

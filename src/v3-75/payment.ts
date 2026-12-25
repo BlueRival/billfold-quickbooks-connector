@@ -70,16 +70,21 @@ interface Kind<T extends Txn, R> {
   readonly map: (txn: T, owed: Owed) => R | undefined;
 }
 
+/** The journal entries a payment was used for. */
+const journalsOf = (txn: Txn): readonly string[] =>
+  txn.Line.flatMap(({ LinkedTxn }) => LinkedTxn)
+    .filter(({ TxnType }) => TxnType === 'JournalEntry')
+    .map(({ TxnId }) => TxnId);
+
 const linksOf = <T extends Txn, R>(
   txns: readonly T[],
   kind: Kind<T, R>,
 ): readonly Link[] =>
   txns.flatMap(txn =>
-    txn.Line.flatMap(({ LinkedTxn }) =>
-      LinkedTxn.filter(({ TxnType }) => TxnType === 'JournalEntry').map(
-        ({ TxnId }) => ({ journalId: TxnId, contactId: kind.contactOf(txn) }),
-      ),
-    ),
+    journalsOf(txn).map(journalId => ({
+      journalId,
+      contactId: kind.contactOf(txn),
+    })),
   );
 
 /** The unified records, or the failure to read the journal entries, or a refusal of the lot. */
@@ -88,7 +93,7 @@ async function unifiedOf<T extends Txn, R>(
   [settings, kind]: readonly [Settings, Kind<T, R>],
   txns: readonly T[],
 ): Promise<Result<readonly R[]>> {
-  const owed = await owedOf(ctx, settings, kind.side, linksOf(txns, kind));
+  const owed = await owedOf(ctx, settings, [kind.side, linksOf(txns, kind)]);
   if (!owed.ok) {
     return owed;
   }
@@ -99,6 +104,30 @@ async function unifiedOf<T extends Txn, R>(
   return found.length === records.length
     ? ok(found)
     : err(createError('response_invalid'));
+}
+
+async function oneOf<T extends Txn, R>(
+  ctx: CallContext,
+  [settings, kind]: readonly [Settings, Kind<T, R>],
+  id: string,
+): Promise<Result<R>> {
+  const found = await readOne(ctx, {
+    settings,
+    path: `${kind.path}/${encodeURIComponent(id)}`,
+    operation: `${kind.path}.get`,
+    schema: kind.one,
+  });
+  if (!found.ok) {
+    return found;
+  }
+  const txn = found.value;
+  const links = linksOf([txn], kind);
+  const owed = await owedOf(ctx, settings, [kind.side, links]);
+  const item = owed.ok ? kind.map(txn, owed.value) : undefined;
+  if (!owed.ok || item === undefined) {
+    return owed.ok ? err(createError('response_invalid')) : owed;
+  }
+  return ok(item);
 }
 
 /** The list and the read of one kind of payment. */
@@ -126,24 +155,7 @@ function handlerOf<T extends Txn, R>(
       );
       return items.ok ? ok({ ...page.value, items: items.value }) : items;
     },
-    get: async (ctx, id) => {
-      const found = await readOne(ctx, {
-        settings,
-        path: `${kind.path}/${encodeURIComponent(id)}`,
-        operation: `${kind.path}.get`,
-        schema: kind.one,
-      });
-      if (!found.ok) {
-        return found;
-      }
-      const txn = found.value;
-      const owed = await owedOf(ctx, settings, kind.side, linksOf([txn], kind));
-      const item = owed.ok ? kind.map(txn, owed.value) : undefined;
-      if (!owed.ok || item === undefined) {
-        return owed.ok ? err(createError('response_invalid')) : owed;
-      }
-      return ok(item);
-    },
+    get: async (ctx, id) => await oneOf(ctx, [settings, kind], id),
   };
 }
 

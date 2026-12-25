@@ -43,6 +43,14 @@ function addressesOf(
       ];
 }
 
+const bothOf = (
+  billing: PhysicalAddress | undefined,
+  shipping: PhysicalAddress | undefined,
+): readonly object[] => [
+  ...addressesOf('billing', billing),
+  ...addressesOf('shipping', shipping),
+];
+
 /** The unified contact, or nothing when the record has no unified equivalent. */
 export function contactFrom(
   role: Role,
@@ -68,10 +76,7 @@ export function contactFrom(
       website: record.WebAddr?.URI,
       accountNumber: AcctNum,
       currency: record.CurrencyRef?.value,
-      addresses: [
-        ...addressesOf('billing', record.BillAddr),
-        ...addressesOf('shipping', ShipAddr),
-      ],
+      addresses: bothOf(record.BillAddr, ShipAddr),
     }),
   );
   return found.data;

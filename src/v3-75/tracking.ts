@@ -33,24 +33,26 @@ export const categories: HandlerOf<'tracking_category'> = {
   },
 };
 
+const ENTITIES = [
+  {
+    name: 'Class',
+    active: true,
+    schema: ClassQueryResponse.transform(({ QueryResponse }) =>
+      QueryResponse.Class.map(one => optionFrom('class', one)),
+    ),
+  },
+  {
+    name: 'Department',
+    active: true,
+    schema: DepartmentQueryResponse.transform(({ QueryResponse }) =>
+      QueryResponse.Department.map(one => optionFrom('department', one)),
+    ),
+  },
+];
+
 export function optionsOf(settings: Settings): HandlerOf<'tracking_option'> {
   return {
-    list: listOf(settings, [
-      {
-        name: 'Class',
-        active: true,
-        schema: ClassQueryResponse.transform(({ QueryResponse }) =>
-          QueryResponse.Class.map(one => optionFrom('class', one)),
-        ),
-      },
-      {
-        name: 'Department',
-        active: true,
-        schema: DepartmentQueryResponse.transform(({ QueryResponse }) =>
-          QueryResponse.Department.map(one => optionFrom('department', one)),
-        ),
-      },
-    ]),
+    list: listOf(settings, ENTITIES),
     get: async (ctx, id) => {
       const parts = idParts(id, KINDS);
       return parts === undefined

@@ -1,6 +1,7 @@
 // Reads, creates and changes the chart of accounts.
 // Written from https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/account
 
+import type { Account } from '@billfold/server';
 import type { HandlerOf } from '@billfold/server/connector';
 import type { Settings } from '../options';
 import {
@@ -9,12 +10,29 @@ import {
   accountFrom,
   sentTypeOf,
 } from './map/account';
-import { listOf, readOne } from './reads';
+import { getOf, listOf } from './reads';
 import { checkParent } from './references';
 import { AccountQueryResponse, AccountResponse } from './vendor/account';
 import { changeOne, createOne } from './writes';
+import type { Changeable } from './writes';
 
 const SAVED = AccountResponse.transform(({ Account }) => accountFrom(Account));
+
+/** Writes an account under its parent, when that is there. */
+const writersOf = (
+  target: Changeable<Account>,
+): Pick<HandlerOf<'account'>, 'create' | 'update'> => ({
+  create: async (ctx, input) => {
+    const parent = await checkParent(ctx, target.settings, input.parentId);
+    const body = { ...accountBody(input), ...sentTypeOf(input.type) };
+    return parent.ok ? await createOne(ctx, target, body) : parent;
+  },
+  update: async (ctx, ...[id, changes, { expectedVersion }]) => {
+    const parent = await checkParent(ctx, target.settings, changes.parentId);
+    const change = { id, expectedVersion, body: accountBody(changes) };
+    return parent.ok ? await changeOne(ctx, target, change) : parent;
+  },
+});
 
 export function accountsOf(settings: Settings): HandlerOf<'account'> {
   const target = {
@@ -34,31 +52,7 @@ export function accountsOf(settings: Settings): HandlerOf<'account'> {
         ),
       },
     ]),
-    get: async (ctx, id) =>
-      await readOne(ctx, {
-        settings,
-        path: `account/${encodeURIComponent(id)}`,
-        operation: 'account.get',
-        schema: SAVED,
-      }),
-    create: async (ctx, input) => {
-      const parent = await checkParent(ctx, settings, input.parentId);
-      return parent.ok
-        ? await createOne(ctx, target, {
-            ...accountBody(input),
-            ...sentTypeOf(input.type),
-          })
-        : parent;
-    },
-    update: async (ctx, id, changes, { expectedVersion }) => {
-      const parent = await checkParent(ctx, settings, changes.parentId);
-      return parent.ok
-        ? await changeOne(ctx, target, {
-            id,
-            expectedVersion,
-            body: accountBody(changes),
-          })
-        : parent;
-    },
+    get: getOf(target),
+    ...writersOf(target),
   };
 }

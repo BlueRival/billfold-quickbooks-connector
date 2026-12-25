@@ -115,8 +115,7 @@ function changedSince<R extends Changed>(
 function nextOf(
   at: Cursor,
   count: number,
-  { pageSize = MAX_RESULTS }: ListQuery,
-  parts: number,
+  [{ pageSize = MAX_RESULTS }, parts]: readonly [ListQuery, number],
 ): string | undefined {
   if (count === pageSize) {
     return encodeCursor({ ...at, position: at.position + count });
@@ -126,6 +125,20 @@ function nextOf(
 }
 
 type List<R> = NonNullable<ObjectHandler<R, never, never>['list']>;
+
+/** The page of the records the caller asked for, or a refusal when one could not be mapped. */
+function pageFrom<R extends Changed>(
+  records: readonly Mapped<R>[],
+  query: ListQuery,
+  nextCursor: string | undefined,
+): Result<Page<R>> {
+  const items = mapped(records);
+  if (items === undefined) {
+    return err(createError('response_invalid'));
+  }
+  const kept = { items: changedSince(items, query) };
+  return ok(nextCursor === undefined ? kept : { ...kept, nextCursor });
+}
 
 /** Lists each entity to its end, in the order given. */
 export function listOf<R extends Changed>(
@@ -143,16 +156,12 @@ export function listOf<R extends Changed>(
       queryOf(settings, ctx, statement),
       entity.schema,
     );
-    const items = found.ok ? mapped(found.value.value) : undefined;
-    if (!found.ok || items === undefined) {
-      return found.ok ? err(createError('response_invalid')) : found;
+    if (!found.ok) {
+      return found;
     }
-    const { length } = found.value.value;
-    const next = nextOf(at.value, length, query, entities.length);
-    const kept = changedSince(items, query);
-    const page: Page<R> =
-      next === undefined ? { items: kept } : { items: kept, nextCursor: next };
-    return ok(page);
+    const records = found.value.value;
+    const next = nextOf(at.value, records.length, [query, entities.length]);
+    return pageFrom(records, query, next);
   };
 }
 
@@ -188,10 +197,29 @@ export async function readOne<R>(
     readonly schema: z.ZodType<Mapped<R>>;
   },
 ): Promise<Result<R>> {
-  const request = readOf(settings, ctx, path, operation);
+  const request = readOf(settings, ctx, { path, operation });
   const found = await ctx.http.json(request, schema);
   return recordOf(found, 'not_found');
 }
+
+/** Reads one record of an entity by its id. */
+export const getOf =
+  <R>({
+    settings,
+    entity,
+    saved,
+  }: {
+    readonly settings: Settings;
+    readonly entity: string;
+    readonly saved: z.ZodType<Mapped<R>>;
+  }) =>
+  async (ctx: CallContext, id: string): Promise<Result<R>> =>
+    await readOne(ctx, {
+      settings,
+      path: `${entity}/${encodeURIComponent(id)}`,
+      operation: `${entity}.get`,
+      schema: saved,
+    });
 
 // An IN list on Id: "Only = and IN are supported for the ID field." The page states no limit
 // on its values. Sandbox calls, 2026-12-20 (billfold#141): the limit is the length of the URL,
@@ -201,12 +229,17 @@ const AT_ONCE = 100;
 // Ids are put in a statement, so only those made of safe characters are asked for.
 const SAFE_ID = /^[A-Za-z0-9-]+$/;
 
+interface AskedById<T> {
+  readonly entity: string;
+  readonly ids: readonly string[];
+  readonly schema: z.ZodType<readonly T[]>;
+}
+
 /** The records of every query, a hundred ids at a time, or the first failure. */
 export async function byIds<T>(
   ctx: CallContext,
   settings: Settings,
-  [entity, ids]: readonly [string, readonly string[]],
-  schema: z.ZodType<readonly T[]>,
+  { entity, ids, schema }: AskedById<T>,
 ): Promise<Result<readonly T[]>> {
   const all: T[] = [];
   for (let start = 0; start < ids.length; start += AT_ONCE) {

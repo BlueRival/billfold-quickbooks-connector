@@ -41,7 +41,7 @@ const deletedFrom = ({ records }: Changes): readonly DeletedRecord[] =>
 export function deletedOf(settings: Settings, entity: string): ListDeleted {
   const schema = cdcResponseOf(entity);
   return async (ctx: CallContext, { since }) => {
-    const request = readOf(settings, ctx, 'cdc', 'cdc');
+    const request = readOf(settings, ctx, { path: 'cdc', operation: 'cdc' });
     const found = await ctx.http.json(
       {
         ...request,

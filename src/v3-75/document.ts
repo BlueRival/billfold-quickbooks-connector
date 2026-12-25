@@ -20,7 +20,7 @@ import {
 import { documentBody, PURCHASE, SALE } from './map/document-body';
 import type { Deal, DocumentWrite } from './map/document-body';
 import { deletedOf } from './deleted';
-import { listOf, readOne } from './reads';
+import { getOf, listOf } from './reads';
 import { checkReferences } from './references';
 import { createOne, deleteOne } from './writes';
 import type { Writable } from './writes';
@@ -91,13 +91,7 @@ export function invoicesOf(settings: Settings): HandlerOf<'invoice'> {
       },
     ]),
     listDeleted: deletedOf(settings, 'Invoice'),
-    get: async (ctx, id) =>
-      await readOne(ctx, {
-        settings,
-        path: `invoice/${encodeURIComponent(id)}`,
-        operation: 'invoice.get',
-        schema: INVOICE,
-      }),
+    get: getOf(target),
     create: creatorOf(target, SALE),
     delete: async (ctx, id) => await deleteOne(ctx, target, id),
   };
@@ -124,13 +118,7 @@ export function creditNotesOf(settings: Settings): HandlerOf<'credit_note'> {
       },
     ]),
     listDeleted: deletedOf(settings, 'CreditMemo'),
-    get: async (ctx, id) =>
-      await readOne(ctx, {
-        settings,
-        path: `creditmemo/${encodeURIComponent(id)}`,
-        operation: 'creditmemo.get',
-        schema: CREDIT_MEMO,
-      }),
+    get: getOf(target),
     create: creatorOf(target, SALE),
     delete: async (ctx, id) => await deleteOne(ctx, target, id),
   };
@@ -155,13 +143,7 @@ export function billsOf(settings: Settings): HandlerOf<'bill'> {
       },
     ]),
     listDeleted: deletedOf(settings, 'Bill'),
-    get: async (ctx, id) =>
-      await readOne(ctx, {
-        settings,
-        path: `bill/${encodeURIComponent(id)}`,
-        operation: 'bill.get',
-        schema: BILL,
-      }),
+    get: getOf(target),
     create: creatorOf(target, PURCHASE),
     delete: async (ctx, id) => await deleteOne(ctx, target, id),
   };
@@ -190,13 +172,7 @@ export function vendorCreditsOf(
       },
     ]),
     listDeleted: deletedOf(settings, 'VendorCredit'),
-    get: async (ctx, id) =>
-      await readOne(ctx, {
-        settings,
-        path: `vendorcredit/${encodeURIComponent(id)}`,
-        operation: 'vendorcredit.get',
-        schema: VENDOR_CREDIT,
-      }),
+    get: getOf(target),
     create: creatorOf(target, PURCHASE),
     delete: async (ctx, id) => await deleteOne(ctx, target, id),
   };

@@ -93,6 +93,51 @@ async function readToken(
   return answer.ok ? ok(fromToken(answer.value.value, clock.now())) : answer;
 }
 
+/** Trades the code of the callback for credentials of the company it names. */
+async function exchanged(
+  ctx: AuthContext,
+  auth: Basic,
+  { redirectUri, callbackParams }: Parameters<ConnectorAuth['exchange']>[1],
+): ReturnType<ConnectorAuth['exchange']> {
+  const { code, realmId } = callbackParams;
+  if (code === undefined) {
+    // The user said no, or the sign-in did not finish.
+    return err(createError('auth_required'));
+  }
+  if (realmId === undefined) {
+    return err(createError('response_invalid'));
+  }
+  const credentials = await readToken(ctx, auth, {
+    grant_type: 'authorization_code',
+    code,
+    redirect_uri: redirectUri,
+  });
+  return credentials.ok
+    ? ok({
+        credentials: credentials.value,
+        tenants: [Tenant.parse({ tenantId: realmId, attributes: {} })],
+      })
+    : credentials;
+}
+
+async function revoked(
+  { http }: AuthContext,
+  auth: Basic,
+  { accessToken, refreshToken }: Credentials,
+): Promise<Result<void>> {
+  const answer = await http.text({
+    method: 'POST',
+    url: REVOKE,
+    headers: { accept: 'application/json' },
+    // The page takes either token. Revoking removes the app's access to the company.
+    body: { kind: 'json', value: { token: refreshToken ?? accessToken } },
+    operation: 'sign_out',
+    retrySafe: true,
+    auth,
+  });
+  return answer.ok ? ok(undefined) : answer;
+}
+
 /** The sign-in of the connector, with the app's keys. */
 export function authOf({ clientId, clientSecret }: Settings): ConnectorAuth {
   const basic: Basic = {
@@ -110,28 +155,7 @@ export function authOf({ clientId, clientSecret }: Settings): ConnectorAuth {
         response_type: 'code',
         state,
       }).toString()}`,
-    exchange: async (ctx, { redirectUri, callbackParams }) => {
-      const { code, realmId } = callbackParams;
-      if (code === undefined) {
-        // The user said no, or the sign-in did not finish.
-        return err(createError('auth_required'));
-      }
-      if (realmId === undefined) {
-        return err(createError('response_invalid'));
-      }
-      const form = {
-        grant_type: 'authorization_code',
-        code,
-        redirect_uri: redirectUri,
-      };
-      const credentials = await readToken(ctx, basic, form);
-      return credentials.ok
-        ? ok({
-            credentials: credentials.value,
-            tenants: [Tenant.parse({ tenantId: realmId, attributes: {} })],
-          })
-        : credentials;
-    },
+    exchange: async (ctx, callback) => await exchanged(ctx, basic, callback),
     refresh: async (ctx, { refreshToken }) =>
       refreshToken === undefined
         ? err(createError('auth_required'))
@@ -139,19 +163,6 @@ export function authOf({ clientId, clientSecret }: Settings): ConnectorAuth {
             grant_type: 'refresh_token',
             refresh_token: refreshToken,
           }),
-    revoke: async ({ http }, { accessToken, refreshToken }) => {
-      const request: HttpRequest = {
-        method: 'POST',
-        url: REVOKE,
-        headers: { accept: 'application/json' },
-        // The page takes either token. Revoking removes the app's access to the company.
-        body: { kind: 'json', value: { token: refreshToken ?? accessToken } },
-        operation: 'sign_out',
-        retrySafe: true,
-        auth: basic,
-      };
-      const answer = await http.text(request);
-      return answer.ok ? ok(undefined) : answer;
-    },
+    revoke: async (ctx, credentials) => await revoked(ctx, basic, credentials),
   };
 }

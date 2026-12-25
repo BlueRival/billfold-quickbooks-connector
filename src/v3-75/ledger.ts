@@ -86,23 +86,27 @@ function windowOf(query: LedgerQuery): Result<Window> {
     : ok({ from, days });
 }
 
+/** The query a request is part of, and the days it asks for. */
+interface Asked {
+  readonly query: LedgerQuery;
+  readonly from: LocalDate;
+  readonly end: LocalDate;
+}
+
 function requestOf(
   settings: Settings,
   ctx: CallContext,
-  query: LedgerQuery,
-  [start, end]: readonly [LocalDate, LocalDate],
+  { query, from, end }: Asked,
 ) {
-  const request = readOf(
-    settings,
-    ctx,
-    'reports/GeneralLedger',
-    'ledger_line.list',
-  );
+  const request = readOf(settings, ctx, {
+    path: 'reports/GeneralLedger',
+    operation: 'ledger_line.list',
+  });
   return {
     ...request,
     query: {
       ...request.query,
-      start_date: start,
+      start_date: from,
       end_date: end,
       accounting_method: 'Accrual',
       columns: REQUESTED.join(','),
@@ -135,7 +139,7 @@ async function readFrom(
   while (days > 0) {
     const end = endOf({ from: window.from, days }, query);
     const found = await ctx.http.json(
-      requestOf(settings, ctx, query, [window.from, end]),
+      requestOf(settings, ctx, { query, from: window.from, end }),
       schema,
     );
     if (!found.ok) {
