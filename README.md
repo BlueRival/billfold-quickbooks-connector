@@ -73,6 +73,13 @@ so a connection made for reading can also write.
 
 Billfold keeps each company under Intuit's limits of 500 requests per minute and 10 requests per second.
 
+## Webhooks
+
+`readWebhook` of `@billfold/server` reads the webhooks of QuickBooks Online. Turn them on for the app in the Intuit
+developer portal, and pass the verifier token shown there as `secret`. Intuit sends them for every type of record this
+connector reads, apart from tax rates, tracking categories and ledger lines. This was tested with the bodies that Intuit
+documents, not yet with a webhook that Intuit sent.
+
 ## Known gaps
 
 - Accounts and contacts are read, created, changed and archived. An account's type is set on create only, and so are a
@@ -82,7 +89,6 @@ Billfold keeps each company under Intuit's limits of 500 requests per minute and
 - A new invoice, bill or credit is written without tax.
 - A payment pays invoices, and a bill payment pays bills. Using a credit as a payment is not written yet.
 - Items, tax rates, tracking categories and tracking options are read, not yet written.
-- A tax rate that puts a tax on top of another tax is left out.
 - Deleted records are listed for transactions only, from the last 30 days.
 
 ## Live tests

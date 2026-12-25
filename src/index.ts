@@ -6,6 +6,7 @@ import { authOf } from './auth';
 import { configFields, readSettings } from './options';
 import { adapterOf } from './v3-75';
 import { inspect } from './v3-75/inspect';
+import { webhooks } from './webhooks';
 
 export const quickbooks: Connector = {
   manifest: {
@@ -25,6 +26,7 @@ export const quickbooks: Connector = {
       adapters: [adapter],
       // One version serves every company.
       inspect: async ctx => await inspect(settings.value, adapter, ctx),
+      webhooks,
     });
   },
 };
