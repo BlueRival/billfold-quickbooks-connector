@@ -281,6 +281,22 @@ describe('the invoices of QuickBooks v3-75', () => {
     ]);
   });
 
+  // UK sandbox company, 2026-12-26: UnitPrice is without tax in such an invoice.
+  it.each([
+    [{ Qty: 2, UnitPrice: 8.335, TaxInclusiveAmt: 20 }, '10'],
+    [{ Qty: 3, UnitPrice: 2.7766666667, TaxInclusiveAmt: 10 }, '3.3333333'],
+    [{ UnitPrice: 8.33, TaxInclusiveAmt: 9.99 }, '9.99'],
+    [{ Qty: 0, UnitPrice: 8.33, TaxInclusiveAmt: 0 }, '8.33'],
+  ])('reads the unit price of %j with its tax', async (sold, unitPrice) => {
+    const detail = { ItemRef: { value: '4' }, ...sold };
+    const items = await invoicesFrom({
+      ...INVOICE,
+      GlobalTaxCalculation: 'TaxInclusive',
+      Line: [{ ...SALES_LINE, SalesItemLineDetail: detail }],
+    });
+    expect(items).toMatchObject([{ lines: [{ unitPrice }] }]);
+  });
+
   // Canadian sandbox company, 2026-12-24: QuickBooks takes such an invoice, and adds the tax to Amount.
   it('reads a tax inclusive invoice without amounts that include tax as tax exclusive', async () => {
     const items = await invoicesFrom({

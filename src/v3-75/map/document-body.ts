@@ -10,7 +10,7 @@
 // discounts and tracking are not written, so core refuses those before this runs. ./document-tax
 // finds the tax codes.
 
-import { fromMinorUnits } from '@billfold/server';
+import { fromMinorUnits, MinorAmount } from '@billfold/server';
 import type {
   CreditNoteCreate,
   DocumentLineWrite,
@@ -21,7 +21,8 @@ import type { Result } from '@billfold/server/connector';
 import type { Body } from '../writes';
 import { idParts, NOT_OURS } from './common';
 import type { Issue } from './common';
-import type { DocumentTax } from './document-tax';
+import type { DocumentTax, LineTax } from './document-tax';
+import type { RateTax } from './inclusive';
 
 // An invoice and a bill have the same fields, and so do a credit note and a vendor credit.
 export type DocumentWrite = InvoiceCreate | CreditNoteCreate;
@@ -35,12 +36,14 @@ interface Built {
 export interface Deal {
   readonly role: 'customer' | 'vendor';
   readonly contactRef: string;
-  /** The detail of a line with its tax code, or why the line cannot be written. */
-  readonly detail: (line: DocumentLineWrite, tax: Body) => Body | string;
+  /** The detail of a line with its price and tax, or why the line cannot be written. */
+  readonly detail: (line: DocumentLineWrite, priced: Body) => Body | string;
 }
 
 const ITEM_ONLY = 'A line of this document names an item and no account.';
 const NEITHER = 'A line names an item or an account.';
+const NOT_THE_PRICE =
+  'The amount of a line is its quantity times its unit price, both with tax.';
 
 const numberOf = (name: string, value: string | undefined): Body =>
   value === undefined ? {} : { [name]: Number(value) };
@@ -50,15 +53,14 @@ const textOf = (name: string, value: string | undefined): Body =>
 function itemDetail(
   type: string,
   line: DocumentLineWrite,
-  { itemId, tax }: { readonly itemId: string; readonly tax: Body },
+  { itemId, priced }: { readonly itemId: string; readonly priced: Body },
 ) {
   return {
     DetailType: type,
     [type]: {
       ItemRef: { value: itemId },
-      ...tax,
       ...numberOf('Qty', line.quantity),
-      ...numberOf('UnitPrice', line.unitPrice),
+      ...priced,
     },
   };
 }
@@ -66,24 +68,27 @@ function itemDetail(
 export const SALE: Deal = {
   role: 'customer',
   contactRef: 'CustomerRef',
-  detail: (line, tax) =>
+  detail: (line, priced) =>
     line.itemId === undefined || line.accountId !== undefined
       ? ITEM_ONLY
-      : itemDetail('SalesItemLineDetail', line, { itemId: line.itemId, tax }),
+      : itemDetail('SalesItemLineDetail', line, {
+          itemId: line.itemId,
+          priced,
+        }),
 };
 
 const ACCOUNT_LINE = 'AccountBasedExpenseLineDetail';
 
-function purchaseDetail(line: DocumentLineWrite, tax: Body): Body | string {
+function purchaseDetail(line: DocumentLineWrite, priced: Body): Body | string {
   const { itemId, accountId } = line;
   if (itemId !== undefined) {
-    return itemDetail('ItemBasedExpenseLineDetail', line, { itemId, tax });
+    return itemDetail('ItemBasedExpenseLineDetail', line, { itemId, priced });
   }
   return accountId === undefined
     ? NEITHER
     : {
         DetailType: ACCOUNT_LINE,
-        [ACCOUNT_LINE]: { AccountRef: { value: accountId }, ...tax },
+        [ACCOUNT_LINE]: { AccountRef: { value: accountId }, ...priced },
       };
 }
 
@@ -93,52 +98,93 @@ export const PURCHASE: Deal = {
   detail: purchaseDetail,
 };
 
-function lineTo(
-  line: DocumentLineWrite,
-  path: string,
-  {
-    amount,
-    deal,
-    code,
-  }: {
-    readonly amount: string;
-    readonly deal: Deal;
-    readonly code: string | undefined;
-  },
-): Built {
-  const tax = code === undefined ? {} : { TaxCodeRef: { value: code } };
-  const detail = deal.detail(line, tax);
+/** Writes minor units as an amount. */
+type Show = (minor: number) => number;
+
+/** What a line is written with. */
+interface Books {
+  readonly deal: Deal;
+  readonly show: Show;
+}
+
+/** Minor units as QuickBooks writes an amount of the currency, or a refusal of the currency. */
+function amountsIn(currency: DocumentWrite['currency']): Result<Show> {
+  const smallest = fromMinorUnits(MinorAmount.parse(1), currency);
+  if (!smallest.ok) {
+    return smallest;
+  }
+  const units = Math.round(1 / Number(smallest.value));
+  return ok(minor => minor / units);
+}
+
+/**
+ * The unit price without tax. QuickBooks takes a line only when Amount is UnitPrice times Qty (fault
+ * 6070; sandbox, 2026-12-26), so it is made from the amount without tax. Nothing when the unit
+ * price that was given does not make the amount that was given.
+ */
+function netPrice(
+  { unitPrice, quantity, amount }: DocumentLineWrite,
+  net: number,
+  show: Show,
+): number | undefined {
+  const price = Number(unitPrice);
+  const count = Number(quantity ?? 1);
+  if (count === 0) {
+    return price;
+  }
+  // Half a minor unit is what rounding to the amount can change.
+  return Math.abs(price * count - show(amount)) > show(0.5) + 1e-9
+    ? undefined
+    : Number((show(net) / count).toFixed(10));
+}
+
+/** What a line says about its unit price and its tax, or why it cannot be written. */
+function pricedTo({ line, code, net }: LineTax, show: Show): Body | string {
+  const TaxCode = code === undefined ? {} : { TaxCodeRef: { value: code } };
+  if (net === undefined) {
+    return { ...numberOf('UnitPrice', line.unitPrice), ...TaxCode };
+  }
+  const taxed = { ...TaxCode, TaxInclusiveAmt: show(line.amount) };
+  if (line.unitPrice === undefined) {
+    return taxed;
+  }
+  const UnitPrice = netPrice(line, net, show);
+  return UnitPrice === undefined ? NOT_THE_PRICE : { UnitPrice, ...taxed };
+}
+
+/** One line, or why it cannot be written. */
+function lineTo(tax: LineTax, { deal, show }: Books): Body | string {
+  const { line } = tax;
+  const priced = pricedTo(tax, show);
+  const detail =
+    typeof priced === 'string' ? priced : deal.detail(line, priced);
   return typeof detail === 'string'
-    ? { body: {}, issues: [{ path, message: detail }] }
+    ? detail
     : {
-        body: {
-          Amount: Number(amount),
-          ...textOf('Description', line.description),
-          ...detail,
-        },
-        issues: [],
+        Amount: show(tax.net ?? line.amount),
+        ...textOf('Description', line.description),
+        ...detail,
       };
 }
 
-/** Each line, or the refusal of the first whose amount the currency cannot show. */
-function linesTo(
-  input: DocumentWrite,
-  deal: Deal,
-  { codes }: DocumentTax,
-): Result<readonly Built[]> {
-  const built: Built[] = [];
-  for (const [index, line] of input.lines.entries()) {
-    const amount = fromMinorUnits(line.amount, input.currency);
-    if (!amount.ok) {
-      return amount;
-    }
-    const path = `lines.${String(index)}`;
-    built.push(
-      lineTo(line, path, { amount: amount.value, deal, code: codes[index] }),
-    );
-  }
-  return ok(built);
-}
+/**
+ * The tax of each rate, which QuickBooks keeps as it is given. Without TotalTax it works the tax out
+ * again, and the total can be some cents off (sandbox, 2026-12-26).
+ */
+const taxLines = (taxes: readonly RateTax[], show: Show): Body => ({
+  TxnTaxDetail: {
+    TotalTax: show(taxes.reduce((sum, { tax }) => sum + tax, 0)),
+    TaxLine: taxes.map(({ rateId, tax, net }) => ({
+      Amount: show(tax),
+      DetailType: 'TaxLineDetail',
+      TaxLineDetail: {
+        TaxRateRef: { value: rateId },
+        PercentBased: true,
+        NetAmountTaxable: show(net),
+      },
+    })),
+  },
+});
 
 function contactTo(contactId: string, deal: Deal): Built {
   const parts = idParts(contactId, [deal.role]);
@@ -159,18 +205,37 @@ function headOf(input: DocumentWrite): Body {
   };
 }
 
+/** The lines, and why any of them cannot be written. */
+function linesTo(
+  taxed: readonly LineTax[],
+  books: Books,
+): { readonly lines: readonly Body[]; readonly issues: readonly Issue[] } {
+  const lines: Body[] = [];
+  const issues: Issue[] = [];
+  for (const [index, one] of taxed.entries()) {
+    const made = lineTo(one, books);
+    if (typeof made === 'string') {
+      issues.push({ path: `lines.${String(index)}`, message: made });
+    } else {
+      lines.push(made);
+    }
+  }
+  return { lines, issues };
+}
+
 /** The record to create, or every reason it cannot be written. */
 export function documentBody(
   input: DocumentWrite,
   deal: Deal,
   tax: DocumentTax,
 ): Result<Body> {
-  const lines = linesTo(input, deal, tax);
-  if (!lines.ok) {
-    return lines;
+  const show = amountsIn(input.currency);
+  if (!show.ok) {
+    return show;
   }
   const contact = contactTo(input.contactId, deal);
-  const issues = [contact, ...lines.value].flatMap(one => one.issues);
+  const made = linesTo(tax.lines, { deal, show: show.value });
+  const issues = [...contact.issues, ...made.issues];
   if (issues.length > 0) {
     return err(createError('validation_failed', { issues }));
   }
@@ -178,6 +243,7 @@ export function documentBody(
     ...contact.body,
     ...headOf(input),
     ...tax.body,
-    Line: lines.value.map(line => line.body),
+    ...(tax.taxes === undefined ? {} : taxLines(tax.taxes, show.value)),
+    Line: made.lines,
   });
 }

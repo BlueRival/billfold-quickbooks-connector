@@ -56,7 +56,7 @@ export async function codesOf(
 }
 
 /** The value of each rate the codes name, by its id. */
-async function ratesOf(
+export async function ratesOf(
   ctx: CallContext,
   settings: Settings,
   codes: readonly TaxCode[],

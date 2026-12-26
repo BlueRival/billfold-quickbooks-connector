@@ -53,11 +53,18 @@ import {
 } from './txn';
 import type { Money, Ref, Tracking } from './txn';
 
+interface Sold {
+  readonly Qty?: number | undefined;
+  readonly UnitPrice?: number | undefined;
+}
+
 /** What a line holds: its own fields, its amount without and with tax, its class and tax code. */
 interface Part {
   readonly fields: object;
   readonly net: number | undefined;
   readonly gross: number | undefined;
+  /** The quantity and the unit price of an item that is sold. */
+  readonly sold?: Sold;
   readonly classRef?: Ref;
   readonly taxCodeRef?: Ref;
 }
@@ -80,6 +87,7 @@ const READERS: Readonly<Partial<Record<string, Reader>>> = {
           },
           net: Amount,
           gross: detail.TaxInclusiveAmt,
+          sold: detail,
           classRef: detail.ClassRef,
           taxCodeRef: detail.TaxCodeRef,
         },
@@ -145,6 +153,20 @@ function taxRateIdOf(part: Part, ctx: LineContext): string | undefined {
   return code === NOT_TAXABLE && !ctx.isUs ? undefined : code;
 }
 
+/**
+ * The unit price with its tax, like the amount of its line. QuickBooks keeps it without tax
+ * (sandbox, 2026-12-26), so it is made from the amount. It is written to the seven decimals that
+ * QuickBooks shows.
+ */
+function grossPrice({
+  gross,
+  sold: { Qty = 1, UnitPrice } = {},
+}: Part): object {
+  return gross === undefined || UnitPrice === undefined || Qty === 0
+    ? {}
+    : { unitPrice: decimal(Number((gross / Qty).toFixed(7))) };
+}
+
 function lineFrom(line: Line, ctx: LineContext): DocumentLine | undefined {
   const part = READERS[line.DetailType]?.(line);
   if (part === undefined) {
@@ -155,6 +177,7 @@ function lineFrom(line: Line, ctx: LineContext): DocumentLine | undefined {
       id: line.Id,
       description: line.Description,
       ...part.fields,
+      ...(ctx.inclusive ? grossPrice(part) : {}),
       amount: ctx.money(ctx.inclusive ? part.gross : part.net),
       taxRateId: taxRateIdOf(part, ctx),
       tracking: [
