@@ -393,6 +393,29 @@ describe('writes of QuickBooks Online accounts', () => {
     ]);
   });
 
+  it('archives after the other changes, because QuickBooks drops what comes with it', async () => {
+    const { http, sent } = mockHttp([saved, saved, saved]);
+    const changes = { status: 'archived', name: 'Rye' } as const;
+    await update(http, changes, { expectedVersion: '1' });
+    const written = { Id: '81', sparse: true };
+    expect(bodies(sent)).toEqual([
+      { ...written, SyncToken: '1', Name: 'Rye' },
+      false,
+      { ...written, SyncToken: '2', Active: false },
+    ]);
+  });
+
+  it('does not archive when the other changes are refused', async () => {
+    const stale = { Fault: { Error: [{ code: '5010' }] } };
+    const { http, sent } = mockHttp([reply(stale, 400)]);
+    const changes = { status: 'archived', name: 'Rye' } as const;
+    const result = await update(http, changes, { expectedVersion: '1' });
+    expect([result.ok || result.error.code, sent.length]).toEqual([
+      'conflict',
+      1,
+    ]);
+  });
+
   it('reads the latest version first when none is given', async () => {
     const { http, sent } = mockHttp([saved, saved]);
     await update(http, { name: 'Rye' });

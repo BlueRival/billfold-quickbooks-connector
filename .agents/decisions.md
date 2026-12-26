@@ -159,6 +159,9 @@ connector keeps and the unified model are in the core repository, https://github
   one that is not there with `rejected`/`other` on `parentId`, with nothing sent. A sub-account is archived by a
   sparse update with Active false; QuickBooks then adds " (deleted)" to its name. The 2010 once seen when archiving a
   sub-account did not come back.
+- Archiving with other changes (issue 18, sandbox, 2026-12-26): an update that sends Active false keeps nothing else
+  of an account, a vendor or an item, and reports no error; a customer keeps it. So the other changes are sent first,
+  and the archiving follows in an update of its own. When the second fails, the first stays and the host gets the error.
 - Fault fields (BlueRival/billfold#7 item 5): a refusal names its field in `element`, by the QuickBooks name (seen in the sandbox: Name,
   AcctNum, ParentRef.value, DisplayName, PrimaryEmailAddr). Each writable entity has a table from that name to the
   unified path, built from the same list that writes the body, and the error's `issues` carry that path. An element

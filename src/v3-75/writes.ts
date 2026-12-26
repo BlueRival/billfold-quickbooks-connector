@@ -105,7 +105,8 @@ async function versionOf<R>(
   });
 }
 
-export async function changeOne<R>(
+/** Sends one step of a change. */
+async function sendStep<R>(
   ctx: CallContext,
   target: Changeable<R>,
   change: Change,
@@ -124,6 +125,25 @@ export async function changeOne<R>(
   const operation = `${entity}.update`;
   const request = writeOf(settings, ctx, { path: entity, operation, body });
   return await send(ctx, target, request);
+}
+
+/**
+ * Changes a record. QuickBooks keeps nothing else of an update that archives an account or a
+ * vendor, and reports no error (sandbox, 2026-12-26), so the archiving follows in one of its own.
+ */
+export async function changeOne<R>(
+  ctx: CallContext,
+  target: Changeable<R>,
+  { id, expectedVersion, body }: Change,
+): Promise<Result<R>> {
+  const { Active, ...others } = body;
+  const isSplit = Active === false && Object.keys(others).length > 0;
+  const first = { id, expectedVersion, body: isSplit ? others : body };
+  const changed = await sendStep(ctx, target, first);
+  const archiving = { id, expectedVersion: undefined, body: { Active: false } };
+  return isSplit && changed.ok
+    ? await sendStep(ctx, target, archiving)
+    : changed;
 }
 
 // The answer to a delete names the record and its status; nothing in it is used.
