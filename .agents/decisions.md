@@ -215,8 +215,8 @@ connector keeps and the unified model are in the core repository, https://github
   - A bill payment with no lines is fault 2020; the connector refuses it before sending.
   - A bill payment of PayType Check accepts a credit card account and stores it. The connector chooses PayType from
     the account's type: a credit card account pays by credit card, any other account by check.
-  - Payments and bill payments are created posted. A line pays an invoice or a bill; credits, vendor credits and
-    journal entries as allocations are not written yet (BlueRival/billfold#19).
+  - Payments and bill payments are created posted. A line pays an invoice or a bill, or uses a
+    credit or a journal entry (issue 15).
 
 - Records a document write names, decided 2026-12-20 (BlueRival/billfold#117):
   - Sandbox calls: an invoice or bill that names a customer, vendor, item or account that is not there is fault 2500
@@ -279,3 +279,23 @@ From calls to the US, the Canadian and the UK sandbox companies. A change is a s
   document an amount again.
 - A document can come to less than what was paid on it. QuickBooks then keeps the rest of the payment as not used.
 - Payments have no change in the unified model.
+
+## Credits and journal entries in new payments, decided 2026-12-26 (issue 15)
+
+From calls to the US and the UK sandbox companies, and the live test in those and the Canadian one.
+
+- A payment line links a CreditMemo, a bill payment line a VendorCredit, and both a JournalEntry. `Amount` is positive for
+  each. An invoice of 100 with a credit of 30 is a payment of 70, and one of 0 when the credit covers it all. A delete
+  gives the invoice and the credit back what they had.
+- QuickBooks changes these with no error, so they are refused before anything is sent:
+  - More of a vendor credit or a journal entry than is left: the line is cut to what is left, or left out. For a vendor
+    credit the total of the payment changes too (50 became 70). More of a credit memo is fault 6000.
+  - A bill payment with a credit and another amount than the bills less the credits: that becomes the amount (10 became
+    0, 20 became 5). A payment from a customer keeps its amount, and the rest is not used.
+- A journal entry has no balance. Its `LinkedTxn` names the payments that used it, so what is left is its net on the
+  account of the contact less their lines for it. An entry that something other than a payment used is refused, because
+  what is left is not known.
+- The amount for a journal entry is below zero when the entry is owed to the contact, as in the unified model. The other
+  sign is refused.
+- Credits that come to more than the documents are fault 6000. A document of another contact is fault 620.
+- QuickBooks gives the lines back in an order of its own: what is owed first, and then the credits.

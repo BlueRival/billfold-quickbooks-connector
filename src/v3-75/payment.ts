@@ -4,13 +4,12 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/billpayment
 // A payment used for a journal entry is read with the entry, to learn which way it goes
 // (see ./owed.ts).
-// A create first reads what each document still owes. Sandbox, 2026-12-19: a line for more than
-// that is cut to it with no error, and the rest is left unused, so such a payment is refused here.
+// A create first reads what is left of each document, and is refused when it uses more (see
+// ./left.ts).
 // A bill payment pays by check from a bank account or by credit card from a credit card account
 // (PayType); the account is read to choose. A check from a credit card account is accepted and
 // stored, so the type is never guessed from the request.
 
-import { toMinorUnits } from '@billfold/server';
 import { createError, err, ok } from '@billfold/server/connector';
 import type {
   CallContext,
@@ -36,8 +35,10 @@ import {
 import type { Deal, PaymentWrite } from './map/payment-body';
 import { AccountResponse } from './vendor/account';
 import { createOne, createdBefore, deleteOne } from './writes';
-import type { Body, Writable } from './writes';
+import type { Body, Changeable, Writable } from './writes';
 import { deletedOf } from './deleted';
+import { misfitsOf } from './left';
+import type { Payer } from './left';
 import { CUSTOMER_SIDE, NOTHING, VENDOR_SIDE, owedOf } from './owed';
 import type { Link, Owed, Side } from './owed';
 import { listOf, readOne } from './reads';
@@ -184,79 +185,16 @@ const BILL_PAYMENT: Kind<BillPayment, UnifiedBillPayment> = {
   map: billPaymentFrom,
 };
 
-const OVER = 'This is more than the document still owes.';
-
 /** How one kind of payment is created and deleted. */
 interface Writer<T extends Txn, R> {
   readonly kind: Kind<T, R>;
   readonly deal: Deal;
-  /** The path of the document a line pays, and its balance in an answer. */
-  readonly document: string;
-  readonly balance: z.ZodType<number>;
   /** Where the money goes or comes from. */
   readonly source: (
     ctx: CallContext,
     settings: Settings,
     accountId: string | undefined,
   ) => Promise<Result<Body>>;
-}
-
-/** What a document still owes, in minor units. */
-async function balanceOf<T extends Txn, R>(
-  ctx: CallContext,
-  [settings, writer]: readonly [Settings, Writer<T, R>],
-  [documentId, currency, index]: readonly [
-    string,
-    PaymentWrite['currency'],
-    number,
-  ],
-): Promise<Result<number>> {
-  const found = await readOne(ctx, {
-    settings,
-    path: `${writer.document}/${encodeURIComponent(documentId)}`,
-    operation: `${writer.kind.path}.create`,
-    schema: writer.balance,
-  });
-  if (!found.ok && found.error.code === 'not_found') {
-    // not_found is for the record a call addresses by id; this one is named by the input.
-    const path = `allocations.${String(index)}.documentId`;
-    const message = `No ${writer.document} has this id.`;
-    const issues = [{ path, message }];
-    return err(createError('rejected', { reason: 'other', issues }));
-  }
-  if (!found.ok) {
-    return found;
-  }
-  const minor = toMinorUnits(String(found.value), currency);
-  return minor.ok ? minor : err(createError('response_invalid'));
-}
-
-/** Each allocation that is more than its document still owes, after the ones before it. */
-async function overOf<T extends Txn, R>(
-  ctx: CallContext,
-  pair: readonly [Settings, Writer<T, R>],
-  { allocations, currency }: PaymentWrite,
-): Promise<Result<readonly Issue[]>> {
-  const left = new Map<string, number>();
-  const issues: Issue[] = [];
-  for (const [index, { documentId, amount }] of allocations.entries()) {
-    const known = left.get(documentId);
-    const balance =
-      known === undefined
-        ? await balanceOf(ctx, pair, [documentId, currency, index])
-        : ok(known);
-    if (!balance.ok) {
-      return balance;
-    }
-    if (amount > balance.value) {
-      issues.push({
-        path: `allocations.${String(index)}.amount`,
-        message: OVER,
-      });
-    }
-    left.set(documentId, balance.value - amount);
-  }
-  return ok(issues);
 }
 
 // A refusal names the field it is about by its QuickBooks name.
@@ -293,53 +231,101 @@ async function refuseOver<R>(
     : ok(before.value);
 }
 
-/** Creates a payment, or refuses it before it is sent. */
-async function createWith<T extends Txn, R>(
+/**
+ * Which way each journal entry goes. The sign of an amount says it, and it was compared with the
+ * entry before the payment is sent.
+ */
+const owedIn =
+  ({ allocations }: PaymentWrite): Owed =>
+  ({ journalId }) =>
+    allocations.some(
+      ({ documentId, documentType, amount }) =>
+        documentType === 'journal_entry' &&
+        documentId === journalId &&
+        amount < 0,
+    )
+      ? -1
+      : 1;
+
+/** The record to create, with where the money goes or comes from. */
+async function bodyOf<T extends Txn, R>(
   ctx: CallContext,
-  [settings, writer, target]: readonly [Settings, Writer<T, R>, Writable<R>],
-  { input, key }: { readonly input: PaymentWrite } & CreateOptions,
-): Promise<Result<R>> {
-  const body = paymentBody(input, writer.deal);
+  [settings, { deal, source }]: readonly [Settings, Writer<T, R>],
+  input: PaymentWrite,
+): Promise<Result<Body>> {
+  const body = paymentBody(input, deal);
   if (!body.ok) {
     return body;
   }
-  const source = await writer.source(ctx, settings, input.accountId);
-  if (!source.ok) {
-    return source;
-  }
-  const over = await overOf(ctx, [settings, writer], input);
-  if (!over.ok) {
-    return over;
-  }
-  if (over.value.length > 0) {
-    return await refuseOver(ctx, target, [over.value, key]);
-  }
-  return await createOne(ctx, target, {
-    body: { ...body.value, ...source.value },
-    key,
-  });
+  const account = await source(ctx, settings, input.accountId);
+  return account.ok ? ok({ ...body.value, ...account.value }) : account;
 }
 
+/** Creates a payment, or refuses it before it is sent. */
+async function createWith<T extends Txn, R>(
+  ctx: CallContext,
+  [settings, writer]: readonly [Settings, Writer<T, R>],
+  { input, key }: { readonly input: PaymentWrite } & CreateOptions,
+): Promise<Result<R>> {
+  const body = await bodyOf(ctx, [settings, writer], input);
+  if (!body.ok) {
+    return body;
+  }
+  const payer = payerOf(settings, writer.kind, input);
+  const misfits = await misfitsOf(ctx, payer, input);
+  if (!misfits.ok) {
+    return misfits;
+  }
+  const issues = misfits.value.map(({ path, message }) => ({ path, message }));
+  if (misfits.value.some(({ isOver }) => !isOver)) {
+    return err(createError('rejected', { reason: 'other', issues }));
+  }
+  const target = targetOf(settings, writer, owedIn(input));
+  return issues.length > 0
+    ? await refuseOver(ctx, target, [issues, key])
+    : await createOne(ctx, target, { body: body.value, key });
+}
+
+/** Who pays with a new payment, and how the ones before it are read. */
+const payerOf = <T extends Txn, R>(
+  settings: Settings,
+  kind: Kind<T, R>,
+  { contactId }: PaymentWrite,
+): Payer => ({
+  settings,
+  side: kind.side,
+  contactId: contactId.slice(contactId.indexOf(':') + 1),
+  name: kind.name,
+  operation: `${kind.path}.create`,
+  payments: kind.list.transform(txns =>
+    txns.map(txn => ({ txn, contactId: kind.contactOf(txn) })),
+  ),
+});
+
+const targetOf = <T extends Txn, R>(
+  settings: Settings,
+  { kind, deal }: Writer<T, R>,
+  owed: Owed,
+): Changeable<R> => ({
+  settings,
+  entity: kind.path,
+  saved: kind.one.transform(txn => kind.map(txn, owed)),
+  fields: fieldsOf(deal),
+  version: kind.one.transform(({ SyncToken }) => SyncToken),
+});
+
 /** The create and the delete of one kind of payment. */
-function writerOf<T extends Txn, R>(
+const writerOf = <T extends Txn, R>(
   settings: Settings,
   writer: Writer<T, R>,
-): Required<Pick<ObjectHandler<R, PaymentWrite, never>, 'create' | 'delete'>> {
-  const { kind, deal } = writer;
-  // A created payment pays only invoices or bills, so it needs nothing from a journal entry.
-  const target = {
-    settings,
-    entity: kind.path,
-    saved: kind.one.transform(txn => kind.map(txn, NOTHING)),
-    fields: fieldsOf(deal),
-    version: kind.one.transform(({ SyncToken }) => SyncToken),
-  };
-  return {
-    create: async (ctx, input, options) =>
-      await createWith(ctx, [settings, writer, target], { input, ...options }),
-    delete: async (ctx, id) => await deleteOne(ctx, target, { id }),
-  };
-}
+): Required<
+  Pick<ObjectHandler<R, PaymentWrite, never>, 'create' | 'delete'>
+> => ({
+  create: async (ctx, input, options) =>
+    await createWith(ctx, [settings, writer], { input, ...options }),
+  delete: async (ctx, id) =>
+    await deleteOne(ctx, targetOf(settings, writer, NOTHING), { id }),
+});
 
 const NO_ACCOUNT = 'A bill payment names the account the money comes from.';
 
@@ -373,10 +359,6 @@ async function payFrom(
 const PAYMENT_WRITER: Writer<Payment, UnifiedPayment> = {
   kind: PAYMENT,
   deal: PAYING,
-  document: 'invoice',
-  balance: z
-    .object({ Invoice: z.object({ Balance: z.number() }) })
-    .transform(({ Invoice }) => Invoice.Balance),
   source: async (_ctx, _settings, accountId) =>
     await Promise.resolve(
       ok(
@@ -390,10 +372,6 @@ const PAYMENT_WRITER: Writer<Payment, UnifiedPayment> = {
 const BILL_PAYMENT_WRITER: Writer<BillPayment, UnifiedBillPayment> = {
   kind: BILL_PAYMENT,
   deal: BILL_PAYING,
-  document: 'bill',
-  balance: z
-    .object({ Bill: z.object({ Balance: z.number() }) })
-    .transform(({ Bill }) => Bill.Balance),
   source: payFrom,
 };
 

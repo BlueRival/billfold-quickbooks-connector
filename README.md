@@ -96,7 +96,9 @@ documents, not yet with a webhook that Intuit sent.
   notes only, with one tax rate for the whole document. Outside the US, QuickBooks needs a tax rate on every line.
 - Amounts that include tax are written on invoices and credit notes outside the US only. QuickBooks does not give such
   amounts back for a bill or a vendor credit, and a US company does not take them.
-- A payment pays invoices, and a bill payment pays bills. Using a credit as a payment is not written yet.
+- A new payment can use credit notes and journal entries together with money, and a new bill payment vendor credits and
+  journal entries. A bill payment that uses a credit comes to exactly the bills less the credits, because QuickBooks
+  changes any other amount.
 - Tax rates, tracking categories and tracking options are read, not yet written.
 - A new item is a service or a non-inventory item. An inventory item is read and changed, not created, and no item
   becomes one. Each side of an item, its sales and its purchases, needs an account. An item that is only bought has no
@@ -106,7 +108,8 @@ documents, not yet with a webhook that Intuit sent.
 
 ## Live tests
 
-The live tests run the client suite against a QuickBooks sandbox company, and compare the reports of QuickBooks with the
+The live tests run the client suite against a QuickBooks sandbox company, use credits and journal entries in its payments,
+and compare the reports of QuickBooks with the
 ones that core computes. They do not run with the unit tests.
 
 ```sh

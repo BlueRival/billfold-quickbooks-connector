@@ -181,7 +181,7 @@ describe('creates of QuickBooks payments', () => {
       issues: [
         {
           path: 'allocations.0.documentId',
-          message: 'No invoice has this id.',
+          message: 'No document of this kind has this id.',
         },
       ],
     });
@@ -195,7 +195,10 @@ describe('creates of QuickBooks payments', () => {
     const result = await createBillPayment(http, BILL_PAYMENT);
     expect(sent).toHaveLength(2);
     expect(result.ok || result.error.issues).toEqual([
-      { path: 'allocations.0.documentId', message: 'No bill has this id.' },
+      {
+        path: 'allocations.0.documentId',
+        message: 'No document of this kind has this id.',
+      },
     ]);
   });
 
@@ -282,23 +285,6 @@ describe('creates of QuickBooks payments', () => {
     const result = await createPayment(http, { ...PAYMENT, ...change });
     expect(sent).toEqual([]);
     expect(result.ok || result.error.code).toBe('validation_failed');
-  });
-
-  it('refuses an allocation to a kind of document it cannot write, and sends nothing', async () => {
-    const { http, sent } = mockHttp([]);
-    const result = await createPayment(
-      http,
-      PaymentCreate.parse({
-        ...PAYMENT,
-        allocations: [
-          { documentType: 'credit_note', documentId: '9', amount: 100 },
-        ],
-      }),
-    );
-    expect(sent).toEqual([]);
-    expect(result.ok || result.error.issues?.map(({ path }) => path)).toEqual([
-      'allocations.0.documentType',
-    ]);
   });
 });
 

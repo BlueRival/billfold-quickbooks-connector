@@ -41,6 +41,11 @@ export const JournalEntry = z.object({
   ExchangeRate: z.number().optional(),
   PrivateNote: z.string().optional(),
   Line: z.array(Line).readonly().default([]),
+  // The payments that were used for the entry (sandbox, 2026-12-26).
+  LinkedTxn: z
+    .array(z.object({ TxnId: z.string().min(1), TxnType: z.string() }))
+    .readonly()
+    .default([]),
   MetaData,
 });
 export type JournalEntry = z.infer<typeof JournalEntry>;
