@@ -5,12 +5,14 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/vendor
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/item
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/account
+// - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/taxcode
 // Sandbox calls, 2026-12-20 (billfold#117): a document that names a customer, vendor, item or
 // account that is not there is refused with fault 2500 ("Invalid Reference Id") and nothing is
 // made, but the fault names the field only for the item of a sales line. A read by id of a record
 // that is not there is fault 610.
 
 import { createError, err, ok } from '@billfold/server/connector';
+import type { ItemUpdate } from '@billfold/server';
 import type { CallContext, Result } from '@billfold/server/connector';
 import { z } from 'zod';
 import type { Settings } from '../options';
@@ -18,7 +20,7 @@ import { idParts } from './map/common';
 import type { Deal, DocumentWrite } from './map/document-body';
 import { readOne } from './reads';
 
-type Entity = 'customer' | 'vendor' | 'item' | 'account';
+type Entity = 'customer' | 'vendor' | 'item' | 'account' | 'taxcode';
 
 /** One record the input names: where, which, and what the refusal says. */
 interface Named {
@@ -33,6 +35,7 @@ const RECORD: Readonly<Record<Entity, string>> = {
   vendor: 'Vendor',
   item: 'Item',
   account: 'Account',
+  taxcode: 'TaxCode',
 };
 
 // Only that the record is there is read, so a record the unified model leaves out still counts.
@@ -123,6 +126,46 @@ export async function checkParent(
         ];
   return await checkNamed(ctx, settings, named);
 }
+
+/** The records that one side of an item names. */
+const sideNames = (
+  name: 'sales' | 'purchase',
+  side: ItemUpdate['sales'],
+): readonly Named[] => [
+  ...(side?.accountId === undefined
+    ? []
+    : [
+        {
+          path: `${name}.accountId`,
+          entity: 'account' as const,
+          id: side.accountId,
+          message: ACCOUNT,
+        },
+      ]),
+  ...(side?.taxRateId === undefined
+    ? []
+    : [
+        {
+          path: `${name}.taxRateId`,
+          entity: 'taxcode' as const,
+          id: side.taxRateId,
+          message: 'No tax rate has this id.',
+        },
+      ]),
+];
+
+/** Refuses an item that names an account or a tax rate that is not there. Sandbox, 2026-12-26: an
+ * account is refused with fault 2500, which does not say which one, and a tax code with fault 6000,
+ * which says nothing. */
+export const checkItem = async (
+  ctx: CallContext,
+  settings: Settings,
+  { sales, purchase }: ItemUpdate,
+): Promise<Result<void>> =>
+  await checkNamed(ctx, settings, [
+    ...sideNames('sales', sales),
+    ...sideNames('purchase', purchase),
+  ]);
 
 async function checkNamed(
   ctx: CallContext,

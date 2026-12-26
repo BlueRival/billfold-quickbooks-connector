@@ -86,6 +86,16 @@ const taxFields = (fields: Fields, modes: readonly TaxMode[]): Fields =>
     }),
   );
 
+// Sandbox, 2026-12-26: a tax code that a US item names is dropped, with no error.
+const withoutItemTax = (fields: Fields): Fields =>
+  Object.fromEntries(
+    Object.entries(fields).map(([name, field]) =>
+      name.endsWith('.taxRateId')
+        ? [name, { ...field, ...NOT_WRITTEN }]
+        : [name, field],
+    ),
+  );
+
 // Sandbox, 2026-12-26: a US bill is saved without its tax, and no error; outside the US a document
 // with a line that has no tax code is refused (fault 6000), and a US one whose amounts include tax too. A company that does not say its
 // country keeps them all.
@@ -96,8 +106,12 @@ function withTax(
   if (country === undefined) {
     return capabilities;
   }
+  const isUs = country === 'US';
   const objects = withObjects(capabilities, (fields, type) => {
-    const modes = modesOf(type, country === 'US');
+    if (type === 'item' && isUs) {
+      return withoutItemTax(fields);
+    }
+    const modes = modesOf(type, isUs);
     return modes === undefined ? fields : taxFields(fields, modes);
   });
   return { ...capabilities, objects };

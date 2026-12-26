@@ -1,0 +1,246 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/item",
+  "operation": "update",
+  "input": {
+    "name": "Hose Service",
+    "code": "HS-1",
+    "description": "Service of a hose",
+    "type": "non_inventory",
+    "sales": {
+      "unitPrice": "32",
+      "accountId": "79",
+      "taxRateId": "3"
+    },
+    "purchase": {
+      "unitPrice": "19",
+      "accountId": "80",
+      "taxRateId": "3",
+      "description": "Service by a partner"
+    },
+    "status": "archived"
+  },
+  "before": [
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "Item": {
+          "Id": "19",
+          "SyncToken": "0",
+          "Name": "Hose Repair",
+          "FullyQualifiedName": "Hose Repair",
+          "Sku": "HR-1",
+          "Description": "Repair of a hose",
+          "PurchaseDesc": "Repair by a partner",
+          "Active": true,
+          "Type": "Service",
+          "Taxable": false,
+          "UnitPrice": 30,
+          "PurchaseCost": 18.5,
+          "TrackQtyOnHand": false,
+          "SalesTaxCodeRef": {
+            "value": "3"
+          },
+          "PurchaseTaxCodeRef": {
+            "value": "3"
+          },
+          "IncomeAccountRef": {
+            "value": "79",
+            "name": "Sales"
+          },
+          "ExpenseAccountRef": {
+            "value": "80",
+            "name": "Cost of Goods Sold"
+          },
+          "domain": "QBO",
+          "sparse": false,
+          "MetaData": {
+            "CreateTime": "2026-11-13T10:25:02-08:00",
+            "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+          },
+          "SalesTaxIncluded": false,
+          "PurchaseTaxIncluded": false
+        }
+      }
+    },
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "Account": {
+          "Id": "79",
+          "SyncToken": "0"
+        }
+      }
+    },
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "TaxCode": {
+          "Id": "3",
+          "SyncToken": "0"
+        }
+      }
+    },
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "Account": {
+          "Id": "80",
+          "SyncToken": "0"
+        }
+      }
+    },
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "Item": {
+          "Id": "19",
+          "SyncToken": "1",
+          "Name": "Hose Service",
+          "FullyQualifiedName": "Hose Repair",
+          "Sku": "HS-1",
+          "Description": "Service of a hose",
+          "PurchaseDesc": "Service by a partner",
+          "Active": true,
+          "Type": "NonInventory",
+          "Taxable": false,
+          "UnitPrice": 32,
+          "PurchaseCost": 19,
+          "TrackQtyOnHand": false,
+          "SalesTaxCodeRef": {
+            "value": "3"
+          },
+          "PurchaseTaxCodeRef": {
+            "value": "3"
+          },
+          "IncomeAccountRef": {
+            "value": "79",
+            "name": "Sales"
+          },
+          "ExpenseAccountRef": {
+            "value": "80",
+            "name": "Cost of Goods Sold"
+          },
+          "domain": "QBO",
+          "sparse": false,
+          "MetaData": {
+            "CreateTime": "2026-11-13T10:25:02-08:00",
+            "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+          },
+          "SalesTaxIncluded": false,
+          "PurchaseTaxIncluded": false
+        }
+      }
+    },
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "Item": {
+          "Id": "19",
+          "SyncToken": "1",
+          "Name": "Hose Service",
+          "FullyQualifiedName": "Hose Repair",
+          "Sku": "HS-1",
+          "Description": "Service of a hose",
+          "PurchaseDesc": "Service by a partner",
+          "Active": true,
+          "Type": "NonInventory",
+          "Taxable": false,
+          "UnitPrice": 32,
+          "PurchaseCost": 19,
+          "TrackQtyOnHand": false,
+          "SalesTaxCodeRef": {
+            "value": "3"
+          },
+          "PurchaseTaxCodeRef": {
+            "value": "3"
+          },
+          "IncomeAccountRef": {
+            "value": "79",
+            "name": "Sales"
+          },
+          "ExpenseAccountRef": {
+            "value": "80",
+            "name": "Cost of Goods Sold"
+          },
+          "domain": "QBO",
+          "sparse": false,
+          "MetaData": {
+            "CreateTime": "2026-11-13T10:25:02-08:00",
+            "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+          },
+          "SalesTaxIncluded": false,
+          "PurchaseTaxIncluded": false
+        }
+      }
+    }
+  ],
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "Item": {
+        "Id": "19",
+        "SyncToken": "2",
+        "Name": "Hose Service (deleted)",
+        "FullyQualifiedName": "Hose Repair",
+        "Sku": "HS-1",
+        "Description": "Service of a hose",
+        "PurchaseDesc": "Service by a partner",
+        "Active": false,
+        "Type": "NonInventory",
+        "Taxable": false,
+        "UnitPrice": 32,
+        "PurchaseCost": 19,
+        "TrackQtyOnHand": false,
+        "SalesTaxCodeRef": {
+          "value": "3"
+        },
+        "PurchaseTaxCodeRef": {
+          "value": "3"
+        },
+        "IncomeAccountRef": {
+          "value": "79",
+          "name": "Sales"
+        },
+        "ExpenseAccountRef": {
+          "value": "80",
+          "name": "Cost of Goods Sold"
+        },
+        "domain": "QBO",
+        "sparse": false,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        },
+        "SalesTaxIncluded": false,
+        "PurchaseTaxIncluded": false
+      }
+    }
+  },
+  "request": {
+    "Id": "1",
+    "SyncToken": "1",
+    "sparse": true,
+    "Active": false
+  }
+}
