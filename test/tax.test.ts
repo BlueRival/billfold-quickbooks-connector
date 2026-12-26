@@ -294,7 +294,9 @@ describe('the tax rates of QuickBooks v3-75', () => {
     expect(await list(first.http)).toEqual({ ok: true, value: { items: [] } });
 
     const second = mockHttp([
-      reply(found('TaxCode', group('2', [rateList(detail('3')), NONE]))),
+      reply(
+        found('TaxCode', group('2', [rateList(detail('3')), NONE]), inactive),
+      ),
       reply(found('TaxCode', inactive)),
       reply(RATES),
     ]);

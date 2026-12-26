@@ -67,9 +67,10 @@ connector keeps and the unified model are in the core repository, https://github
     `TaxInclusiveAmt` divided by `Qty`: 3.333 written on an amount of 10.00 for 3 is read as 3.3333333.
   - A bill or vendor credit gives no `TaxInclusiveAmt` back, so it is read as tax exclusive, and is not written with
     amounts that include tax.
-- Unsettled until a company with such codes is available: whether the plain TaxCode query ever answers with
-  inactive codes (the connector filters them by `Active` either way; the sandbox company has none, and a TaxCode
-  cannot be made inactive through the API).
+- Inactive tax codes (issue 9, UK sandbox, 2026-12-26, one code switched off on the VAT rates page; the API cannot do
+  it): the plain TaxCode query, `where Active = false` and `GET taxcode/<id>` all answer with it, with `Active` false
+  and `Hidden` true. Its TaxRates stay active. The connector takes inactive codes out of the plain query and adds those
+  of `where Active = false` only when archived records are asked for, so each code is listed once.
 - Tax rates of lines and items: a line's `TaxCodeRef` is its `taxRateId`. On a US line it is TAX or NON, and TAX
   stands for the document's `TxnTaxDetail.TxnTaxCodeRef` (the XSD: the US model has "a single tax code for the entire
   transaction"); a TAX line of a document without one has no tax rate. An item's `SalesTaxCodeRef` and

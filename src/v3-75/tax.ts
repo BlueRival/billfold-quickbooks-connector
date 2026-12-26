@@ -4,7 +4,8 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/taxrate
 // Sandbox calls, 2026-12-20: only a query with no filter answers with the pseudo codes TAX, NON and
 // CustomSalesTax, and it ignores MAXRESULTS, so a list is one page of every code. "Active = false"
-// answers with the inactive codes. A read of `taxcode/NON` is refused (fault 2030), so a read
+// answers with the inactive codes. The plain query has them too (sandbox, 2026-12-26), so they are
+// taken out of it and each code is listed once. A read of `taxcode/NON` is refused (fault 2030), so a read
 // finds the code in the list. A query of TaxRate by Id answers with the rates of those ids.
 
 import { createError, err, ok } from '@billfold/server/connector';
@@ -43,16 +44,20 @@ export async function codesOf(
   settings: Settings,
   archived: boolean,
 ): Promise<Result<readonly TaxCode[]>> {
-  const active = await codesWhere(ctx, settings, 'select * from TaxCode');
-  if (!active.ok || !archived) {
-    return active.ok ? ok(active.value.filter(code => code.Active)) : active;
+  const all = await codesWhere(ctx, settings, 'select * from TaxCode');
+  if (!all.ok) {
+    return all;
+  }
+  const active = all.value.filter(code => code.Active);
+  if (!archived) {
+    return ok(active);
   }
   const inactive = await codesWhere(
     ctx,
     settings,
     'select * from TaxCode where Active = false',
   );
-  return inactive.ok ? ok([...active.value, ...inactive.value]) : inactive;
+  return inactive.ok ? ok([...active, ...inactive.value]) : inactive;
 }
 
 /** The value of each rate the codes name, by its id. */
