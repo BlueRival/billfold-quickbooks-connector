@@ -228,8 +228,8 @@ const CREATE = { ...READ, create: 'optional' } as const;
 const CREATE_REQUIRED = { ...READ, create: 'required' } as const;
 
 // A document is created and deleted, never changed, and every one is posted. DocNumber holds 21
-// characters and PrivateNote 4000 (sandbox, 2026-12-20: one more is fault 2050). Tax is not
-// written yet, so a document is created without tax. A sales line names its item; a purchase
+// characters and PrivateNote 4000 (sandbox, 2026-12-20: one more is fault 2050). QuickBooks
+// works out the tax. ./inspect narrows the tax to what the country of the company takes. A sales line names its item; a purchase
 // line names an item or an account. An account line holds no item, quantity or unit price. An
 // inventory item line on a bill needs a quantity (sandbox, 2026-12-20: fault 6520 without one),
 // and the table cannot tell items apart, so every purchase item line needs one.
@@ -239,13 +239,14 @@ const DOCUMENT_WRITES = {
   issueDate: CREATE_REQUIRED,
   currency: CREATE_REQUIRED,
   exchangeRate: CREATE,
-  taxMode: { ...CREATE_REQUIRED, values: ['none'] },
+  taxMode: { ...CREATE_REQUIRED, values: ['none', 'exclusive'] },
   memo: { ...CREATE, maxLength: 4000 },
   lines: CREATE_REQUIRED,
   'lines.description': CREATE,
   'lines.quantity': CREATE,
   'lines.unitPrice': CREATE,
   'lines.amount': CREATE_REQUIRED,
+  'lines.taxRateId': CREATE,
 } as const;
 const SALE_LINE = { 'lines.itemId': CREATE_REQUIRED } as const;
 const PURCHASE_LINE = {

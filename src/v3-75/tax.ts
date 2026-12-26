@@ -38,7 +38,7 @@ async function codesWhere(
 }
 
 /** Every code in use, and those out of use too when asked for. */
-async function codesOf(
+export async function codesOf(
   ctx: CallContext,
   settings: Settings,
   archived: boolean,
