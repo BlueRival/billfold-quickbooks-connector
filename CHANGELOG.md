@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.15 - 2026-12-27
+
+- Internal: use v0.0.8 of the shared release workflow.
+
 ## 0.0.14 - 2026-12-27
 
 - Internal: the real run installs what its script needs.
