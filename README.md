@@ -90,7 +90,8 @@ documents, not yet with a webhook that Intuit sent.
   deleted. They are not changed, and each is posted as it is created.
 - A new document can have tax on top of its amounts, with a tax rate on its lines. In a US company, invoices and credit
   notes only, with one tax rate for the whole document. Outside the US, QuickBooks needs a tax rate on every line.
-- Amounts that include tax are read, not yet written.
+- Amounts that include tax are written on invoices and credit notes outside the US only. QuickBooks does not give such
+  amounts back for a bill or a vendor credit, and a US company does not take them.
 - A payment pays invoices, and a bill payment pays bills. Using a credit as a payment is not written yet.
 - Items, tax rates, tracking categories and tracking options are read, not yet written.
 - Deleted records are listed for transactions only, from the last 30 days.

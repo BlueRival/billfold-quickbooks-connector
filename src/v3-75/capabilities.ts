@@ -248,7 +248,12 @@ const DOCUMENT_WRITES = {
   'lines.amount': CREATE_REQUIRED,
   'lines.taxRateId': CREATE,
 } as const;
-const SALE_LINE = { 'lines.itemId': CREATE_REQUIRED } as const;
+// A purchase does not give back the amount of a line with its tax, so only a sale is written with
+// amounts that include it (sandbox companies in Canada and the UK, 2026-12-26).
+const SALE_LINE = {
+  taxMode: { ...CREATE_REQUIRED, values: ['none', 'exclusive', 'inclusive'] },
+  'lines.itemId': CREATE_REQUIRED,
+} as const;
 const PURCHASE_LINE = {
   'lines.itemId': { ...CREATE, needs: ['lines.quantity'] },
   'lines.accountId': {

@@ -22,10 +22,11 @@ import {
 import { documentBody, PURCHASE, SALE } from './map/document-body';
 import type { Deal, DocumentWrite } from './map/document-body';
 import { documentTax } from './map/document-tax';
+import type { TaxBooks } from './map/document-tax';
 import { deletedOf } from './deleted';
 import { getOf, listOf } from './reads';
 import { checkReferences } from './references';
-import { codesOf } from './tax';
+import { codesOf, ratesOf } from './tax';
 import { createOne, deleteOne } from './writes';
 import type { Body, Writable } from './writes';
 import {
@@ -64,18 +65,36 @@ const VENDOR_CREDIT = VendorCreditResponse.transform(({ VendorCredit }) =>
   vendorCreditFrom(VendorCredit),
 );
 
-/** The record to create. Only a document with tax needs the tax codes of the company. */
+/** What the tax of a document is written with. QuickBooks works out a tax on top of the amounts. */
+async function taxBooks(
+  ctx: CallContext,
+  settings: Settings,
+  mode: DocumentWrite['taxMode'],
+): Promise<Result<TaxBooks>> {
+  const none = new Map<string, number>();
+  if (mode === 'none') {
+    return ok({ codes: [], rates: none });
+  }
+  const codes = await codesOf(ctx, settings, false);
+  if (!codes.ok) {
+    return codes;
+  }
+  const rates =
+    mode === 'inclusive' ? await ratesOf(ctx, settings, codes.value) : ok(none);
+  return rates.ok ? ok({ codes: codes.value, rates: rates.value }) : rates;
+}
+
+/** The record to create. */
 async function bodyOf(
   ctx: CallContext,
   [settings, deal]: readonly [Settings, Deal],
   input: DocumentWrite,
 ): Promise<Result<Body>> {
-  const codes =
-    input.taxMode === 'none' ? ok([]) : await codesOf(ctx, settings, false);
-  if (!codes.ok) {
-    return codes;
+  const books = await taxBooks(ctx, settings, input.taxMode);
+  if (!books.ok) {
+    return books;
   }
-  const tax = documentTax(input, deal.role, codes.value);
+  const tax = documentTax(input, deal.role, books.value);
   return tax.ok ? documentBody(input, deal, tax.value) : tax;
 }
 

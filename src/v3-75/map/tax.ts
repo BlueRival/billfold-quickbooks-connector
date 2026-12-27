@@ -35,7 +35,7 @@ function scaled(value: number | undefined, scale: number): bigint | undefined {
 /** Fine enough for three rates of three decimals, each charged on the one before. */
 const SCALE = 15;
 /** The whole amount, 100 percent. */
-const WHOLE = 100n * 10n ** BigInt(SCALE);
+export const WHOLE = 100n * 10n ** BigInt(SCALE);
 
 /** The scaled number as a decimal string. */
 function textOf(total: bigint): string {
@@ -68,28 +68,44 @@ function baseOf(
       : undefined;
 }
 
+/** What one TaxRate of a code charges, as a scaled percent of the amount of the line. */
+export interface Share {
+  readonly rateId: string;
+  readonly percent: bigint;
+}
+
 /**
- * The exact rate of one list as a decimal string, or nothing when a rate is missing or not plain,
- * when what it is charged on is not known, or when the sum is below zero.
+ * What each rate of one list charges, or nothing when a rate is missing or not plain, when what
+ * it is charged on is not known, or when the sum is below zero.
  */
-function rateOf(
+export function sharesOf(
   details: readonly Detail[],
   rates: ReadonlyMap<string, number>,
-): string | undefined {
-  let total = 0n;
-  let before: bigint | undefined;
+): readonly Share[] | undefined {
+  const shares: Share[] = [];
   for (const { TaxRateRef, TaxTypeApplicable } of details.toSorted(
     (one, other) => one.TaxOrder - other.TaxOrder,
   )) {
     const value = scaled(rates.get(TaxRateRef.value), SCALE);
-    const base = baseOf(TaxTypeApplicable, before);
+    const base = baseOf(TaxTypeApplicable, shares.at(-1)?.percent);
     if (value === undefined || base === undefined) {
       return undefined;
     }
-    before = (value * base) / WHOLE;
-    total += before;
+    shares.push({ rateId: TaxRateRef.value, percent: (value * base) / WHOLE });
   }
-  return total < 0n ? undefined : textOf(total);
+  return totalOf(shares) < 0n ? undefined : shares;
+}
+
+const totalOf = (shares: readonly Share[]): bigint =>
+  shares.reduce((sum, { percent }) => sum + percent, 0n);
+
+/** The exact rate of one list as a decimal string, or nothing when it has none. */
+function rateOf(
+  details: readonly Detail[],
+  rates: ReadonlyMap<string, number>,
+): string | undefined {
+  const shares = sharesOf(details, rates);
+  return shares === undefined ? undefined : textOf(totalOf(shares));
 }
 
 /** The one rate of the code and what it applies to, or nothing when it has no single rate. */

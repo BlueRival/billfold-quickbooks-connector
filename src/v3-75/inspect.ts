@@ -1,5 +1,5 @@
 import { capabilitiesOf, ok } from '@billfold/server/connector';
-import type { Capabilities, FieldCapability } from '@billfold/server';
+import type { Capabilities, FieldCapability, TaxMode } from '@billfold/server';
 import type {
   Adapter,
   CallContext,
@@ -62,38 +62,33 @@ function homeOnly(capabilities: Capabilities, home: string): Capabilities {
   return { ...capabilities, currencies: 'home_only', objects };
 }
 
-type OnlyMode = 'none' | 'exclusive';
+const SALES = new Set(['invoice', 'credit_note']);
+const PURCHASES = new Set(['bill', 'vendor_credit']);
 
-/** The one tax mode that a document can have, or nothing when it has no single one. */
-function onlyMode(type: string, isUs: boolean): OnlyMode | undefined {
-  switch (type) {
-    case 'invoice':
-    case 'credit_note':
-      return isUs ? undefined : 'exclusive';
-    case 'bill':
-    case 'vendor_credit':
-      return isUs ? 'none' : 'exclusive';
-    default:
-      return undefined;
+/** The tax modes of a type of document in a company, or nothing for any other type. */
+function modesOf(type: string, isUs: boolean): readonly TaxMode[] | undefined {
+  if (SALES.has(type)) {
+    return isUs ? ['none', 'exclusive'] : ['exclusive', 'inclusive'];
   }
+  return PURCHASES.has(type) ? [isUs ? 'none' : 'exclusive'] : undefined;
 }
 
-/** The fields of a document that has one tax mode only. */
-const taxFields = (fields: Fields, mode: OnlyMode): Fields =>
+/** The fields of a document that has these tax modes only. */
+const taxFields = (fields: Fields, modes: readonly TaxMode[]): Fields =>
   Object.fromEntries(
     Object.entries(fields).map(([name, field]) => {
       if (name === 'taxMode') {
-        return [name, { ...field, values: [mode] }];
+        return [name, { ...field, values: modes }];
       }
-      return name === 'lines.taxRateId' && mode === 'none'
+      return name === 'lines.taxRateId' && !modes.includes('exclusive')
         ? [name, { ...field, ...NOT_WRITTEN }]
         : [name, field];
     }),
   );
 
 // Sandbox, 2026-12-26: a US bill is saved without its tax, and no error; outside the US a document
-// with a line that has no tax code is refused (fault 6000). A company that does not say its
-// country keeps both.
+// with a line that has no tax code is refused (fault 6000), and a US one whose amounts include tax too. A company that does not say its
+// country keeps them all.
 function withTax(
   capabilities: Capabilities,
   country: string | undefined,
@@ -102,8 +97,8 @@ function withTax(
     return capabilities;
   }
   const objects = withObjects(capabilities, (fields, type) => {
-    const mode = onlyMode(type, country === 'US');
-    return mode === undefined ? fields : taxFields(fields, mode);
+    const modes = modesOf(type, country === 'US');
+    return modes === undefined ? fields : taxFields(fields, modes);
   });
   return { ...capabilities, objects };
 }

@@ -10,20 +10,41 @@
 // - Outside the US every line of a document needs a tax code (fault 6000), and lines may have
 //   different ones. GlobalTaxCalculation says that the tax comes on top of the amounts; a bill
 //   without it is kept as NotApplicable, although its tax is charged.
-// QuickBooks works out the tax itself. Only a US company has the pseudo code TAX.
+//   A US company refuses amounts that include tax (fault 6000).
+// - A bill does not give back the amount of a line with its tax, so only sales are written so.
+// QuickBooks works out a tax on top of the amounts itself; ./inclusive has the tax inside them. Only
+// a US company has the pseudo code TAX.
 
 import { createError, err, ok } from '@billfold/server/connector';
 import type { Result } from '@billfold/server/connector';
+import type { DocumentLineWrite } from '@billfold/server';
 import type { TaxCode } from '../vendor/tax';
 import type { Body } from '../writes';
 import type { Issue } from './common';
 import type { DocumentWrite } from './document-body';
-import { DOCUMENT_CODE, NOT_TAXABLE } from './tax';
+import { netOf, rateTaxes } from './inclusive';
+import type { GrossLine, RateTax } from './inclusive';
+import { DOCUMENT_CODE, NOT_TAXABLE, sharesOf } from './tax';
 
-/** The tax code of each line, and what the document says about its tax. */
+/** A line, its tax code, and its amount without tax when the amount given includes it. */
+export interface LineTax {
+  readonly line: DocumentLineWrite;
+  readonly code?: string | undefined;
+  readonly net?: number;
+}
+
+/** The tax of each line, and what the document says about its tax. */
 export interface DocumentTax {
-  readonly codes: readonly (string | undefined)[];
+  readonly lines: readonly LineTax[];
   readonly body: Body;
+  /** The tax of each rate, when the amounts include it. */
+  readonly taxes?: readonly RateTax[];
+}
+
+/** What a company has to write tax with: its tax codes, and the value of each rate they name. */
+export interface TaxBooks {
+  readonly codes: readonly TaxCode[];
+  readonly rates: ReadonlyMap<string, number>;
 }
 
 type Role = 'customer' | 'vendor';
@@ -36,17 +57,19 @@ const MISSING = 'Every line needs a tax rate in this company.';
 const SEVERAL =
   'The taxed lines of a document have the same tax rate in this company.';
 const NO_PURCHASE_TAX = 'This company has no tax on what it buys.';
+const NOT_INSIDE = 'The amounts of this document cannot include tax.';
 
 const refused = (issues: readonly Issue[]) =>
   err(createError('validation_failed', { issues }));
 const at = (index: number): string => `lines.${String(index)}.taxRateId`;
 
+const detailsOf = (code: TaxCode, role: Role) =>
+  (role === 'customer' ? code.SalesTaxRateList : code.PurchaseTaxRateList) ??
+  [];
+
 /** Whether documents of the role can name the code. The pseudo codes that stand for others cannot. */
-function fits(code: TaxCode, role: Role): boolean {
-  const rates =
-    role === 'customer' ? code.SalesTaxRateList : code.PurchaseTaxRateList;
-  return code.Taxable === false || (rates ?? []).length > 0;
-}
+const fits = (code: TaxCode, role: Role): boolean =>
+  code.Taxable === false || detailsOf(code, role).length > 0;
 
 /** Each line's tax code, or every line that has none it can use. */
 function codesOf(found: readonly Found[]): Result<readonly string[]> {
@@ -62,8 +85,18 @@ function codesOf(found: readonly Found[]): Result<readonly string[]> {
   return issues.length > 0 ? refused(issues) : ok(codes);
 }
 
+/** Each line with its tax code. */
+const withCodes = (
+  { lines }: DocumentWrite,
+  codes: readonly string[],
+): readonly LineTax[] =>
+  lines.map((line, index) => ({ line, code: codes[index] }));
+
 /** In the US the document has the tax code, and a line says only whether it is taxed. */
-function usTax(codes: readonly string[]): Result<DocumentTax> {
+function usTax(
+  input: DocumentWrite,
+  codes: readonly string[],
+): Result<DocumentTax> {
   const taxed = codes.filter(code => code !== NOT_TAXABLE);
   const [only] = taxed;
   const other = codes.findIndex(code => code !== NOT_TAXABLE && code !== only);
@@ -71,7 +104,10 @@ function usTax(codes: readonly string[]): Result<DocumentTax> {
     return refused([{ path: at(other), message: SEVERAL }]);
   }
   return ok({
-    codes: codes.map(code => (code === NOT_TAXABLE ? code : DOCUMENT_CODE)),
+    lines: withCodes(
+      input,
+      codes.map(code => (code === NOT_TAXABLE ? code : DOCUMENT_CODE)),
+    ),
     body:
       only === undefined
         ? {}
@@ -86,7 +122,7 @@ function noTax(input: DocumentWrite): Result<DocumentTax> {
   );
   return issues.length > 0
     ? refused(issues)
-    : ok({ codes: input.lines.map(() => undefined), body: {} });
+    : ok({ lines: input.lines.map(line => ({ line })), body: {} });
 }
 
 /** The tax code of each line, as the ids of the company's tax rates, or why a line has none. */
@@ -111,23 +147,86 @@ function lineCodes(
   );
 }
 
+interface TaxedLine extends GrossLine {
+  readonly line: DocumentLineWrite;
+}
+
+/** Each line with what the rates of its code charge, or every line whose code has no known rate. */
+function grossLines(
+  input: DocumentWrite,
+  codes: readonly string[],
+  books: TaxBooks,
+): Result<readonly TaxedLine[]> {
+  const lines: TaxedLine[] = [];
+  for (const [index, { line, code }] of withCodes(input, codes).entries()) {
+    const details = books.codes
+      .filter(({ Id }) => Id === code)
+      .flatMap(one => detailsOf(one, 'customer'));
+    const shares = sharesOf(details, books.rates);
+    if (shares === undefined) {
+      return refused([{ path: at(index), message: UNKNOWN }]);
+    }
+    lines.push({ line, code, gross: line.amount, shares });
+  }
+  return ok(lines);
+}
+
+/** The tax of a document whose amounts include it. */
+function taxInside(
+  input: DocumentWrite,
+  codes: readonly string[],
+  books: TaxBooks,
+): Result<DocumentTax> {
+  const lines = grossLines(input, codes, books);
+  if (!lines.ok) {
+    return lines;
+  }
+  return ok({
+    lines: lines.value.map(one => ({
+      line: one.line,
+      code: one.code,
+      net: netOf(one),
+    })),
+    body: { GlobalTaxCalculation: 'TaxInclusive' },
+    taxes: rateTaxes(lines.value),
+  });
+}
+
+/** Why the company does not take the tax mode, if it does not. */
+function modeRefusal(
+  { taxMode }: DocumentWrite,
+  role: Role,
+  isUs: boolean,
+): string | undefined {
+  if (taxMode === 'inclusive') {
+    return isUs || role === 'vendor' ? NOT_INSIDE : undefined;
+  }
+  return isUs && role === 'vendor' ? NO_PURCHASE_TAX : undefined;
+}
+
 /** The tax of a new document, from the tax codes of the company, or why it cannot be written. */
 export function documentTax(
   input: DocumentWrite,
   role: Role,
-  company: readonly TaxCode[],
+  books: TaxBooks,
 ): Result<DocumentTax> {
   if (input.taxMode === 'none') {
     return noTax(input);
   }
-  const isUs = company.some(({ Id }) => Id === DOCUMENT_CODE);
-  if (isUs && role === 'vendor') {
-    return refused([{ path: 'taxMode', message: NO_PURCHASE_TAX }]);
+  const isUs = books.codes.some(({ Id }) => Id === DOCUMENT_CODE);
+  const message = modeRefusal(input, role, isUs);
+  if (message !== undefined) {
+    return refused([{ path: 'taxMode', message }]);
   }
-  const codes = lineCodes(input, role, { company, isUs });
+  const codes = lineCodes(input, role, { company: books.codes, isUs });
   if (!codes.ok) {
     return codes;
   }
+  if (input.taxMode === 'inclusive') {
+    return taxInside(input, codes.value, books);
+  }
   const body = { GlobalTaxCalculation: 'TaxExcluded' };
-  return isUs ? usTax(codes.value) : ok({ codes: codes.value, body });
+  return isUs
+    ? usTax(input, codes.value)
+    : ok({ lines: withCodes(input, codes.value), body });
 }

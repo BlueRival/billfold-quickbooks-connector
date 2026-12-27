@@ -56,8 +56,17 @@ connector keeps and the unified model are in the core repository, https://github
     tax on a purchase is refused. A document kept as `TaxInclusive` is refused (fault 6000).
   - Outside the US: every line needs a tax code. Without one an invoice or a bill is refused (fault 6000, no element), so
     a document there never has tax mode `none`.
-  - Amounts that include tax are not written: QuickBooks rounds them to another total unless it is given the tax of
-    each rate (#17).
+  - Amounts that include tax (`TaxInclusive`, #17): `Amount` is without tax and `TaxInclusiveAmt` with it. QuickBooks adds
+    the tax up itself, and the total can be some cents off the amounts that were given (9.99 with 20 percent in it became
+    10.00). It keeps the tax it is given only with `TotalTax` and a `TaxLine` for every rate of every code; a missing one
+    is fault 6000. So the adapter works out the tax: for each code, the amounts less the same amounts without tax, each
+    rounded on its own; the last rate of a code takes what rounding leaves. The totals were exact for every rate of
+    both companies, alone and mixed.
+  - Such a line needs `Amount` to be `UnitPrice` times `Qty` (fault 6070), so `UnitPrice` is without tax too, and is made
+    from the amount. It is kept to seven decimals. A unified unit price has the tax that its amount has, so it is read as
+    `TaxInclusiveAmt` divided by `Qty`: 3.333 written on an amount of 10.00 for 3 is read as 3.3333333.
+  - A bill or vendor credit gives no `TaxInclusiveAmt` back, so it is read as tax exclusive, and is not written with
+    amounts that include tax.
 - Unsettled until a company with such codes is available: whether the plain TaxCode query ever answers with
   inactive codes (the connector filters them by `Active` either way; the sandbox company has none, and a TaxCode
   cannot be made inactive through the API).
