@@ -166,7 +166,11 @@ Sources: DOC develop/webhooks/configure-webhooks, .../data-objects, .../best-pra
 - Delivery: respond HTTP 200 within 3 seconds; retries at 10s, 20s, 30s, 5m, 20m, 2h, 4h, 6h, then every 6 hours; "You may not receive
   subsequent events ... until you correctly acknowledge the first event." Events can arrive out of order; the timestamp is the source of
   truth. Recommended: reconcile with CDC (per entity since last good event, and a daily CDC).
-- Full list of entities/operations supporting webhooks: on page "Review supported API entities" (not captured): NOT STATED in pages read.
+- Entities with webhooks (DOC develop/webhooks/configure-webhooks, step 3, read 2026-12-25): Account, Bill, BillPayment, Budget, Class,
+  CreditMemo, Currency, Customer, Department, Deposit, Employee, Estimate, Invoice, Item, JournalCode, JournalEntry, Payment,
+  PaymentMethod, Preferences, Purchase, PurchaseOrder, RefundReceipt, SalesReceipt, TaxAgency, Term, TimeActivity, Transfer,
+  Vendor, VendorCredit. Operations differ per entity: create and update for most, then delete, merge, void and emailed. TaxCode
+  and TaxRate are not listed.
 
 ## 8. Errors
 Source: DOC develop/troubleshooting/error-codes.

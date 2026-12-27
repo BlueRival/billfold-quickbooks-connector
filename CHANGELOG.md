@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.19 - 2026-12-27
+
+- Added: read the webhooks of QuickBooks Online with `readWebhook`.
+
 ## 0.0.18 - 2026-12-27
 
 - Added: a create takes a `key`, so it can be sent again without a second record.

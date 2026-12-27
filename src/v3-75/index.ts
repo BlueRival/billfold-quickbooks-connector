@@ -43,23 +43,26 @@ import { categories, optionsOf } from './tracking';
 const BOTH_BASES = { basis: ['accrual', 'cash'] } as const;
 const ACCRUAL = { basis: ['accrual'] } as const;
 
+// The types that webhooks.ts reads webhooks for.
+const TOLD = { webhooks: true } as const;
+
 const CAPABILITIES: Adapter['capabilities'] = {
   contactRoles: 'separate',
   currencies: 'any',
   objects: {
-    account: ACCOUNT,
-    contact: CONTACT,
-    item: ITEM,
+    account: { ...ACCOUNT, ...TOLD },
+    contact: { ...CONTACT, ...TOLD },
+    item: { ...ITEM, ...TOLD },
     tracking_category: TRACKING_CATEGORY,
-    tracking_option: TRACKING_OPTION,
+    tracking_option: { ...TRACKING_OPTION, ...TOLD },
     tax_rate: TAX_RATE,
-    invoice: INVOICE,
-    credit_note: CREDIT_NOTE,
-    bill: BILL,
-    vendor_credit: VENDOR_CREDIT,
-    payment: PAYMENT,
-    bill_payment: BILL_PAYMENT,
-    journal_entry: JOURNAL_ENTRY,
+    invoice: { ...INVOICE, ...TOLD },
+    credit_note: { ...CREDIT_NOTE, ...TOLD },
+    bill: { ...BILL, ...TOLD },
+    vendor_credit: { ...VENDOR_CREDIT, ...TOLD },
+    payment: { ...PAYMENT, ...TOLD },
+    bill_payment: { ...BILL_PAYMENT, ...TOLD },
+    journal_entry: { ...JOURNAL_ENTRY, ...TOLD },
     ledger_line: LEDGER_LINE,
   },
   reports: {

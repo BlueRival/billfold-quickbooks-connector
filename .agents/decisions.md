@@ -205,3 +205,10 @@ connector keeps and the unified model are in the core repository, https://github
     (`contactId`, `lines.N.itemId`, `lines.N.accountId`) and nothing is sent. Any other failure of a read is
     answered as it is. Tax and tracking are not written, so they are not read.
   - Fault 2500 on any other write is `rejected` (`other`), not `internal`.
+
+## Webhooks, decided 2026-12-25 (issue 10)
+
+- An event names the type of its record. A type of record without webhooks in Intuit's list (tax codes) is not flagged, and an
+  entity that is not a record of the unified model (an estimate, a deposit) names no type.
+- Only the current body, a list of events, is read. Intuit's page says that it replaced an earlier one.
+- Not settled until a real webhook is read: whether a payment also sends an event for the invoice whose balance it changes.
