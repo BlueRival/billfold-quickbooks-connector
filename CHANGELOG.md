@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.20 - 2026-12-27
+
+- Internal: releases wait for the check of SonarQube Cloud.
+
 ## 0.0.19 - 2026-12-27
 
 - Added: read the webhooks of QuickBooks Online with `readWebhook`.
