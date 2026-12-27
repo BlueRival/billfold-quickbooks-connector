@@ -141,27 +141,45 @@ export const CONTACT = {
   ],
 };
 
-const SIDE = ['unitPrice', 'accountId', 'taxRateId'];
+const TEXT = { ...WRITE, maxLength: 4000 } as const;
+
+// Name and Sku hold 100 characters, both descriptions 4000 (sandbox, 2026-12-26: fault 2050). An
+// item of the type Inventory needs an asset account, a quantity and a first day, which a unified item
+// does not have, so it is changed and not created; no item becomes one or stops being one. A side
+// needs its account: without one its price is lost or refused. ./inspect takes the tax rates away in
+// the US, where an item names none.
+const SIDE = {
+  unitPrice: WRITE,
+  accountId: { ...WRITE, create: 'required' },
+  taxRateId: WRITE,
+} as const;
+const sideOf = (name: string): Readonly<Record<string, FieldCapability>> =>
+  Object.fromEntries(
+    Object.entries(SIDE).map(([field, can]) => [`${name}.${field}`, can]),
+  );
 
 export const ITEM = {
   ...READS,
-  fields: readOnly(
-    [
-      ...RECORD,
-      'name',
-      'code',
-      'description',
-      'type',
-      'quantityOnHand',
-      'sales',
-      'purchase',
-      ...SIDE.map(name => `sales.${name}`),
-      ...SIDE.map(name => `purchase.${name}`),
-      'purchase.description',
-    ],
+  ...KEYED,
+  optimisticConcurrency: true,
+  fields: {
     // Description is the item's own.
-    ['sales.description'],
-  ),
+    ...readOnly([...RECORD, 'quantityOnHand'], ['sales.description']),
+    name: { ...WRITE, create: 'required' as const, maxLength: 100 },
+    code: { ...WRITE, maxLength: 100 },
+    description: TEXT,
+    type: {
+      ...WRITE,
+      create: 'required' as const,
+      values: ['non_inventory', 'service'],
+    },
+    status: ARCHIVE,
+    sales: WRITE,
+    ...sideOf('sales'),
+    purchase: WRITE,
+    ...sideOf('purchase'),
+    'purchase.description': TEXT,
+  },
 };
 
 export const TRACKING_CATEGORY = {

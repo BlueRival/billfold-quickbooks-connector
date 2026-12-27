@@ -234,3 +234,22 @@ connector keeps and the unified model are in the core repository, https://github
   entity that is not a record of the unified model (an estimate, a deposit) names no type.
 - Only the current body, a list of events, is read. Intuit's page says that it replaced an earlier one.
 - Not settled until a real webhook is read: whether a payment also sends an event for the invoice whose balance it changes.
+
+## Writes of items, decided 2026-12-26 (issue 16)
+
+From calls to the US and the UK sandbox companies.
+
+- A create needs a name, a type and an income or an expense account (fault 2020 without). Service and NonInventory can
+  be created and changed into each other. Inventory needs an asset account, a quantity and a first day, which a unified
+  item does not have, so it is not created. An inventory item cannot become another type (fault 2120).
+- QuickBooks accepts these and loses something, so they are refused before anything is sent:
+  - A colon in the name of a new item: "Hose:Repair" is saved as "Repair" under an item "Hose". On a change it is
+    fault 6000.
+  - A price or a description of an item with no income account: saved without it.
+  - A purchase price of an item with no expense account: QuickBooks picks an account.
+  - An empty `Description` or `PurchaseDesc` on a change: the old text stays. An empty `Sku` clears it.
+- In the US a tax code is dropped with no error (a number) or refused with fault 2090 (`NON`), so the tax rates of an
+  item are not written there. Outside the US an unknown one is fault 6000, which names nothing, so each is read first.
+- An account that is not there is fault 2500, which does not say which one, so each is read first.
+- A price is kept to 7 decimal places, and a longer one is rounded.
+- An update reads the item first, because the accounts it already has decide what a change can hold.

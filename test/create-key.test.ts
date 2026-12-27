@@ -7,6 +7,7 @@ import {
   ContactCreate,
   CreditNoteCreate,
   InvoiceCreate,
+  ItemCreate,
   JournalEntryCreate,
   PaymentCreate,
   VendorCreditCreate,
@@ -90,6 +91,20 @@ const CREATES: readonly (readonly [string, Create, readonly HttpResponse[]])[] =
           options,
         ),
       [],
+    ],
+    [
+      'item',
+      async ctx =>
+        await objects.item?.create?.(
+          ctx,
+          ItemCreate.parse({
+            name: 'Repair',
+            type: 'service',
+            sales: { accountId: '56' },
+          }),
+          options,
+        ),
+      [PAID_FROM],
     ],
     [
       'invoice',

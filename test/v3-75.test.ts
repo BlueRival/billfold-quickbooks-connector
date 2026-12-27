@@ -233,6 +233,24 @@ describe('the inspection of a QuickBooks company', () => {
     },
   );
 
+  // Sandbox, 2026-12-26: a US item drops the tax code it is given, and no error.
+  it.each([
+    ['US', 'unsupported'],
+    ['GB', 'optional'],
+  ])(
+    'in the country %s, the tax rate of an item is %s',
+    async (Country, create) => {
+      const info = reply({ CompanyInfo: { ...INFO.CompanyInfo, Country } });
+      const found = await inspectWith(preferences(true), 200, info);
+      const fields = found.ok
+        ? found.value.capabilities.objects.item?.fields
+        : undefined;
+      expect(fields?.['sales.taxRateId']).toMatchObject({ create });
+      expect(fields?.['purchase.taxRateId']).toMatchObject({ create });
+      expect(fields?.['sales.accountId']).toMatchObject({ create: 'required' });
+    },
+  );
+
   it('hands on a failure of either read', async () => {
     const first = await inspectWith({}, 401);
     const second = await inspectWith(preferences(), 200, reply({}, 403));
