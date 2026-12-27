@@ -337,7 +337,7 @@ function writerOf<T extends Txn, R>(
   return {
     create: async (ctx, input, options) =>
       await createWith(ctx, [settings, writer, target], { input, ...options }),
-    delete: async (ctx, id) => await deleteOne(ctx, target, id),
+    delete: async (ctx, id) => await deleteOne(ctx, target, { id }),
   };
 }
 

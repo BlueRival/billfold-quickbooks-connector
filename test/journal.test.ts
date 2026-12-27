@@ -1,12 +1,14 @@
 import {
   CurrencyCode,
   JournalEntryCreate,
+  JournalEntryUpdate,
   JournalLineWrite,
   RemoteId,
 } from '@billfold/server';
 import type {
   HttpClient,
   HttpRequest,
+  HttpResponse,
   JsonValue,
 } from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
@@ -278,6 +280,21 @@ const create = async (http: HttpClient, input: JournalEntryCreate) => {
   return await journals.create(callContext(http), input);
 };
 
+const bodies = (sent: readonly HttpRequest[]) =>
+  sent.map(({ body }) => body?.kind === 'json' && body.value);
+
+/** Changes an entry that is read first, and gives what was sent after that read. */
+const changeFrom = async (current: HttpResponse, changes: object) => {
+  if (journals.update === undefined) {
+    throw new Error('The adapter has no update of a journal entry.');
+  }
+  const { http, sent } = mockHttp([current, reply({ JournalEntry: ENTRY })]);
+  const input = JournalEntryUpdate.parse(changes);
+  const id = RemoteId.parse('9');
+  const result = await journals.update(callContext(http), id, input, {});
+  return { code: result.ok || result.error.code, sent: bodies(sent).slice(1) };
+};
+
 const remove = async (http: HttpClient, id: string) => {
   if (journals.delete === undefined) {
     throw new Error('The adapter has no delete of a journal entry.');
@@ -292,9 +309,6 @@ const GONE = JSON.stringify({
     type: 'ValidationFault',
   },
 });
-
-const bodies = (sent: readonly HttpRequest[]) =>
-  sent.map(({ body }) => body?.kind === 'json' && body.value);
 
 describe('writes of QuickBooks journal entries', () => {
   it('creates an entry with every field it can write', async () => {
@@ -444,6 +458,51 @@ describe('writes of QuickBooks journal entries', () => {
     ]);
     const result = await remove(http, '9');
     expect(result.ok || result.error.code).toBe('not_found');
+  });
+});
+
+/** An entry whose lines have this tax code. */
+const taxedWith = (value: string) =>
+  reply({
+    JournalEntry: {
+      ...ENTRY,
+      Line: ['Debit', 'Credit'].map((posting, index) =>
+        line(String(index), posting, 1, { TaxCodeRef: { value } }),
+      ),
+    },
+  });
+
+// Sandbox, 2026-12-26: a sparse update keeps what it does not name, and new lines replace all lines.
+describe('changes of QuickBooks journal entries', () => {
+  const lines = NEW.lines.map(one => ({ ...one, amount: 100 }));
+
+  it('sends only the fields that are given', async () => {
+    const found = await changeFrom(reply({ JournalEntry: ENTRY }), {
+      memo: '',
+    });
+    const body = { Id: '9', SyncToken: '0', sparse: true, PrivateNote: '' };
+    expect(found).toEqual({ code: true, sent: [body] });
+  });
+
+  it('replaces the lines, in the currency of the entry', async () => {
+    const found = await changeFrom(taxedWith('NON'), { lines });
+    expect(found.sent).toMatchObject([
+      {
+        TxnDate: '2026-11-30',
+        CurrencyRef: { value: 'USD' },
+        Line: [{ Amount: 1 }, { Amount: 1 }],
+      },
+    ]);
+  });
+
+  it('keeps the lines of an entry with tax, which new lines would remove', async () => {
+    const found = await changeFrom(taxedWith('5'), { lines });
+    expect(found).toEqual({ code: 'rejected', sent: [] });
+  });
+
+  it('hands on a failed read, and sends nothing more', async () => {
+    const found = await changeFrom(reply(GONE, 400), { memo: 'A' });
+    expect(found).toEqual({ code: 'not_found', sent: [] });
   });
 });
 

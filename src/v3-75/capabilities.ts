@@ -244,43 +244,45 @@ const UNREAD_DOCUMENT = [
 
 const CREATE = { ...READ, create: 'optional' } as const;
 const CREATE_REQUIRED = { ...READ, create: 'required' } as const;
+const WRITE_REQUIRED = { ...WRITE, create: 'required' } as const;
 
-// A document is created and deleted, never changed, and every one is posted. DocNumber holds 21
-// characters and PrivateNote 4000 (sandbox, 2026-12-20: one more is fault 2050). QuickBooks
-// works out the tax. ./inspect narrows the tax to what the country of the company takes. A sales line names its item; a purchase
-// line names an item or an account. An account line holds no item, quantity or unit price. An
-// inventory item line on a bill needs a quantity (sandbox, 2026-12-20: fault 6520 without one),
-// and the table cannot tell items apart, so every purchase item line needs one.
+// Every document is posted. One that is changed keeps its contact and its currency (see
+// ./map/document-change). DocNumber holds 21 characters and PrivateNote 4000 (sandbox, 2026-12-20:
+// one more is fault 2050). QuickBooks works out the tax. ./inspect narrows the tax to what the
+// country of the company takes. A sales line names its item; a purchase line names an item or an
+// account. An account line holds no item, quantity or unit price. An inventory item line on a bill
+// needs a quantity (sandbox, 2026-12-20: fault 6520 without one), and the table cannot tell items
+// apart, so every purchase item line needs one.
 const DOCUMENT_WRITES = {
-  number: { ...CREATE, maxLength: 21 },
+  number: { ...WRITE, maxLength: 21 },
   contactId: CREATE_REQUIRED,
-  issueDate: CREATE_REQUIRED,
+  issueDate: WRITE_REQUIRED,
   currency: CREATE_REQUIRED,
-  exchangeRate: CREATE,
-  taxMode: { ...CREATE_REQUIRED, values: ['none', 'exclusive'] },
-  memo: { ...CREATE, maxLength: 4000 },
-  lines: CREATE_REQUIRED,
-  'lines.description': CREATE,
-  'lines.quantity': CREATE,
-  'lines.unitPrice': CREATE,
-  'lines.amount': CREATE_REQUIRED,
-  'lines.taxRateId': CREATE,
+  exchangeRate: WRITE,
+  taxMode: { ...WRITE_REQUIRED, values: ['none', 'exclusive'] },
+  memo: { ...WRITE, maxLength: 4000 },
+  lines: WRITE_REQUIRED,
+  'lines.description': WRITE,
+  'lines.quantity': WRITE,
+  'lines.unitPrice': WRITE,
+  'lines.amount': WRITE_REQUIRED,
+  'lines.taxRateId': WRITE,
 } as const;
 // A purchase does not give back the amount of a line with its tax, so only a sale is written with
 // amounts that include it (sandbox companies in Canada and the UK, 2026-12-26).
 const SALE_LINE = {
-  taxMode: { ...CREATE_REQUIRED, values: ['none', 'exclusive', 'inclusive'] },
-  'lines.itemId': CREATE_REQUIRED,
+  taxMode: { ...WRITE_REQUIRED, values: ['none', 'exclusive', 'inclusive'] },
+  'lines.itemId': WRITE_REQUIRED,
 } as const;
 const PURCHASE_LINE = {
-  'lines.itemId': { ...CREATE, needs: ['lines.quantity'] },
+  'lines.itemId': { ...WRITE, needs: ['lines.quantity'] },
   'lines.accountId': {
-    ...CREATE,
+    ...WRITE,
     excludes: ['lines.itemId', 'lines.quantity', 'lines.unitPrice'],
   },
 } as const;
 
-/** A document that is read, and created with these fields. */
+/** A document that is read, and written with these fields. */
 const documentOf = (
   read: readonly string[],
   unread: readonly string[],
@@ -289,12 +291,13 @@ const documentOf = (
   ({
     ...TRANSACTION_READS,
     ...KEYED,
+    optimisticConcurrency: true,
     createModes: ['posted'],
     fields: { ...readOnly(read, unread), ...DOCUMENT_WRITES, ...writes },
   }) as const;
 
 const OWED = [...DOCUMENT, 'dueDate'];
-const OWED_WRITES = { dueDate: CREATE } as const;
+const OWED_WRITES = { dueDate: WRITE } as const;
 export const INVOICE = documentOf(OWED, UNREAD_DOCUMENT, {
   ...OWED_WRITES,
   ...SALE_LINE,
@@ -367,32 +370,33 @@ export const BILL_PAYMENT = paidOf({
   'allocations.documentType': { ...CREATE_REQUIRED, values: ['bill'] },
 });
 
-// A journal entry is created and deleted, never changed (sandbox, 2026-12-20: the delete does not
-// check the SyncToken, so there is no optimistic concurrency). Every entry is posted. A tax rate
-// on a line is dropped in the US with no error, so it is not written.
+// Every journal entry is posted. One that is changed keeps its currency. The delete does not check the
+// SyncToken (sandbox, 2026-12-20), so the connector compares it with the record that it read. A tax
+// rate on a line is dropped in the US with no error, so it is not written.
 export const JOURNAL_ENTRY = {
   ...TRANSACTION_READS,
   ...KEYED,
+  optimisticConcurrency: true,
   createModes: ['posted'],
   fields: {
     ...readOnly(
       [...RECORD, 'lines.id', 'lines.taxRateId', 'lines.taxAmount'],
       [],
     ),
-    number: { ...CREATE, maxLength: 21 },
-    date: CREATE_REQUIRED,
+    number: { ...WRITE, maxLength: 21 },
+    date: WRITE_REQUIRED,
     currency: CREATE_REQUIRED,
-    exchangeRate: CREATE,
-    memo: { ...CREATE, maxLength: 4000 },
-    lines: CREATE_REQUIRED,
-    'lines.accountId': CREATE_REQUIRED,
-    'lines.side': CREATE_REQUIRED,
-    'lines.amount': CREATE_REQUIRED,
-    'lines.description': CREATE,
-    'lines.contactId': CREATE,
-    'lines.tracking': CREATE,
-    'lines.tracking.categoryId': CREATE,
-    'lines.tracking.optionId': CREATE,
+    exchangeRate: WRITE,
+    memo: { ...WRITE, maxLength: 4000 },
+    lines: WRITE_REQUIRED,
+    'lines.accountId': WRITE_REQUIRED,
+    'lines.side': WRITE_REQUIRED,
+    'lines.amount': WRITE_REQUIRED,
+    'lines.description': WRITE,
+    'lines.contactId': WRITE,
+    'lines.tracking': WRITE,
+    'lines.tracking.categoryId': WRITE,
+    'lines.tracking.optionId': WRITE,
   },
 } as const;
 

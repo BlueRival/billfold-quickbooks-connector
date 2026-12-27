@@ -190,7 +190,8 @@ connector keeps and the unified model are in the core repository, https://github
   - Change Data Capture leaves out a change made in the second `changedSince` names, so the connector sends it one
     second early.
   - A transaction delete does not check the SyncToken. The connector reads the record first, which also answers
-    `not_found` (fault 610) before anything is sent. Transactions therefore have no optimistic concurrency on delete.
+    `not_found` (fault 610) before anything is sent, and compares its SyncToken with the version that the host expects
+    (issue 14).
   - Without multicurrency, a transaction sent in another currency or at another rate is saved in the home currency
     with no rate and no error, and a rate of 1 reads back as nothing. Inspection lists the home currency only and
     `exchangeRate` as not writable.
@@ -253,3 +254,28 @@ From calls to the US and the UK sandbox companies.
 - An account that is not there is fault 2500, which does not say which one, so each is read first.
 - A price is kept to 7 decimal places, and a longer one is rounded.
 - An update reads the item first, because the accounts it already has decide what a change can hold.
+
+## Changes of documents and journal entries, decided 2026-12-26 (issue 14)
+
+From calls to the US, the Canadian and the UK sandbox companies. A change is a sparse update.
+
+- It keeps what it does not name: the lines, the tax, the exchange rate and the due date, also when the date changes. A
+  stale SyncToken is fault 5010, for every type.
+- The lines it names replace all lines. No line needs its old Id. An empty list is fault 2250.
+- New lines come with an empty `TxnTaxDetail`. Without it QuickBooks keeps the old tax with no error (a UK invoice of 100
+  plus 20 changed to 40 came to 60), or refuses other tax codes (faults 3060 and 6000). With it the tax was right for the
+  same code, another code, no tax and two codes, in Canada and the UK. In the US the tax code of the document takes its
+  place.
+- A bill and a vendor credit always name their vendor (fault 2020), so every change of a document names its contact.
+- The contact is not changed. QuickBooks allows it, but takes the payments off the document and leaves the address of the
+  first customer on it.
+- The currency is not changed. In a UK company it is fault 6000 for a document in the home currency, and a US company
+  ignores it with no error.
+- An empty `PrivateNote` clears the memo. An empty `DocNumber` clears the number of a journal entry, and leaves that of a
+  document as it was with no error, so it is refused there.
+- A document with something that this connector does not write keeps its lines: a class, a discount, a line with only a
+  description. So does a journal entry with tax. New lines would remove them with no error.
+- A voided document is not changed. The memo that QuickBooks sets is all that shows the void, and new lines give the
+  document an amount again.
+- A document can come to less than what was paid on it. QuickBooks then keeps the rest of the payment as not used.
+- Payments have no change in the unified model.
