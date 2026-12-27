@@ -5,7 +5,8 @@
 // A refusal names the field it is about by its QuickBooks name; each entity's table turns it into
 // the unified path.
 
-import { ok } from '@billfold/server/connector';
+import type { UpdateOptions } from '@billfold/server';
+import { createError, err, ok } from '@billfold/server/connector';
 import type {
   CallContext,
   HttpRequest,
@@ -161,12 +162,12 @@ export interface Deletable {
 /**
  * Deletes a transaction. The delete carries its Id and SyncToken. Sandbox, 2026-12-20: the
  * SyncToken is not checked, so it is read first; that read also tells a missing record (fault 610)
- * before anything is sent.
+ * before anything is sent. The version that the host expects is compared with it.
  */
 export async function deleteOne(
   ctx: CallContext,
   { settings, entity, version }: Deletable,
-  id: string,
+  { id, expectedVersion }: { readonly id: string } & UpdateOptions,
 ): Promise<Result<void>> {
   const operation = `${entity}.delete`;
   const token = await readOne(ctx, {
@@ -177,6 +178,9 @@ export async function deleteOne(
   });
   if (!token.ok) {
     return token;
+  }
+  if ((expectedVersion ?? token.value) !== token.value) {
+    return err(createError('conflict'));
   }
   const body = { Id: id, SyncToken: token.value };
   const request = writeOf(settings, ctx, { path: entity, operation, body });

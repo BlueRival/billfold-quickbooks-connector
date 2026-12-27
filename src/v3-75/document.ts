@@ -1,17 +1,17 @@
-// Reads, creates and deletes invoices, credit notes, bills and vendor credits.
+// Reads, creates, changes and deletes invoices, credit notes, bills and vendor credits.
 // Written from:
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/invoice
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/creditmemo
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/bill
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/vendorcredit
 
-import { ok } from '@billfold/server/connector';
+import { createError, err, ok } from '@billfold/server/connector';
 import type {
   CallContext,
   HandlerOf,
   Result,
 } from '@billfold/server/connector';
-import type { CreateOptions } from '@billfold/server';
+import type { CreateOptions, UpdateOptions } from '@billfold/server';
 import type { Settings } from '../options';
 import {
   billFrom,
@@ -19,16 +19,24 @@ import {
   invoiceFrom,
   vendorCreditFrom,
 } from './map/document';
-import { documentBody, PURCHASE, SALE } from './map/document-body';
-import type { Deal, DocumentWrite } from './map/document-body';
+import {
+  contactTo,
+  documentBody,
+  headOf,
+  PURCHASE,
+  SALE,
+} from './map/document-body';
+import type { Deal, DocumentChange, DocumentWrite } from './map/document-body';
+import { lostOf, withLines } from './map/document-change';
+import type { Current } from './map/document-change';
 import { documentTax } from './map/document-tax';
 import type { TaxBooks } from './map/document-tax';
 import { deletedOf } from './deleted';
-import { getOf, listOf } from './reads';
+import { getOf, listOf, readOne } from './reads';
 import { checkReferences } from './references';
 import { codesOf, ratesOf } from './tax';
-import { createOne, deleteOne } from './writes';
-import type { Body, Writable } from './writes';
+import { changeOne, createOne, deleteOne } from './writes';
+import type { Body, Changeable, Writable } from './writes';
 import {
   BillQueryResponse,
   BillResponse,
@@ -84,7 +92,7 @@ async function taxBooks(
   return rates.ok ? ok({ codes: codes.value, rates: rates.value }) : rates;
 }
 
-/** The record to create. */
+/** The record to create, or the document that new lines make. */
 async function bodyOf(
   ctx: CallContext,
   [settings, deal]: readonly [Settings, Deal],
@@ -117,6 +125,57 @@ function creatorOf<R>(target: Writable<R>, deal: Deal) {
   };
 }
 
+/** The fields of a sparse update, or why the change cannot be written. */
+async function changedBody(
+  ctx: CallContext,
+  books: readonly [Settings, Deal],
+  [changes, current]: readonly [DocumentChange, Current],
+): Promise<Result<Body>> {
+  const issues = lostOf(changes, current);
+  if (issues.length > 0) {
+    return err(createError('rejected', { reason: 'other', issues }));
+  }
+  if (changes.lines === undefined) {
+    const contact = contactTo(current.contactId, books[1]);
+    return ok({ ...contact.body, ...headOf(changes) });
+  }
+  const input = withLines(changes, changes.lines, current);
+  const body = await bodyOf(ctx, books, input);
+  if (!body.ok) {
+    return body;
+  }
+  const named = await checkReferences(ctx, books, input);
+  return named.ok ? ok({ TxnTaxDetail: {}, ...body.value }) : named;
+}
+
+type Changer<R> = (
+  ctx: CallContext,
+  id: string,
+  ...rest: readonly [changes: DocumentChange, options: UpdateOptions]
+) => Promise<Result<R>>;
+
+/** Changes a document of one entity, or refuses it before the change is sent. */
+const changerOf =
+  <R extends Current>(target: Changeable<R>, deal: Deal): Changer<R> =>
+  async (ctx, id, ...[changes, options]) => {
+    const { settings, entity, saved } = target;
+    const current = await readOne(ctx, {
+      settings,
+      path: `${entity}/${encodeURIComponent(id)}`,
+      operation: `${entity}.update`,
+      schema: saved,
+    });
+    if (!current.ok) {
+      return current;
+    }
+    const pair = [changes, current.value] as const;
+    const body = await changedBody(ctx, [settings, deal], pair);
+    const { expectedVersion = current.value.version } = options;
+    return body.ok
+      ? await changeOne(ctx, target, { id, expectedVersion, body: body.value })
+      : body;
+  };
+
 export function invoicesOf(settings: Settings): HandlerOf<'invoice'> {
   const target = {
     settings,
@@ -138,7 +197,9 @@ export function invoicesOf(settings: Settings): HandlerOf<'invoice'> {
     listDeleted: deletedOf(settings, 'Invoice'),
     get: getOf(target),
     create: creatorOf(target, SALE),
-    delete: async (ctx, id) => await deleteOne(ctx, target, id),
+    update: changerOf(target, SALE),
+    delete: async (ctx, id, options) =>
+      await deleteOne(ctx, target, { id, ...options }),
   };
 }
 
@@ -165,7 +226,9 @@ export function creditNotesOf(settings: Settings): HandlerOf<'credit_note'> {
     listDeleted: deletedOf(settings, 'CreditMemo'),
     get: getOf(target),
     create: creatorOf(target, SALE),
-    delete: async (ctx, id) => await deleteOne(ctx, target, id),
+    update: changerOf(target, SALE),
+    delete: async (ctx, id, options) =>
+      await deleteOne(ctx, target, { id, ...options }),
   };
 }
 
@@ -190,7 +253,9 @@ export function billsOf(settings: Settings): HandlerOf<'bill'> {
     listDeleted: deletedOf(settings, 'Bill'),
     get: getOf(target),
     create: creatorOf(target, PURCHASE),
-    delete: async (ctx, id) => await deleteOne(ctx, target, id),
+    update: changerOf(target, PURCHASE),
+    delete: async (ctx, id, options) =>
+      await deleteOne(ctx, target, { id, ...options }),
   };
 }
 
@@ -219,6 +284,8 @@ export function vendorCreditsOf(
     listDeleted: deletedOf(settings, 'VendorCredit'),
     get: getOf(target),
     create: creatorOf(target, PURCHASE),
-    delete: async (ctx, id) => await deleteOne(ctx, target, id),
+    update: changerOf(target, PURCHASE),
+    delete: async (ctx, id, options) =>
+      await deleteOne(ctx, target, { id, ...options }),
   };
 }

@@ -1,4 +1,4 @@
-// A new unified invoice, credit note, bill or vendor credit to its QuickBooks record.
+// A unified invoice, credit note, bill or vendor credit, new or changed, to its QuickBooks record.
 // Written from:
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/invoice
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/creditmemo
@@ -13,8 +13,10 @@
 import { fromMinorUnits, MinorAmount } from '@billfold/server';
 import type {
   CreditNoteCreate,
+  CreditNoteUpdate,
   DocumentLineWrite,
   InvoiceCreate,
+  InvoiceUpdate,
 } from '@billfold/server';
 import { createError, err, ok } from '@billfold/server/connector';
 import type { Result } from '@billfold/server/connector';
@@ -26,6 +28,7 @@ import type { RateTax } from './inclusive';
 
 // An invoice and a bill have the same fields, and so do a credit note and a vendor credit.
 export type DocumentWrite = InvoiceCreate | CreditNoteCreate;
+export type DocumentChange = InvoiceUpdate | CreditNoteUpdate;
 
 interface Built {
   readonly body: Body;
@@ -186,7 +189,7 @@ const taxLines = (taxes: readonly RateTax[], show: Show): Body => ({
   },
 });
 
-function contactTo(contactId: string, deal: Deal): Built {
+export function contactTo(contactId: string, deal: Deal): Built {
   const parts = idParts(contactId, [deal.role]);
   return parts === undefined
     ? { body: {}, issues: [{ path: 'contactId', message: NOT_OURS }] }
@@ -194,12 +197,11 @@ function contactTo(contactId: string, deal: Deal): Built {
 }
 
 /** The fields of the document itself. Only invoices and bills have a due date. */
-function headOf(input: DocumentWrite): Body {
+export function headOf(input: DocumentChange): Body {
   return {
     ...textOf('DocNumber', input.number),
-    TxnDate: input.issueDate,
+    ...textOf('TxnDate', input.issueDate),
     ...textOf('DueDate', 'dueDate' in input ? input.dueDate : undefined),
-    CurrencyRef: { value: input.currency },
     ...numberOf('ExchangeRate', input.exchangeRate),
     ...textOf('PrivateNote', input.memo),
   };
@@ -241,6 +243,7 @@ export function documentBody(
   }
   return ok({
     ...contact.body,
+    CurrencyRef: { value: input.currency },
     ...headOf(input),
     ...tax.body,
     ...(tax.taxes === undefined ? {} : taxLines(tax.taxes, show.value)),

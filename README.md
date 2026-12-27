@@ -86,8 +86,12 @@ documents, not yet with a webhook that Intuit sent.
 
 - Accounts and contacts are read, created, changed and archived. An account's type is set on create only, and so are a
   contact's role, currency and addresses. A contact's tax number is not read or written.
-- Invoices, bills, credit notes, vendor credits, payments, bill payments and journal entries are read, created and
-  deleted. They are not changed, and each is posted as it is created.
+- Invoices, bills, credit notes, vendor credits and journal entries are read, created, changed and deleted. Payments and
+  bill payments are read, created and deleted. Each is posted as it is created.
+- A change of a document or a journal entry keeps its currency, and a document keeps its contact. New lines replace all
+  lines. They are refused for a document that has a class, a discount or a line with only a description, and for a
+  journal entry with tax, because this connector does not write those and they would be lost. A document that was voided
+  is not changed, and the number of a document can be replaced, not removed.
 - A new document can have tax on top of its amounts, with a tax rate on its lines. In a US company, invoices and credit
   notes only, with one tax rate for the whole document. Outside the US, QuickBooks needs a tax rate on every line.
 - Amounts that include tax are written on invoices and credit notes outside the US only. QuickBooks does not give such

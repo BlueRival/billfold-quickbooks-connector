@@ -1,12 +1,19 @@
-// Reads, creates and deletes journal entries.
+// Reads, creates, changes and deletes journal entries.
 // Written from https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/journalentry
+// Sandbox companies in the US and the UK, 2026-12-26: a sparse update keeps what it does not name, and
+// the lines it names replace all lines. The tax of a line is not written, so new lines would take it
+// away, and an entry that has some keeps its lines.
 
-import type { HandlerOf } from '@billfold/server/connector';
+import type { JournalEntry, JournalEntryUpdate } from '@billfold/server';
+import { createError, err, ok } from '@billfold/server/connector';
+import type { HandlerOf, Result } from '@billfold/server/connector';
 import type { Settings } from '../options';
-import { journalEntryBody, journalEntryFrom } from './map/journal';
+import { journalEntryBody, journalEntryFrom, journalHead } from './map/journal';
+import { NOT_TAXABLE } from './map/tax';
 import { deletedOf } from './deleted';
-import { getOf, listOf } from './reads';
-import { createOne, deleteOne } from './writes';
+import { getOf, listOf, readOne } from './reads';
+import { changeOne, createOne, deleteOne } from './writes';
+import type { Body, Changeable } from './writes';
 import {
   JournalEntryQueryResponse,
   JournalEntryResponse,
@@ -34,6 +41,50 @@ const ENTITIES = [
   },
 ];
 
+const TAXED = 'The lines of an entry with tax cannot be replaced here.';
+
+/** The fields of a sparse update of an entry. */
+function changedBody(
+  changes: JournalEntryUpdate,
+  { date, currency, lines }: JournalEntry,
+): Result<Body> {
+  if (changes.lines === undefined) {
+    return ok(journalHead(changes));
+  }
+  if (lines.some(({ taxRateId = NOT_TAXABLE }) => taxRateId !== NOT_TAXABLE)) {
+    const issues = [{ path: 'lines', message: TAXED }];
+    return err(createError('rejected', { reason: 'other', issues }));
+  }
+  return journalEntryBody({
+    date,
+    ...changes,
+    currency,
+    lines: changes.lines,
+    post: true,
+  });
+}
+
+const changerOf =
+  (
+    target: Changeable<JournalEntry>,
+  ): NonNullable<HandlerOf<'journal_entry'>['update']> =>
+  async (ctx, ...[id, changes, options]) => {
+    const current = await readOne(ctx, {
+      settings: target.settings,
+      path: `journalentry/${encodeURIComponent(id)}`,
+      operation: 'journalentry.update',
+      schema: SAVED,
+    });
+    if (!current.ok) {
+      return current;
+    }
+    const body = changedBody(changes, current.value);
+    const { expectedVersion = current.value.version } = options;
+    return body.ok
+      ? await changeOne(ctx, target, { id, expectedVersion, body: body.value })
+      : body;
+  };
+
 export function journalEntriesOf(
   settings: Settings,
 ): HandlerOf<'journal_entry'> {
@@ -56,6 +107,8 @@ export function journalEntriesOf(
         ? await createOne(ctx, target, { body: body.value, ...options })
         : body;
     },
-    delete: async (ctx, id) => await deleteOne(ctx, target, id),
+    update: changerOf(target),
+    delete: async (ctx, id, options) =>
+      await deleteOne(ctx, target, { id, ...options }),
   };
 }

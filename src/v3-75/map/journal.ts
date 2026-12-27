@@ -14,6 +14,7 @@ import {
 } from '@billfold/server';
 import type {
   JournalEntryCreate,
+  JournalEntryUpdate,
   JournalLineWrite,
   Side,
   TrackingRef,
@@ -188,6 +189,19 @@ function linesTo(input: JournalEntryCreate): Result<readonly Built[]> {
   return ok(built);
 }
 
+/** The fields of the entry itself that are given. */
+export const journalHead = ({
+  number,
+  date,
+  exchangeRate,
+  memo,
+}: JournalEntryUpdate): Body => ({
+  ...(number === undefined ? {} : { DocNumber: number }),
+  ...(date === undefined ? {} : { TxnDate: date }),
+  ...(exchangeRate === undefined ? {} : { ExchangeRate: Number(exchangeRate) }),
+  ...(memo === undefined ? {} : { PrivateNote: memo }),
+});
+
 /**
  * The JournalEntry to create. Every entry QuickBooks keeps is posted, so core has already refused
  * a draft, and a tax rate on a line, which the capabilities list as not writable.
@@ -201,15 +215,9 @@ export function journalEntryBody(input: JournalEntryCreate): Result<Body> {
   if (issues.length > 0) {
     return err(createError('validation_failed', { issues }));
   }
-  const { number, exchangeRate, memo } = input;
   return ok({
-    ...(number === undefined ? {} : { DocNumber: number }),
-    TxnDate: input.date,
+    ...journalHead(input),
     CurrencyRef: { value: input.currency },
-    ...(exchangeRate === undefined
-      ? {}
-      : { ExchangeRate: Number(exchangeRate) }),
-    ...(memo === undefined ? {} : { PrivateNote: memo }),
     Line: lines.value.map(line => line.body),
   });
 }

@@ -1,0 +1,257 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/creditmemo",
+  "operation": "update",
+  "input": {
+    "number": "N-2",
+    "issueDate": "2026-11-13",
+    "exchangeRate": "1.6",
+    "taxMode": "exclusive",
+    "memo": "Corrected",
+    "lines": [
+      {
+        "description": "Weekly mowing",
+        "itemId": "4",
+        "quantity": "4",
+        "unitPrice": "25",
+        "amount": 10000,
+        "tracking": [],
+        "taxRateId": "5"
+      }
+    ]
+  },
+  "before": [
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "CreditMemo": {
+          "Id": "130",
+          "SyncToken": "3",
+          "DocNumber": "N-1",
+          "TxnDate": "2026-11-13",
+          "DueDate": "2026-12-13",
+          "CurrencyRef": {
+            "value": "USD",
+            "name": "United States Dollar"
+          },
+          "ExchangeRate": 1.5,
+          "CustomerRef": {
+            "value": "58",
+            "name": "Green Acres"
+          },
+          "PrivateNote": "Gate code 1234",
+          "DepartmentRef": {
+            "value": "2"
+          },
+          "Line": [
+            {
+              "Id": "1",
+              "LineNum": 1,
+              "Description": "Weekly mowing",
+              "Amount": 100,
+              "DetailType": "SalesItemLineDetail",
+              "SalesItemLineDetail": {
+                "ItemRef": {
+                  "value": "4",
+                  "name": "Lawn Care"
+                },
+                "ItemAccountRef": {
+                  "value": "79",
+                  "name": "Sales"
+                },
+                "UnitPrice": 25,
+                "Qty": 4,
+                "TaxCodeRef": {
+                  "value": "5"
+                }
+              }
+            }
+          ],
+          "TxnTaxDetail": {
+            "TotalTax": 5.0
+          },
+          "TotalAmt": 105.0,
+          "Balance": 105.0,
+          "ApplyTaxAfterDiscount": false,
+          "domain": "QBO",
+          "sparse": false,
+          "MetaData": {
+            "CreateTime": "2026-11-13T10:25:02-08:00",
+            "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+          },
+          "GlobalTaxCalculation": "TaxExcluded"
+        }
+      }
+    },
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "QueryResponse": {
+          "TaxCode": [
+            {
+              "Id": "5",
+              "SyncToken": "0",
+              "Name": "Standard",
+              "Active": true,
+              "Taxable": true,
+              "SalesTaxRateList": {
+                "TaxRateDetail": [
+                  {
+                    "TaxRateRef": {
+                      "value": "5"
+                    },
+                    "TaxTypeApplicable": "TaxOnAmount",
+                    "TaxOrder": 0
+                  }
+                ]
+              },
+              "PurchaseTaxRateList": {
+                "TaxRateDetail": [
+                  {
+                    "TaxRateRef": {
+                      "value": "6"
+                    },
+                    "TaxTypeApplicable": "TaxOnAmount",
+                    "TaxOrder": 0
+                  }
+                ]
+              },
+              "MetaData": {
+                "CreateTime": "2026-11-13T10:25:02-08:00",
+                "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "Customer": {
+          "Id": "58",
+          "SyncToken": "0"
+        }
+      }
+    },
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "Item": {
+          "Id": "4",
+          "SyncToken": "0"
+        }
+      }
+    }
+  ],
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "CreditMemo": {
+        "Id": "130",
+        "SyncToken": "4",
+        "DocNumber": "N-2",
+        "TxnDate": "2026-11-13",
+        "DueDate": "2026-12-13",
+        "CurrencyRef": {
+          "value": "USD",
+          "name": "United States Dollar"
+        },
+        "ExchangeRate": 1.6,
+        "CustomerRef": {
+          "value": "58",
+          "name": "Green Acres"
+        },
+        "PrivateNote": "Corrected",
+        "DepartmentRef": {
+          "value": "2"
+        },
+        "Line": [
+          {
+            "Id": "5",
+            "LineNum": 1,
+            "Description": "Weekly mowing",
+            "Amount": 100,
+            "DetailType": "SalesItemLineDetail",
+            "SalesItemLineDetail": {
+              "ItemRef": {
+                "value": "4",
+                "name": "Lawn Care"
+              },
+              "ItemAccountRef": {
+                "value": "79",
+                "name": "Sales"
+              },
+              "UnitPrice": 25,
+              "Qty": 4,
+              "TaxCodeRef": {
+                "value": "5"
+              }
+            }
+          }
+        ],
+        "TxnTaxDetail": {
+          "TotalTax": 5.0
+        },
+        "TotalAmt": 105.0,
+        "Balance": 105.0,
+        "ApplyTaxAfterDiscount": false,
+        "domain": "QBO",
+        "sparse": false,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        },
+        "GlobalTaxCalculation": "TaxExcluded"
+      }
+    }
+  },
+  "request": {
+    "Id": "1",
+    "SyncToken": "3",
+    "sparse": true,
+    "TxnTaxDetail": {},
+    "CustomerRef": {
+      "value": "58"
+    },
+    "DocNumber": "N-2",
+    "TxnDate": "2026-11-13",
+    "CurrencyRef": {
+      "value": "USD"
+    },
+    "ExchangeRate": 1.6,
+    "PrivateNote": "Corrected",
+    "Line": [
+      {
+        "Amount": 100,
+        "Description": "Weekly mowing",
+        "DetailType": "SalesItemLineDetail",
+        "SalesItemLineDetail": {
+          "ItemRef": {
+            "value": "4"
+          },
+          "Qty": 4,
+          "UnitPrice": 25,
+          "TaxCodeRef": {
+            "value": "5"
+          }
+        }
+      }
+    ],
+    "GlobalTaxCalculation": "TaxExcluded"
+  }
+}
