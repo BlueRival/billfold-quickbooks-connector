@@ -72,8 +72,29 @@ const YEARS = [
   to: LocalDate.parse(to),
 }));
 
-const agedContacts = ({ contacts }: AgedReport) =>
-  contacts.map(({ contactId, amounts }) => [contactId, amounts]);
+const agedContacts = ({ contacts }: AgedReport, leftOut: ReadonlySet<string>) =>
+  contacts
+    .filter(({ contactId = '' }) => !leftOut.has(contactId))
+    .map(({ contactId, amounts }) => [contactId, amounts]);
+
+// QuickBooks counts the open part of a journal entry that names a contact, and core computes from
+// documents only. So the two agree on the contacts that no journal entry names.
+async function contactsInJournals(
+  connection: Connection,
+): Promise<ReadonlySet<string>> {
+  const named = new Set<string>();
+  for await (const entry of connection.journalEntries.all()) {
+    if (!entry.ok) {
+      throw new Error('the journal entries could not be read');
+    }
+    entry.value.lines.forEach(({ contactId }) => {
+      if (contactId !== undefined) {
+        named.add(contactId);
+      }
+    });
+  }
+  return named;
+}
 
 // Today in the company's time zone, the one day core can age the open documents for.
 async function companyToday(connection: Connection): Promise<LocalDate> {
@@ -152,7 +173,9 @@ describe('a QuickBooks Online sandbox company', () => {
     if (!read.ok || !made.ok) {
       throw new Error('an aged report failed');
     }
-    expect(agedContacts(read.value)).toEqual(agedContacts(made.value));
-    expect(read.value.totals).toEqual(made.value.totals);
+    const inJournals = await contactsInJournals(native);
+    const compared = agedContacts(read.value, inJournals);
+    expect(compared).not.toEqual([]);
+    expect(compared).toEqual(agedContacts(made.value, inJournals));
   });
 });

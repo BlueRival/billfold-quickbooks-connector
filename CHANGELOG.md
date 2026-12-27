@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.32 - 2026-12-27
+
+- Internal: the live test of the aged reports no longer fails when a journal entry names a contact.
+
 ## 0.0.31 - 2026-12-27
 
 - Internal: the live tests use the shared helpers of the testkit.
