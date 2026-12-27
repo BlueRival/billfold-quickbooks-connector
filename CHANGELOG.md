@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.26 - 2026-12-27
+
+- Added: change invoices, bills, credit notes, vendor credits and journal entries.
+
 ## 0.0.25 - 2026-12-27
 
 - Internal: the recorder of the live tests reads an answer once.
