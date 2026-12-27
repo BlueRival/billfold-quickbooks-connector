@@ -10,6 +10,7 @@ import {
   ItemCreate,
   JournalEntryCreate,
   PaymentCreate,
+  TrackingOptionCreate,
   VendorCreditCreate,
 } from '@billfold/server';
 import type { CallContext, HttpResponse } from '@billfold/server/connector';
@@ -105,6 +106,16 @@ const CREATES: readonly (readonly [string, Create, readonly HttpResponse[]])[] =
           options,
         ),
       [PAID_FROM],
+    ],
+    [
+      'tracking_option',
+      async ctx =>
+        await objects.tracking_option?.create?.(
+          ctx,
+          TrackingOptionCreate.parse({ categoryId: 'class', name: 'East' }),
+          options,
+        ),
+      [],
     ],
     [
       'invoice',

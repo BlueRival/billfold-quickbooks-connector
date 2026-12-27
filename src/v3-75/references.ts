@@ -18,9 +18,12 @@ import { z } from 'zod';
 import type { Settings } from '../options';
 import { idParts } from './map/common';
 import type { Deal, DocumentWrite } from './map/document-body';
+import type { Kind } from './map/tracking';
 import { readOne } from './reads';
 
-type Entity = 'customer' | 'vendor' | 'item' | 'account' | 'taxcode';
+type Entity =
+  | ('customer' | 'vendor' | 'item' | 'account' | 'taxcode')
+  | ('class' | 'department');
 
 /** One record the input names: where, which, and what the refusal says. */
 interface Named {
@@ -36,6 +39,8 @@ const RECORD: Readonly<Record<Entity, string>> = {
   item: 'Item',
   account: 'Account',
   taxcode: 'TaxCode',
+  class: 'Class',
+  department: 'Department',
 };
 
 // Only that the record is there is read, so a record the unified model leaves out still counts.
@@ -125,6 +130,32 @@ export async function checkParent(
           },
         ];
   return await checkNamed(ctx, settings, named);
+}
+
+/** Refuses a parent of a tracking option that is not there, or is of another category. A department
+ * under one that is not there is refused with fault 610, as if it were missing itself (sandbox,
+ * 2026-12-27). */
+export async function checkTrackingParent(
+  ctx: CallContext,
+  settings: Settings,
+  { kind, parentId }: { readonly kind: Kind; readonly parentId?: string },
+): Promise<Result<void>> {
+  if (parentId === undefined) {
+    return ok(undefined);
+  }
+  const path = 'parentId';
+  const message = 'No option of this category has this id.';
+  const parts = idParts(parentId, [kind]);
+  return parts === undefined
+    ? err(
+        createError('rejected', {
+          reason: 'other',
+          issues: [{ path, message }],
+        }),
+      )
+    : await checkNamed(ctx, settings, [
+        { path, entity: kind, id: parts.id, message },
+      ]);
 }
 
 /** The records that one side of an item names. */

@@ -10,7 +10,7 @@
 import type { ItemType, ItemUpdate } from '@billfold/server';
 import type { JsonValue } from '@billfold/server/connector';
 import type { Body } from '../writes';
-import { activeOf } from './common';
+import { activeOf, nameIssues } from './common';
 import type { Issue } from './common';
 
 const SENT_TYPES: Readonly<Record<ItemType, string>> = {
@@ -117,14 +117,7 @@ export function lostOf(
     return [{ path: 'sales.accountId', message }];
   }
   return [
-    ...(/[:\t\n\r]/u.test(input.name ?? '')
-      ? [
-          {
-            path: 'name',
-            message: 'A name cannot have a colon, a tab or a line break.',
-          },
-        ]
-      : []),
+    ...nameIssues(input.name),
     ...(isSold ? [] : unsoldOf(input)),
     ...(isBought ? [] : unboughtOf(input)),
   ];

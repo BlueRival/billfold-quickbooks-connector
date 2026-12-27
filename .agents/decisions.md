@@ -13,7 +13,7 @@ connector keeps and the unified model are in the core repository, https://github
 - Environments: sandbox and production base URLs, chosen by a `choice` config field `environment`.
 - Contacts: Customer and Vendor are separate entities. `contactRoles: separate`; ids composed as `customer:<id>`,
   `vendor:<id>`.
-- Objects: Account, Customer, Vendor, Item, TaxCode/TaxRate (read), Class, Department (tracking, read), Invoice,
+- Objects: Account, Customer, Vendor, Item, TaxCode/TaxRate (read), Class, Department (tracking), Invoice,
   CreditMemo, Payment, Bill, VendorCredit, BillPayment, JournalEntry.
 - Kinds with no unified equivalent, left out of lists and `not_found` on `get` (decided on BlueRival/billfold#7): Non-Posting accounts
   (any AccountType the account map does not name), and items of the types Category, Group, Bundle, Other Charge,
@@ -163,6 +163,13 @@ connector keeps and the unified model are in the core repository, https://github
 - Archiving with other changes (issue 18, sandbox, 2026-12-26): an update that sends Active false keeps nothing else
   of an account, a vendor or an item, and reports no error; a customer keeps it. So the other changes are sent first,
   and the archiving follows in an update of its own. When the second fails, the first stays and the host gets the error.
+- Classes and departments (issue 45, sandbox, 2026-12-27; both behave the same unless it says so): `ParentRef` alone makes a record
+  a part of another one. An update needs the name, also a sparse one (2020), so the record is read first and its name is sent.
+  Archiving adds " (deleted)" to the name and keeps other changes sent with it; restoring takes the addition away. A name
+  of more than 90 characters is cut when it is archived. A change of an archived record that does not restore it is
+  refused as `record_inactive`, since QuickBooks refuses it (6000) or ignores it. A record with others under it cannot be
+  archived: 800 for a class and 2010 for a department are `record_in_use`. A colon in a new name makes a second record, so
+  it is refused before anything is sent. The answer to a new department has no `MetaData`, so that answer has no times. A record cannot move back to the top: the unified model has no way to ask for it.
 - Fault fields (BlueRival/billfold#7 item 5): a refusal names its field in `element`, by the QuickBooks name (seen in the sandbox: Name,
   AcctNum, ParentRef.value, DisplayName, PrimaryEmailAddr). Each writable entity has a table from that name to the
   unified path, built from the same list that writes the body, and the error's `issues` carry that path. An element

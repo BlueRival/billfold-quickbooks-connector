@@ -70,6 +70,13 @@ const BY_CODE: Readonly<Record<string, Classification>> = {
     reason: 'record_in_use',
     vendorCode: '6220',
   },
+  // A class with others under it cannot be made inactive (sandbox, 2026-12-27).
+  '800': {
+    kind: 'error',
+    code: 'rejected',
+    reason: 'record_in_use',
+    vendorCode: '800',
+  },
   // The company has as many accounts as its plan allows; the message says to upgrade.
   '-11283': {
     kind: 'error',
@@ -131,6 +138,20 @@ export function classify({ status, bodyText }: HttpResponse): Classification {
 export const classifyKey: Classifier = response =>
   response.status === 400 && faultCode(response.bodyText) === '2020'
     ? { kind: 'error', code: 'not_found', vendorCode: '2020' }
+    : classify(response);
+
+/**
+ * Classifies the answer to the archiving of a department. One with others under it is refused with
+ * fault 2010, which does not say so (sandbox, 2026-12-27).
+ */
+export const classifyArchive: Classifier = response =>
+  response.status === 400 && faultCode(response.bodyText) === '2010'
+    ? {
+        kind: 'error',
+        code: 'rejected',
+        reason: 'record_in_use',
+        vendorCode: '2010',
+      }
     : classify(response);
 
 /**

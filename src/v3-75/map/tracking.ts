@@ -37,7 +37,7 @@ export function optionFrom(
     present({
       id: `${kind}:${segment.Id}`,
       version: segment.SyncToken,
-      ...timesOf(segment.MetaData),
+      ...(segment.MetaData === undefined ? {} : timesOf(segment.MetaData)),
       status: segment.Active ? 'active' : 'archived',
       categoryId: kind,
       name: segment.Name,

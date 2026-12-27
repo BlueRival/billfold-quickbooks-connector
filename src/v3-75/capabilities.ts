@@ -192,9 +192,23 @@ export const TRACKING_CATEGORY = {
   ),
 } as const;
 
+// A name holds 100 characters (fault 2050). A record keeps its category, and can move under another
+// record but not back to the top (sandbox, 2026-12-27).
 export const TRACKING_OPTION = {
   ...READS,
-  fields: readOnly([...RECORD, 'categoryId', 'name', 'parentId'], []),
+  ...KEYED,
+  optimisticConcurrency: true,
+  fields: {
+    ...readOnly(RECORD, []),
+    categoryId: {
+      ...READ,
+      create: 'required' as const,
+      values: ['class', 'department'],
+    },
+    name: { ...WRITE, create: 'required' as const, maxLength: 100 },
+    parentId: WRITE,
+    status: ARCHIVE,
+  },
 };
 
 // A tax rate is a tax code, and its rate comes from the TaxRate records it names, whose changes do

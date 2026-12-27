@@ -1,5 +1,10 @@
 # Change log
 
+## 0.0.34 - 2026-12-27
+
+- Classes and departments can be created, renamed, moved, archived and restored as tracking options.
+- `@billfold/server` 0.0.78 or later is needed.
+
 ## 0.0.33 - 2026-12-27
 
 - Internal: coverage has a floor of 90 percent, and the tests are no longer counted.
