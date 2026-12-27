@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.24 - 2026-12-27
+
+- Added: create, change and archive items.
+
 ## 0.0.23 - 2026-12-27
 
 - Fixed: changes sent together with archiving an account or a vendor were lost.
