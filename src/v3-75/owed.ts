@@ -14,7 +14,7 @@ import { ok } from '@billfold/server/connector';
 import type { Settings } from '../options';
 import { byIds, safe } from './reads';
 import { AccountQueryResponse } from './vendor/account';
-import type { Line } from './vendor/journal';
+import type { JournalEntry } from './vendor/journal';
 import { JournalEntryQueryResponse } from './vendor/journal';
 
 /** A payment's use of a journal entry, by the entry's id and the QuickBooks id of the contact. */
@@ -48,6 +48,8 @@ export const VENDOR_SIDE: Side = {
 /** Nothing is known about any journal entry. */
 export const NOTHING: Owed = () => undefined;
 
+type Journal = Pick<JournalEntry, 'Id' | 'Line'>;
+
 /** A journal line for a contact: the account and what it adds to what the contact owes. */
 interface Part {
   readonly contactId: string;
@@ -57,7 +59,7 @@ interface Part {
 
 /** The lines of each journal entry that name a contact of the side. */
 function partsOf(
-  journals: readonly { readonly Id: string; readonly Line: readonly Line[] }[],
+  journals: readonly Journal[],
   side: Side,
 ): ReadonlyMap<string, readonly Part[]> {
   return new Map(
@@ -80,18 +82,27 @@ function partsOf(
   );
 }
 
+/** What a journal entry adds to what the contact owes. Below zero when it is owed to the contact. */
+export type Net = (link: Link) => number;
+
 /** What each journal entry is to the contact, from its lines on the side's accounts. */
-const owedFrom =
+const netFrom =
   (
     parts: ReadonlyMap<string, readonly Part[]>,
     accounts: ReadonlySet<string>,
-  ): Owed =>
-  ({ journalId, contactId }) => {
-    const net = (parts.get(journalId) ?? [])
+  ): Net =>
+  ({ journalId, contactId }) =>
+    (parts.get(journalId) ?? [])
       .filter(
         part => part.contactId === contactId && accounts.has(part.accountId),
       )
       .reduce((sum, { owes }) => sum + owes, 0);
+
+/** Which way each journal entry goes. */
+export const owedFrom =
+  (netOf: Net): Owed =>
+  link => {
+    const net = netOf(link);
     return net > 0 ? 1 : net < 0 ? -1 : undefined;
   };
 
@@ -136,10 +147,20 @@ export async function owedOf(
   if (!journals.ok) {
     return journals;
   }
-  const parts = partsOf(journals.value, side);
+  const net = await netsOf(ctx, settings, [side, journals.value]);
+  return net.ok ? ok(owedFrom(net.value)) : net;
+}
+
+/** Works out what journal entries that were read are to a contact. */
+export async function netsOf(
+  ctx: CallContext,
+  settings: Settings,
+  [side, journals]: readonly [Side, readonly Journal[]],
+): Promise<Result<Net>> {
+  const parts = partsOf(journals, side);
   const named = safe(
     [...parts.values()].flat().map(({ accountId }) => accountId),
   );
   const held = await heldOf(ctx, settings, [side, named]);
-  return held.ok ? ok(owedFrom(parts, held.value)) : held;
+  return held.ok ? ok(netFrom(parts, held.value)) : held;
 }

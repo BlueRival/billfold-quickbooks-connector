@@ -334,8 +334,7 @@ const PAYMENT_FIELDS = [
   'unallocated',
 ];
 
-// A payment is created and deleted, never changed, and every one is posted. A line pays an
-// invoice or a bill; how a credit or a journal entry is used is not settled yet. PaymentRefNum
+// A payment is created and deleted, never changed, and every one is posted. PaymentRefNum
 // and DocNumber hold 21 characters (sandbox, 2026-12-19: 22 is fault 6000), PrivateNote 4000. A
 // bill payment names the account it is paid from and pays at least one bill (fault 2020 without
 // a line).
@@ -363,11 +362,17 @@ const paidOf = (writes: Readonly<Record<string, FieldCapability>>) =>
 
 export const PAYMENT = paidOf({
   accountId: CREATE,
-  'allocations.documentType': { ...CREATE_REQUIRED, values: ['invoice'] },
+  'allocations.documentType': {
+    ...CREATE_REQUIRED,
+    values: ['invoice', 'credit_note', 'journal_entry'],
+  },
 });
 export const BILL_PAYMENT = paidOf({
   accountId: CREATE_REQUIRED,
-  'allocations.documentType': { ...CREATE_REQUIRED, values: ['bill'] },
+  'allocations.documentType': {
+    ...CREATE_REQUIRED,
+    values: ['bill', 'vendor_credit', 'journal_entry'],
+  },
 });
 
 // Every journal entry is posted. One that is changed keeps its currency. The delete does not check the
