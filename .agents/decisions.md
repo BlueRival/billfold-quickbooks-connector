@@ -307,3 +307,27 @@ From calls to the US, the UK and the Canadian sandbox companies.
   sign is refused.
 - Credits that come to more than the documents are fault 6000. A document of another contact is fault 620.
 - QuickBooks gives the lines back in an order of its own: what is owed first, and then the credits.
+
+## Refunds, decided 2026-12-27 (issue 49)
+
+From https://developer.intuit.com/app/developer/qbo/docs/workflows/manage-linked-transactions and calls by hand to the US
+sandbox:
+
+- `refund` is a `Purchase` whose lines are all on a receivable account, for a customer. `vendor_refund` is a `Deposit` whose
+  lines are all on a payable account, from one vendor. Every other purchase and deposit is left out.
+- Neither names what ties it to a credit, so the payments of its contact are read: `CustomerRef in (...)` and
+  `VendorRef in (...)` work in a query. Tying a refund changes its `LastUpdatedTime` and its `SyncToken`.
+- A credit memo is paid back by a `Payment` of 0 with a line for the refund and one for the credit, both positive. Money that a
+  payment left unused is paid back by a line for the refund on that payment. A vendor credit is paid back by a
+  `BillPayment` of 0, which still needs its bank account (fault 2020), so the deposit goes into a bank account.
+- A payment that does nothing but tie is left out of the payments. A payment has less unused after a refund. Refunds take
+  from the credits of a payment first, then from the payment.
+- A purchase of `PaymentType` Cash or CreditCard is tied with the type `Expense`, one of Check with `Check`. The other type is
+  fault 610. A new refund is always an expense.
+- Credit memos and payments did not name their receivable account. A new refund uses the first account of that type in
+  the currency.
+- Deleting the money empties the payment of 0 and leaves it there, so that payment is deleted first.
+- `DocNumber` and `CheckNum` hold 21 characters (faults 2050 and 6000).
+- A new refund whose tie is refused is deleted again. When the answer to the tie is lost, a create sent again with its key goes
+  on from there.
+- Webhooks: the table of Intuit's page names `Purchase` and `Deposit`.

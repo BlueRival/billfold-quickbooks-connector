@@ -117,7 +117,7 @@ const ACCOUNTS = AccountQueryResponse.transform(
 );
 
 /** Which of the accounts are of the type the side is owed on. */
-async function heldOf(
+export async function heldOf(
   ctx: CallContext,
   settings: Settings,
   [side, ids]: readonly [Side, readonly string[]],

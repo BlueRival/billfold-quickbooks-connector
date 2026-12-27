@@ -17,6 +17,8 @@ const TRANSACTIONS = [
   ['payment', 'Payment'],
   ['bill_payment', 'BillPayment'],
   ['journal_entry', 'JournalEntry'],
+  ['refund', 'Purchase'],
+  ['vendor_refund', 'Deposit'],
 ] as const;
 
 /** A deleted record as the sandbox returned it on 2026-12-20. */

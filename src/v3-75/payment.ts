@@ -25,7 +25,7 @@ import type {
 import { z } from 'zod';
 import type { Settings } from '../options';
 import { timesOf } from './map/common';
-import type { Issue } from './map/common';
+import type { Issue, Mapped } from './map/common';
 import { billPaymentFrom, paymentFrom } from './map/payment';
 import {
   BILL_PAYMENT as BILL_PAYING,
@@ -41,7 +41,7 @@ import { misfitsOf } from './left';
 import type { Payer } from './left';
 import { CUSTOMER_SIDE, NOTHING, VENDOR_SIDE, owedOf } from './owed';
 import type { Link, Owed, Side } from './owed';
-import { listOf, readOne } from './reads';
+import { listOf, mapped, readOne } from './reads';
 import {
   BillPaymentQueryResponse,
   BillPaymentResponse,
@@ -69,7 +69,7 @@ interface Kind<T extends Txn, R> {
   readonly list: z.ZodType<readonly T[]>;
   readonly one: z.ZodType<T>;
   readonly contactOf: (txn: T) => string;
-  readonly map: (txn: T, owed: Owed) => R | undefined;
+  readonly map: (txn: T, owed: Owed) => Mapped<R>;
 }
 
 /** The journal entries a payment was used for. */
@@ -99,13 +99,8 @@ async function unifiedOf<T extends Txn, R>(
   if (!owed.ok) {
     return owed;
   }
-  const records = txns.map(txn => kind.map(txn, owed.value));
-  const found = records.flatMap(record =>
-    record === undefined ? [] : [record],
-  );
-  return found.length === records.length
-    ? ok(found)
-    : err(createError('response_invalid'));
+  const found = mapped(txns.map(txn => kind.map(txn, owed.value)));
+  return found === undefined ? err(createError('response_invalid')) : ok(found);
 }
 
 async function oneOf<T extends Txn, R>(
@@ -122,14 +117,12 @@ async function oneOf<T extends Txn, R>(
   if (!found.ok) {
     return found;
   }
-  const txn = found.value;
-  const links = linksOf([txn], kind);
-  const owed = await owedOf(ctx, settings, [kind.side, links]);
-  const item = owed.ok ? kind.map(txn, owed.value) : undefined;
-  if (!owed.ok || item === undefined) {
-    return owed.ok ? err(createError('response_invalid')) : owed;
+  const records = await unifiedOf(ctx, [settings, kind], [found.value]);
+  if (!records.ok) {
+    return records;
   }
-  return ok(item);
+  const [record] = records.value;
+  return record === undefined ? err(createError('not_found')) : ok(record);
 }
 
 /** The list and the read of one kind of payment. */
