@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.31 - 2026-12-27
+
+- Internal: the live tests use the shared helpers of the testkit.
+
 ## 0.0.30 - 2026-12-27
 
 - A payment that names a journal entry whose lines cancel out is refused with the right reason, and such an entry no longer counts as owed.
