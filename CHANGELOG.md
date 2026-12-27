@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.25 - 2026-12-27
+
+- Internal: the recorder of the live tests reads an answer once.
+
 ## 0.0.24 - 2026-12-27
 
 - Added: create, change and archive items.
