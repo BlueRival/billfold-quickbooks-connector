@@ -46,6 +46,10 @@ export const PreferencesResponse = z.object({
       HomeCurrency: z.object({ value: z.string() }),
       MultiCurrencyEnabled: z.boolean().optional(),
     }),
+    // PartnerTaxEnabled is there, true or false, in a company with automated sales tax.
+    TaxPrefs: z
+      .object({ PartnerTaxEnabled: z.boolean().optional() })
+      .optional(),
   }),
 });
 export type PreferencesResponse = z.infer<typeof PreferencesResponse>;

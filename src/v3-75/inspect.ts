@@ -117,6 +117,29 @@ function withTax(
   return { ...capabilities, objects };
 }
 
+// Sandbox, 2026-12-27: outside the US a new tax rate has no line of the tax return, and nothing says so. With
+// automated sales tax, QuickBooks hides the rates that an app makes and puts its own in their place
+// (https://developer.intuit.com/hub/blog/2017/12/11/using-quickbooks-online-api-automated-sales-tax).
+function withRates(
+  { objects, ...capabilities }: Capabilities,
+  isOffered: boolean,
+): Capabilities {
+  const { tax_rate: rates } = objects;
+  if (isOffered || rates === undefined) {
+    return { ...capabilities, objects };
+  }
+  const { createKeySeconds: _key, ...entry } = rates;
+  const fields = Object.entries(rates.fields).map(
+    ([name, field]) => [name, { ...field, ...NOT_WRITTEN }] as const,
+  );
+  const tax_rate = {
+    ...entry,
+    operations: rates.operations.filter(one => one !== 'create'),
+    fields: Object.fromEntries(fields),
+  };
+  return { ...capabilities, objects: { ...objects, tax_rate } };
+}
+
 /** What the company can do, from its preferences. */
 function narrowed(
   capabilities: Capabilities,
@@ -146,12 +169,17 @@ export async function inspect(
     return found;
   }
   const { info, preferences } = found.value;
+  const { Country: country } = info.CompanyInfo;
+  const { TaxPrefs } = preferences.Preferences;
   const capabilities = narrowed(
     capabilitiesOf(adapter),
     preferences.Preferences,
   );
   return ok({
     adapterId: adapter.id,
-    capabilities: withTax(capabilities, info.CompanyInfo.Country),
+    capabilities: withRates(
+      withTax(capabilities, country),
+      country === 'US' && TaxPrefs?.PartnerTaxEnabled === undefined,
+    ),
   });
 }

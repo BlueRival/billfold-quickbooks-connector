@@ -233,6 +233,29 @@ describe('the inspection of a QuickBooks company', () => {
     },
   );
 
+  it.each([
+    ['US', {}, true],
+    ['US', { TaxPrefs: { UsingSalesTax: true } }, true],
+    ['US', { TaxPrefs: { PartnerTaxEnabled: true } }, false],
+    ['US', { TaxPrefs: { PartnerTaxEnabled: false } }, false],
+    ['GB', {}, false],
+  ])(
+    'in the country %s with %j, whether a tax rate can be created is %s',
+    async (Country, prefs, isOffered) => {
+      const info = reply({ CompanyInfo: { ...INFO.CompanyInfo, Country } });
+      const CurrencyPrefs = { HomeCurrency: { value: 'USD' } };
+      const body = { Preferences: { CurrencyPrefs, ...prefs } };
+      const found = await inspectWith(body, 200, info);
+      const rates = found.ok
+        ? found.value.capabilities.objects.tax_rate
+        : undefined;
+      expect(rates?.operations.includes('create')).toBe(isOffered);
+      expect(rates?.fields['name']).toMatchObject({
+        create: isOffered ? 'required' : 'unsupported',
+      });
+    },
+  );
+
   // Sandbox, 2026-12-26: a US item drops the tax code it is given, and no error.
   it.each([
     ['US', 'unsupported'],

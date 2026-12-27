@@ -105,7 +105,10 @@ documents, not yet with a webhook that Intuit sent.
   amount.
 - A deposit that also holds other money is not read as a vendor refund. A refund receipt is a sale that is paid back at
   once, and is not read. The list of deleted refunds can name other purchases and deposits that were deleted.
-- Tax rates are read, not yet written. Classes and departments are created and changed as tracking options; the two
+- A tax rate can be created in a US company that does not use automated sales tax, for sales and for the tax authority of a
+  rate that is there already. QuickBooks lets no app change, archive or delete one. Outside the US a new one would be on no
+  line of the tax return, and with automated sales tax QuickBooks replaces it, so there it is not offered.
+- Classes and departments are created and changed as tracking options; the two
   categories are fixed.
 - A new item is a service or a non-inventory item. An inventory item is read and changed, not created, and no item
   becomes one. Each side of an item, its sales and its purchases, needs an account. An item that is only bought has no

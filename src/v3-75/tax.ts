@@ -110,7 +110,23 @@ async function allOf(
     : ok(records);
 }
 
-export function taxRatesOf(settings: Settings): HandlerOf<'tax_rate'> {
+/** The unified rate with this id, in use or not. */
+export async function taxRateOf(
+  ctx: CallContext,
+  settings: Settings,
+  id: string,
+): Promise<Result<UnifiedTaxRate>> {
+  const items = await allOf(ctx, settings, true);
+  if (!items.ok) {
+    return items;
+  }
+  const item = items.value.find(one => one.id === id);
+  return item === undefined ? err(createError('not_found')) : ok(item);
+}
+
+export function taxRatesOf(
+  settings: Settings,
+): Pick<HandlerOf<'tax_rate'>, 'list' | 'get'> {
   return {
     list: async (ctx, query) => {
       if (query.cursor !== undefined) {
@@ -119,15 +135,6 @@ export function taxRatesOf(settings: Settings): HandlerOf<'tax_rate'> {
       const items = await allOf(ctx, settings, query.includeArchived === true);
       return items.ok ? ok({ items: items.value }) : items;
     },
-    get: async (ctx, id) => {
-      const items = await allOf(ctx, settings, true);
-      const item = items.ok
-        ? items.value.find(one => one.id === id)
-        : undefined;
-      if (!items.ok || item === undefined) {
-        return items.ok ? err(createError('not_found')) : items;
-      }
-      return ok(item);
-    },
+    get: async (ctx, id) => await taxRateOf(ctx, settings, id),
   };
 }
