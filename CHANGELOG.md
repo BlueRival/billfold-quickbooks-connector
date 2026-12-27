@@ -1,5 +1,11 @@
 # Change log
 
+## 0.0.36 - 2026-12-27
+
+- Added: read, create and delete refunds of credit notes, unused payments and vendor credits.
+- Fixed: a payment that was used for a refund no longer makes the list of payments fail.
+- Needs `@billfold/server` 0.0.84 or newer.
+
 ## 0.0.35 - 2026-12-27
 
 - Internal: no test calls the vendor.
