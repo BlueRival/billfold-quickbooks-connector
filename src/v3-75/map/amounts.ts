@@ -11,7 +11,7 @@ import type { Report } from '../vendor/report';
 export function minorOf(text: string, currency: CurrencyCode): Result<number> {
   return text === ''
     ? ok(0)
-    : toMinorUnits(text.replace(/^(-?)\./, '$10.'), currency);
+    : toMinorUnits(text.replace(/^(?<sign>-?)\./, '$<sign>0.'), currency);
 }
 
 /** The currency of the report, or nothing when it is not a currency code. */

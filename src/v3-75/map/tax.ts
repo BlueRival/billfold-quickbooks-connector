@@ -41,10 +41,13 @@ const WHOLE = 100n * 10n ** BigInt(SCALE);
 function textOf(total: bigint): string {
   const digits = total.toString().padStart(SCALE + 1, '0');
   const point = digits.length - SCALE;
-  const fraction = digits.slice(point).replace(/0+$/, '');
-  return fraction === ''
+  let end = digits.length;
+  while (end > point && digits.endsWith('0', end)) {
+    end -= 1;
+  }
+  return end === point
     ? digits.slice(0, point)
-    : `${digits.slice(0, point)}.${fraction}`;
+    : `${digits.slice(0, point)}.${digits.slice(point, end)}`;
 }
 
 /** What a rate is charged on, in percent of the amount, or nothing when it is not known. */
