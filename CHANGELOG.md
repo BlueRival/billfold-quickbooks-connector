@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.39 - 2026-12-27
+
+- Internal: Codecov checks the coverage floor of 90 percent.
+
 ## 0.0.38 - 2026-12-27
 
 - Works with `@billfold/server` 0.0.88.
