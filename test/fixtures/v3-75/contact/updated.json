@@ -52,7 +52,7 @@
           "value": "USD",
           "name": "United States Dollar"
         },
-        "Active": true,
+        "Active": false,
         "Taxable": true,
         "Balance": 0,
         "MetaData": {
@@ -68,19 +68,6 @@
     "Id": "3",
     "SyncToken": "1",
     "sparse": true,
-    "Active": false,
-    "DisplayName": "Ada Bakery Two",
-    "CompanyName": "Ada Two Inc",
-    "GivenName": "Ada",
-    "FamilyName": "Stone",
-    "PrimaryEmailAddr": {
-      "Address": "ada2@example.com"
-    },
-    "PrimaryPhone": {
-      "FreeFormNumber": "(555) 555-0102"
-    },
-    "WebAddr": {
-      "URI": "https://two.example.com"
-    }
+    "Active": false
   }
 }

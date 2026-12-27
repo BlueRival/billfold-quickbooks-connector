@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.23 - 2026-12-27
+
+- Fixed: changes sent together with archiving an account or a vendor were lost.
+
 ## 0.0.22 - 2026-12-27
 
 - Added: create invoices and credit notes whose amounts include tax, in companies outside the US.
