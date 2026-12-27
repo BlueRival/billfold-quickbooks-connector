@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.27 - 2026-12-27
+
+- Added: use credits and journal entries in new payments and bill payments.
+
 ## 0.0.26 - 2026-12-27
 
 - Added: change invoices, bills, credit notes, vendor credits and journal entries.
