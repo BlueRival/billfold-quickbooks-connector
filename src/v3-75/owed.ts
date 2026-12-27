@@ -91,12 +91,15 @@ const netFrom =
     parts: ReadonlyMap<string, readonly Part[]>,
     accounts: ReadonlySet<string>,
   ): Net =>
-  ({ journalId, contactId }) =>
-    (parts.get(journalId) ?? [])
+  ({ journalId, contactId }) => {
+    const net = (parts.get(journalId) ?? [])
       .filter(
         part => part.contactId === contactId && accounts.has(part.accountId),
       )
       .reduce((sum, { owes }) => sum + owes, 0);
+    // Lines that cancel out can leave a very small rest, which would say which way the entry goes.
+    return Number(net.toFixed(6));
+  };
 
 /** Which way each journal entry goes. */
 export const owedFrom =
