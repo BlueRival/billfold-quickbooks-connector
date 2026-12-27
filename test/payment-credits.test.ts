@@ -42,34 +42,38 @@ const query = (entity: string, ...records: readonly JsonValue[]) =>
   reply({ QueryResponse: { [entity]: records } });
 
 /** An entry on the account of a contact, as a debit or a credit, and what used it. */
-const entry = (
+const entryLine = (
   posting: 'Debit' | 'Credit',
   amount: number,
-  used: readonly string[] = [],
   type: 'Customer' | 'Vendor' = 'Customer',
-) =>
+) => ({
+  Id: '0',
+  Amount: amount,
+  DetailType: 'JournalEntryLineDetail',
+  JournalEntryLineDetail: {
+    PostingType: posting,
+    AccountRef: { value: '84' },
+    Entity: {
+      Type: type,
+      EntityRef: { value: type === 'Customer' ? '58' : '41' },
+    },
+  },
+});
+const entryOf = (lines: readonly JsonValue[], used: readonly string[] = []) =>
   reply({
     JournalEntry: {
       ...TXN,
       Id: '9',
       LinkedTxn: used.map(TxnType => ({ TxnId: '140', TxnType })),
-      Line: [
-        {
-          Id: '0',
-          Amount: amount,
-          DetailType: 'JournalEntryLineDetail',
-          JournalEntryLineDetail: {
-            PostingType: posting,
-            AccountRef: { value: '84' },
-            Entity: {
-              Type: type,
-              EntityRef: { value: type === 'Customer' ? '58' : '41' },
-            },
-          },
-        },
-      ],
+      Line: lines,
     },
   });
+const entry = (
+  posting: 'Debit' | 'Credit',
+  amount: number,
+  used: readonly string[] = [],
+  type: 'Customer' | 'Vendor' = 'Customer',
+) => entryOf([entryLine(posting, amount, type)], used);
 const heldBy = (type: string) =>
   query('Account', {
     Id: '84',
@@ -283,6 +287,18 @@ describe('what is left of a journal entry', () => {
     [
       'has nothing on the account of the customer',
       [entry('Debit', 25), heldBy('Bank')],
+      'documentId',
+    ],
+    [
+      'has lines that cancel out',
+      [
+        entryOf([
+          entryLine('Debit', 0.1),
+          entryLine('Debit', 0.2),
+          entryLine('Credit', 0.3),
+        ]),
+        RECEIVABLE,
+      ],
       'documentId',
     ],
     [
