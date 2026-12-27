@@ -381,7 +381,10 @@ const paidOf = (writes: Readonly<Record<string, FieldCapability>>) =>
     fields: { ...readOnly(PAYMENT_FIELDS, []), ...PAYMENT_WRITES, ...writes },
   }) as const;
 
+// A payment names no day on which it was used, other than its own.
+const NO_DAY = readOnly([], ['allocations.date']);
 export const PAYMENT = paidOf({
+  ...NO_DAY,
   accountId: CREATE,
   'allocations.documentType': {
     ...CREATE_REQUIRED,
@@ -389,6 +392,7 @@ export const PAYMENT = paidOf({
   },
 });
 export const BILL_PAYMENT = paidOf({
+  ...NO_DAY,
   accountId: CREATE_REQUIRED,
   'allocations.documentType': {
     ...CREATE_REQUIRED,

@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.38 - 2026-12-27
+
+- Works with `@billfold/server` 0.0.88.
+
 ## 0.0.37 - 2026-12-27
 
 - Added: create tax rates in a US company without automated sales tax.
