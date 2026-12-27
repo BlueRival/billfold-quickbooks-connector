@@ -95,25 +95,44 @@ const owedFrom =
     return net > 0 ? 1 : net < 0 ? -1 : undefined;
   };
 
+const JOURNALS = JournalEntryQueryResponse.transform(
+  ({ QueryResponse }) => QueryResponse.JournalEntry,
+);
+const ACCOUNTS = AccountQueryResponse.transform(
+  ({ QueryResponse }) => QueryResponse.Account,
+);
+
+/** Which of the accounts are of the type the side is owed on. */
+async function heldOf(
+  ctx: CallContext,
+  settings: Settings,
+  [side, ids]: readonly [Side, readonly string[]],
+): Promise<Result<ReadonlySet<string>>> {
+  const asked = { entity: 'Account', ids, schema: ACCOUNTS };
+  const accounts = await byIds(ctx, settings, asked);
+  return accounts.ok
+    ? ok(
+        new Set(
+          accounts.value
+            .filter(({ AccountType }) => AccountType === side.accountType)
+            .map(({ Id }) => Id),
+        ),
+      )
+    : accounts;
+}
+
 /** Reads the journal entries the payments were used for, and says which way each one goes. */
 export async function owedOf(
   ctx: CallContext,
   settings: Settings,
-  side: Side,
-  links: readonly Link[],
+  [side, links]: readonly [Side, readonly Link[]],
 ): Promise<Result<Owed>> {
   const ids = safe(links.map(({ journalId }) => journalId));
   if (ids.length === 0) {
     return ok(NOTHING);
   }
-  const journals = await byIds(
-    ctx,
-    settings,
-    ['JournalEntry', ids],
-    JournalEntryQueryResponse.transform(
-      ({ QueryResponse }) => QueryResponse.JournalEntry,
-    ),
-  );
+  const asked = { entity: 'JournalEntry', ids, schema: JOURNALS };
+  const journals = await byIds(ctx, settings, asked);
   if (!journals.ok) {
     return journals;
   }
@@ -121,21 +140,6 @@ export async function owedOf(
   const named = safe(
     [...parts.values()].flat().map(({ accountId }) => accountId),
   );
-  const accounts = await byIds(
-    ctx,
-    settings,
-    ['Account', named],
-    AccountQueryResponse.transform(
-      ({ QueryResponse }) => QueryResponse.Account,
-    ),
-  );
-  if (!accounts.ok) {
-    return accounts;
-  }
-  const held = new Set(
-    accounts.value
-      .filter(({ AccountType }) => AccountType === side.accountType)
-      .map(({ Id }) => Id),
-  );
-  return ok(owedFrom(parts, held));
+  const held = await heldOf(ctx, settings, [side, named]);
+  return held.ok ? ok(owedFrom(parts, held.value)) : held;
 }

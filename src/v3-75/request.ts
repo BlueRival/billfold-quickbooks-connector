@@ -23,8 +23,7 @@ const MINOR_VERSION = '75';
 export function readOf(
   { environment }: Settings,
   { tenant }: CallContext,
-  path: string,
-  operation: string,
+  { path, operation }: { readonly path: string; readonly operation: string },
 ): HttpRequest {
   return {
     method: 'GET',
@@ -55,7 +54,7 @@ export function writeOf(
     readonly body: JsonValue;
   },
 ): HttpRequest {
-  const read = readOf(settings, ctx, path, operation);
+  const read = readOf(settings, ctx, { path, operation });
   return {
     ...read,
     method: 'POST',
@@ -71,6 +70,7 @@ export function queryOf(
   ctx: CallContext,
   statement: string,
 ): HttpRequest {
-  const request = readOf(settings, ctx, 'query', 'query');
+  const asked = { path: 'query', operation: 'query' };
+  const request = readOf(settings, ctx, asked);
   return { ...request, query: { ...request.query, query: statement } };
 }

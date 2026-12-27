@@ -153,6 +153,21 @@ function homeOnly(home: Posting, currency: CurrencyCode): Amounts | undefined {
     : undefined;
 }
 
+/** The amounts of a line with the amount in the currency it names, or `invalid`. */
+function inNamed(
+  posted: Amounts,
+  own: Posting,
+  named: string,
+): Amounts | 'invalid' {
+  const currency = CurrencyCode.safeParse(named);
+  const amount = currency.success
+    ? toMinorUnits(own.amount, currency.data)
+    : undefined;
+  return amount?.ok === true && own.side === posted.side
+    ? { ...posted, amount: amount.value, currency: named }
+    : 'invalid';
+}
+
 /** The amounts of a row, nothing when it posts nothing, or `invalid`. */
 function amountsOf(
   cells: Cells,
@@ -168,13 +183,7 @@ function amountsOf(
   if (posted === undefined || own === undefined || named === '') {
     return posted ?? 'invalid';
   }
-  const ownCurrency = CurrencyCode.safeParse(named);
-  const amount = ownCurrency.success
-    ? toMinorUnits(own.amount, ownCurrency.data)
-    : undefined;
-  return amount?.ok === true && own.side === home.side
-    ? { ...posted, amount: amount.value, currency: named }
-    : 'invalid';
+  return inNamed(posted, own, named);
 }
 
 function contactOf(cells: Cells): string | undefined {
@@ -204,6 +213,18 @@ const slug = (type: string): string =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
+/** The description and the contact of a line, each only when the row has it. */
+function namesOf(
+  cells: Cells,
+): Pick<z.input<typeof LedgerLine>, 'description' | 'contactId'> {
+  const memo = text(cells('memo'));
+  const contactId = contactOf(cells);
+  return {
+    ...(memo === '' ? {} : { description: memo }),
+    ...(contactId === undefined ? {} : { contactId }),
+  };
+}
+
 /** The line of one row, nothing when it posts nothing, or `invalid`. */
 function draftOf(cells: Cells, money: Money): Draft | 'invalid' | undefined {
   const amounts = amountsOf(cells, money);
@@ -219,8 +240,6 @@ function draftOf(cells: Cells, money: Money): Draft | 'invalid' | undefined {
     return 'invalid';
   }
   const type = text(cells('txn_type'));
-  const memo = text(cells('memo'));
-  const contactId = contactOf(cells);
   return {
     key: `${slug(type)}:${source}:${account}:${amounts.side}:${String(amounts.homeAmount)}`,
     fields: {
@@ -229,8 +248,7 @@ function draftOf(cells: Cells, money: Money): Draft | 'invalid' | undefined {
       date: text(cells('tx_date')),
       accountId: account,
       ...amounts,
-      ...(memo === '' ? {} : { description: memo }),
-      ...(contactId === undefined ? {} : { contactId }),
+      ...namesOf(cells),
       tracking: trackingOf(cells),
     },
   };

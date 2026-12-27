@@ -20,9 +20,9 @@ import {
 import { changeOne, createOne } from './writes';
 import type { Changeable } from './writes';
 
-function targetsOf(
-  settings: Settings,
-): Readonly<Record<Role, Changeable<Contact>>> {
+type Targets = Readonly<Record<Role, Changeable<Contact>>>;
+
+function targetsOf(settings: Settings): Targets {
   return {
     customer: {
       settings,
@@ -45,25 +45,52 @@ function targetsOf(
   };
 }
 
+const ENTITIES = [
+  {
+    name: 'Customer',
+    active: true,
+    schema: CustomerQueryResponse.transform(({ QueryResponse }) =>
+      QueryResponse.Customer.map(one => contactFrom('customer', one)),
+    ),
+  },
+  {
+    name: 'Vendor',
+    active: true,
+    schema: VendorQueryResponse.transform(({ QueryResponse }) =>
+      QueryResponse.Vendor.map(one => contactFrom('vendor', one)),
+    ),
+  },
+];
+
+const writersOf = (
+  targets: Targets,
+): Pick<HandlerOf<'contact'>, 'create' | 'update'> => ({
+  // Core lets through only a contact with one role.
+  create: async (ctx, input) => {
+    const role = input.isCustomer ? 'customer' : 'vendor';
+    const { body, issues } = contactBody(role, input);
+    return issues.length > 0
+      ? err(createError('unsupported', { issues }))
+      : await createOne(ctx, targets[role], body);
+  },
+  // Core lets through no change of role and no addresses.
+  update: async (ctx, ...[contactId, changes, { expectedVersion }]) => {
+    const parts = idParts(contactId, ROLES);
+    if (parts === undefined) {
+      return err(createError('not_found'));
+    }
+    const { prefix, id } = parts;
+    const { body, issues } = contactBody(prefix, changes);
+    return issues.length > 0
+      ? err(createError('unsupported', { issues }))
+      : await changeOne(ctx, targets[prefix], { id, expectedVersion, body });
+  },
+});
+
 export function contactsOf(settings: Settings): HandlerOf<'contact'> {
   const targets = targetsOf(settings);
   return {
-    list: listOf(settings, [
-      {
-        name: 'Customer',
-        active: true,
-        schema: CustomerQueryResponse.transform(({ QueryResponse }) =>
-          QueryResponse.Customer.map(one => contactFrom('customer', one)),
-        ),
-      },
-      {
-        name: 'Vendor',
-        active: true,
-        schema: VendorQueryResponse.transform(({ QueryResponse }) =>
-          QueryResponse.Vendor.map(one => contactFrom('vendor', one)),
-        ),
-      },
-    ]),
+    list: listOf(settings, ENTITIES),
     get: async (ctx, id) => {
       const parts = idParts(id, ROLES);
       return parts === undefined
@@ -75,28 +102,6 @@ export function contactsOf(settings: Settings): HandlerOf<'contact'> {
             schema: targets[parts.prefix].saved,
           });
     },
-    // Core lets through only a contact with one role.
-    create: async (ctx, input) => {
-      const role = input.isCustomer ? 'customer' : 'vendor';
-      const { body, issues } = contactBody(role, input);
-      return issues.length > 0
-        ? err(createError('unsupported', { issues }))
-        : await createOne(ctx, targets[role], body);
-    },
-    // Core lets through no change of role and no addresses.
-    update: async (ctx, id, changes, { expectedVersion }) => {
-      const parts = idParts(id, ROLES);
-      if (parts === undefined) {
-        return err(createError('not_found'));
-      }
-      const { body, issues } = contactBody(parts.prefix, changes);
-      return issues.length > 0
-        ? err(createError('unsupported', { issues }))
-        : await changeOne(ctx, targets[parts.prefix], {
-            id: parts.id,
-            expectedVersion,
-            body,
-          });
-    },
+    ...writersOf(targets),
   };
 }

@@ -194,15 +194,16 @@ const hasGross = (lines: readonly AnyLine[]): boolean =>
     line => READERS[line.DetailType]?.(line)?.gross !== undefined,
   );
 
+/** Whether the transaction names a tax code or has a tax. */
+const isTaxed = ({ TxnTaxDetail: detail }: Txn): boolean =>
+  detail?.TxnTaxCodeRef !== undefined || (detail?.TotalTax ?? 0) !== 0;
+
 function taxModeOf(txn: Txn): TaxMode | undefined {
   if (txn.GlobalTaxCalculation !== undefined) {
     const said = TAX_MODES[txn.GlobalTaxCalculation];
     return said === 'inclusive' && !hasGross(txn.Line) ? 'exclusive' : said;
   }
-  const detail = txn.TxnTaxDetail;
-  return detail?.TxnTaxCodeRef === undefined && (detail?.TotalTax ?? 0) === 0
-    ? 'none'
-    : 'exclusive';
+  return isTaxed(txn) ? 'exclusive' : 'none';
 }
 
 function statusOf(voided: string | undefined, balance: number): DocumentStatus {

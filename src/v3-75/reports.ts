@@ -75,7 +75,8 @@ function reportOf(
   ctx: CallContext,
   { name, operation, query }: Asked,
 ): HttpRequest {
-  const request = readOf(settings, ctx, `reports/${name}`, operation);
+  const path = `reports/${name}`;
+  const request = readOf(settings, ctx, { path, operation });
   return { ...request, query: { ...request.query, ...query } };
 }
 
@@ -206,6 +207,22 @@ async function foldedOf(
     : prior;
 }
 
+/** The request for a report of one day, which covers every year up to it. */
+const dayRequest = (
+  settings: Settings,
+  ctx: CallContext,
+  { name, operation, request }: Day & { readonly name: string },
+): HttpRequest =>
+  reportOf(settings, ctx, {
+    name,
+    operation,
+    query: {
+      start_date: FIRST_DAY,
+      end_date: request.asOf,
+      accounting_method: METHOD[request.basis],
+    },
+  });
+
 /** A report of one day, read from the vendor with the earlier years taken out of retained earnings. */
 async function onDay<S, T>(
   settings: Settings,
@@ -216,20 +233,7 @@ async function onDay<S, T>(
     readonly unfold: (shown: S, folded: Folded) => T | undefined;
   },
 ): Promise<Result<T>> {
-  const { name, operation, schema, request } = day;
-  const shown = await read(
-    ctx,
-    reportOf(settings, ctx, {
-      name,
-      operation,
-      query: {
-        start_date: FIRST_DAY,
-        end_date: request.asOf,
-        accounting_method: METHOD[request.basis],
-      },
-    }),
-    schema,
-  );
+  const shown = await read(ctx, dayRequest(settings, ctx, day), day.schema);
   if (!shown.ok) {
     return shown;
   }
@@ -278,6 +282,24 @@ const PAYABLES: AgedAsked = {
   side: VENDORS,
 };
 
+async function profitOf(
+  settings: Settings,
+  ctx: CallContext,
+  { from, to, basis }: NativeRequests['profit_and_loss'],
+): Promise<Result<Balances>> {
+  const request = reportOf(settings, ctx, {
+    name: 'ProfitAndLoss',
+    operation: 'report.profit_and_loss',
+    query: {
+      start_date: from,
+      end_date: to,
+      accounting_method: METHOD[basis],
+    },
+  });
+  const statement = await read(ctx, request, profitSchema);
+  return statement.ok ? ok({ balances: statement.value.balances }) : statement;
+}
+
 export function reportsOf(settings: Settings): ReportHandlers {
   return {
     trial_balance: async (ctx, request) =>
@@ -288,24 +310,8 @@ export function reportsOf(settings: Settings): ReportHandlers {
         unfold,
         request,
       }),
-    profit_and_loss: async (ctx, { from, to, basis }) => {
-      const statement = await read(
-        ctx,
-        reportOf(settings, ctx, {
-          name: 'ProfitAndLoss',
-          operation: 'report.profit_and_loss',
-          query: {
-            start_date: from,
-            end_date: to,
-            accounting_method: METHOD[basis],
-          },
-        }),
-        profitSchema,
-      );
-      return statement.ok
-        ? ok({ balances: statement.value.balances })
-        : statement;
-    },
+    profit_and_loss: async (ctx, request) =>
+      await profitOf(settings, ctx, request),
     balance_sheet: async (ctx, request) =>
       await onDay(settings, ctx, {
         name: 'BalanceSheet',

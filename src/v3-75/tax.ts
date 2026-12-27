@@ -71,7 +71,7 @@ async function ratesOf(
   const found =
     ids.length === 0
       ? ok([])
-      : await byIds(ctx, settings, ['TaxRate', ids], RATES);
+      : await byIds(ctx, settings, { entity: 'TaxRate', ids, schema: RATES });
   return found.ok
     ? ok(
         new Map(

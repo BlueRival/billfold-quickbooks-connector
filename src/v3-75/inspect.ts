@@ -87,7 +87,10 @@ export async function inspect(
   ctx: CallContext,
 ): Promise<Result<Inspection>> {
   const answer = await ctx.http.json(
-    readOf(settings, ctx, 'preferences', 'company.inspect'),
+    readOf(settings, ctx, {
+      path: 'preferences',
+      operation: 'company.inspect',
+    }),
     PreferencesResponse,
   );
   if (!answer.ok) {

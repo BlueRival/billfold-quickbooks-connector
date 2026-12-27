@@ -43,58 +43,64 @@ import { categories, optionsOf } from './tracking';
 const BOTH_BASES = { basis: ['accrual', 'cash'] } as const;
 const ACCRUAL = { basis: ['accrual'] } as const;
 
+const CAPABILITIES: Adapter['capabilities'] = {
+  contactRoles: 'separate',
+  currencies: 'any',
+  objects: {
+    account: ACCOUNT,
+    contact: CONTACT,
+    item: ITEM,
+    tracking_category: TRACKING_CATEGORY,
+    tracking_option: TRACKING_OPTION,
+    tax_rate: TAX_RATE,
+    invoice: INVOICE,
+    credit_note: CREDIT_NOTE,
+    bill: BILL,
+    vendor_credit: VENDOR_CREDIT,
+    payment: PAYMENT,
+    bill_payment: BILL_PAYMENT,
+    journal_entry: JOURNAL_ENTRY,
+    ledger_line: LEDGER_LINE,
+  },
+  reports: {
+    trial_balance: BOTH_BASES,
+    profit_and_loss: BOTH_BASES,
+    balance_sheet: BOTH_BASES,
+    general_ledger: ACCRUAL,
+    aged_receivables: ACCRUAL,
+    aged_payables: ACCRUAL,
+  },
+};
+
+const LIMITS: Adapter['limits'] = [
+  { kind: 'rate', scope: 'tenant', limit: 500, windowMs: 60_000 },
+  { kind: 'rate', scope: 'tenant', limit: 10, windowMs: 1000 },
+];
+
+const objectsOf = (settings: Settings): Adapter['objects'] => ({
+  account: accountsOf(settings),
+  contact: contactsOf(settings),
+  item: itemsOf(settings),
+  tracking_category: categories,
+  tracking_option: optionsOf(settings),
+  tax_rate: taxRatesOf(settings),
+  invoice: invoicesOf(settings),
+  credit_note: creditNotesOf(settings),
+  bill: billsOf(settings),
+  vendor_credit: vendorCreditsOf(settings),
+  payment: paymentsOf(settings),
+  bill_payment: billPaymentsOf(settings),
+  journal_entry: journalEntriesOf(settings),
+});
+
 export function adapterOf(settings: Settings): Adapter {
   return {
     id: AdapterId.parse('v3-75'),
-    capabilities: {
-      contactRoles: 'separate',
-      currencies: 'any',
-      objects: {
-        account: ACCOUNT,
-        contact: CONTACT,
-        item: ITEM,
-        tracking_category: TRACKING_CATEGORY,
-        tracking_option: TRACKING_OPTION,
-        tax_rate: TAX_RATE,
-        invoice: INVOICE,
-        credit_note: CREDIT_NOTE,
-        bill: BILL,
-        vendor_credit: VENDOR_CREDIT,
-        payment: PAYMENT,
-        bill_payment: BILL_PAYMENT,
-        journal_entry: JOURNAL_ENTRY,
-        ledger_line: LEDGER_LINE,
-      },
-      reports: {
-        trial_balance: BOTH_BASES,
-        profit_and_loss: BOTH_BASES,
-        balance_sheet: BOTH_BASES,
-        general_ledger: ACCRUAL,
-        aged_receivables: ACCRUAL,
-        aged_payables: ACCRUAL,
-      },
-    },
-    limits: [
-      { kind: 'rate', scope: 'tenant', limit: 500, windowMs: 60_000 },
-      { kind: 'rate', scope: 'tenant', limit: 10, windowMs: 1000 },
-    ],
+    capabilities: CAPABILITIES,
+    limits: LIMITS,
     classify,
     company: companyOf(settings),
-    objects: {
-      account: accountsOf(settings),
-      contact: contactsOf(settings),
-      item: itemsOf(settings),
-      tracking_category: categories,
-      tracking_option: optionsOf(settings),
-      tax_rate: taxRatesOf(settings),
-      invoice: invoicesOf(settings),
-      credit_note: creditNotesOf(settings),
-      bill: billsOf(settings),
-      vendor_credit: vendorCreditsOf(settings),
-      payment: paymentsOf(settings),
-      bill_payment: billPaymentsOf(settings),
-      journal_entry: journalEntriesOf(settings),
-    },
+    objects: objectsOf(settings),
     ledger: ledgerOf(settings),
     reports: reportsOf(settings),
   };

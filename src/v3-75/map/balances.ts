@@ -97,6 +97,28 @@ function placedRows(report: Report): readonly Placed[] | undefined {
 const branded = (drafts: readonly Draft[]): NativeBalances | undefined =>
   NativeBalances.safeParse({ balances: drafts }).data;
 
+type Cells = ReportRow['ColData'];
+
+const idAt = (cells: Cells, index: number): string => cells[index]?.id ?? '';
+const textAt = (cells: Cells, index: number): string =>
+  cells[index]?.value ?? '';
+
+/** The balance a row of a trial balance shows, nothing when it names no account, or `invalid`. */
+function shownBy(
+  cells: Cells,
+  currency: CurrencyCode,
+): Draft | 'invalid' | undefined {
+  const accountId = idAt(cells, 0);
+  const owed = minorOf(textAt(cells, 1), currency);
+  const owing = minorOf(textAt(cells, 2), currency);
+  if (!owed.ok || !owing.ok) {
+    return 'invalid';
+  }
+  return accountId === ''
+    ? undefined
+    : { accountId, balance: owed.value - owing.value };
+}
+
 /** The balance of each account on a trial balance, or nothing when it cannot be read in full. */
 export function trialBalancesOf(report: Report): NativeBalances | undefined {
   const currency = currencyOf(report);
@@ -104,19 +126,14 @@ export function trialBalancesOf(report: Report): NativeBalances | undefined {
   if (currency === undefined || rows === undefined) {
     return undefined;
   }
-  const drafts: Draft[] = [];
-  for (const [account, debit, credit] of rows.map(row => row.ColData)) {
-    const accountId = account?.id ?? '';
-    const owed = minorOf(debit?.value ?? '', currency);
-    const owing = minorOf(credit?.value ?? '', currency);
-    if (!owed.ok || !owing.ok) {
-      return undefined;
-    }
-    if (accountId !== '') {
-      drafts.push({ accountId, balance: owed.value - owing.value });
-    }
-  }
-  return branded(drafts);
+  const shown = rows.map(row => shownBy(row.ColData, currency));
+  return shown.includes('invalid')
+    ? undefined
+    : branded(
+        shown.flatMap(draft =>
+          draft === undefined || draft === 'invalid' ? [] : [draft],
+        ),
+      );
 }
 
 /** What one row of a statement says: the balance of an account, the net income, or nothing. */
@@ -129,6 +146,26 @@ type Said =
 const NOTHING: Said = { kind: 'nothing' };
 const INVALID: Said = { kind: 'invalid' };
 
+type Amount = ReturnType<typeof minorOf>;
+
+/** The net income, which is the one amount without an account that a statement shows apart. */
+function earningsOf(row: ReportRow, amount: Amount): Said {
+  if (row.type !== 'Data' || row.group !== 'NetIncome') {
+    return NOTHING;
+  }
+  return amount.ok ? { kind: 'earnings', amount: amount.value } : INVALID;
+}
+
+function balanceOf(
+  accountId: string,
+  amount: Amount,
+  sign: Sign | undefined,
+): Said {
+  return amount.ok && sign !== undefined
+    ? { kind: 'balance', draft: { accountId, balance: sign * amount.value } }
+    : INVALID;
+}
+
 function said(
   { group, row }: Placed,
   signs: Signs,
@@ -136,20 +173,15 @@ function said(
 ): Said {
   const cells =
     row.type === 'Section' ? (row.Header?.ColData ?? []) : row.ColData;
-  const accountId = cells[0]?.id ?? '';
-  const text = cells[1]?.value ?? '';
-  const earnings = row.type === 'Data' && row.group === 'NetIncome';
-  if (text === '' || (accountId === '' && !earnings)) {
+  const accountId = idAt(cells, 0);
+  const text = textAt(cells, 1);
+  if (text === '') {
     return NOTHING;
   }
   const amount = minorOf(text, currency);
-  const sign = signs[group];
-  if (!amount.ok || (accountId !== '' && sign === undefined)) {
-    return INVALID;
-  }
-  return accountId === '' || sign === undefined
-    ? { kind: 'earnings', amount: amount.value }
-    : { kind: 'balance', draft: { accountId, balance: sign * amount.value } };
+  return accountId === ''
+    ? earningsOf(row, amount)
+    : balanceOf(accountId, amount, signs[group]);
 }
 
 /** The balances of a statement, signed by its groups, or nothing when it cannot be read in full. */
