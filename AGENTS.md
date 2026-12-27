@@ -12,7 +12,6 @@ https://bluerival.com/oss/billfold/quickbooks. The core is https://github.com/Bl
 | `src/auth.ts`, `src/options.ts` | Sign-in, and the settings of the app |
 | `src/v3-75` | The adapter for version 3 of the Accounting API, at minor version 75: one file per record type, and `map/` for the mappings |
 | `test` | Unit tests, the contract suite of core on `test/fixtures`, and one test through `connect` |
-| `test/live` | The client suite of core, and more checks, against a sandbox company |
 | `test/real` | A run of the packed package |
 | `.agents/decisions.md` | What is decided for QuickBooks Online, and what is not settled |
 | `.agents/vendor.md` | Research notes on Intuit's API, with a source address per fact |
@@ -35,7 +34,8 @@ https://bluerival.com/oss/billfold/quickbooks. The core is https://github.com/Bl
 ## Checks
 
 `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run typecheck:package`, `npm test`,
-`npm run test:real`. `npm run test:live` needs a sandbox company and is never part of CI.
+`npm run test:real`. No test calls the vendor: a sandbox only answers, by hand and outside the
+tests, what the vendor's documentation leaves out.
 
 ## Read when
 
