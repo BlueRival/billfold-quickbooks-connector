@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.33 - 2026-12-27
+
+- Internal: coverage has a floor of 90 percent, and the tests are no longer counted.
+
 ## 0.0.32 - 2026-12-27
 
 - Internal: the live test of the aged reports no longer fails when a journal entry names a contact.
