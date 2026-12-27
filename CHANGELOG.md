@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.35 - 2026-12-27
+
+- Internal: no test calls the vendor.
+
 ## 0.0.34 - 2026-12-27
 
 - Classes and departments can be created, renamed, moved, archived and restored as tracking options.
