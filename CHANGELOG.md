@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.21 - 2026-12-27
+
+- Added: create documents with tax on top of their amounts, and documents in companies outside the US.
+
 ## 0.0.20 - 2026-12-27
 
 - Internal: releases wait for the check of SonarQube Cloud.

@@ -40,12 +40,16 @@ const TRACKING = [
 ];
 
 /** Inspects a company whose Preferences read gives this answer. */
-const inspectWith = async (body: JsonValue, status = 200) => {
+const inspectWith = async (
+  body: JsonValue,
+  status = 200,
+  info = reply(INFO),
+) => {
   const configured = quickbooks.configure(SETTINGS);
   if (!configured.ok) {
     throw new Error('The test options are not valid.');
   }
-  const { http } = mockHttp([reply(body, status)]);
+  const { http } = mockHttp([info, reply(body, status)]);
   return await configured.value.inspect(callContext(http));
 };
 
@@ -202,9 +206,40 @@ describe('the inspection of a QuickBooks company', () => {
     },
   );
 
-  it('hands on a failed read', async () => {
-    const found = await inspectWith({}, 401);
-    expect(found.ok || found.error.code).toBe('auth_required');
+  // Sandbox, 2026-12-26: a US bill is saved without its tax, and no error; outside the US every
+  // line of a document needs a tax code (fault 6000).
+  it.each([
+    ['US', 'invoice', ['none', 'exclusive'], 'optional'],
+    ['US', 'credit_note', ['none', 'exclusive'], 'optional'],
+    ['US', 'bill', ['none'], 'unsupported'],
+    ['US', 'vendor_credit', ['none'], 'unsupported'],
+    ['CA', 'invoice', ['exclusive'], 'optional'],
+    ['GB', 'credit_note', ['exclusive'], 'optional'],
+    ['GB', 'bill', ['exclusive'], 'optional'],
+    ['CA', 'vendor_credit', ['exclusive'], 'optional'],
+    [undefined, 'bill', ['none', 'exclusive'], 'optional'],
+  ] as const)(
+    'in the country %s, an %s has the tax modes %j, and the tax rate of a line is %s',
+    async (Country, type, values, create) => {
+      const { Country: _, ...rest } = INFO.CompanyInfo;
+      const CompanyInfo = Country === undefined ? rest : { ...rest, Country };
+      const info = reply({ CompanyInfo });
+      const found = await inspectWith(preferences(true), 200, info);
+      const fields = found.ok
+        ? found.value.capabilities.objects[type]?.fields
+        : undefined;
+      expect(fields?.['taxMode']).toMatchObject({ values });
+      expect(fields?.['lines.taxRateId']).toMatchObject({ create });
+    },
+  );
+
+  it('hands on a failure of either read', async () => {
+    const first = await inspectWith({}, 401);
+    const second = await inspectWith(preferences(), 200, reply({}, 403));
+    expect([first, second].map(one => one.ok || one.error.code)).toEqual([
+      'auth_required',
+      'permission_denied',
+    ]);
   });
 });
 

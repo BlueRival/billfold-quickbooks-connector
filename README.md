@@ -88,7 +88,9 @@ documents, not yet with a webhook that Intuit sent.
   contact's role, currency and addresses. A contact's tax number is not read or written.
 - Invoices, bills, credit notes, vendor credits, payments, bill payments and journal entries are read, created and
   deleted. They are not changed, and each is posted as it is created.
-- A new invoice, bill or credit is written without tax.
+- A new document can have tax on top of its amounts, with a tax rate on its lines. In a US company, invoices and credit
+  notes only, with one tax rate for the whole document. Outside the US, QuickBooks needs a tax rate on every line.
+- Amounts that include tax are read, not yet written.
 - A payment pays invoices, and a bill payment pays bills. Using a credit as a payment is not written yet.
 - Items, tax rates, tracking categories and tracking options are read, not yet written.
 - Deleted records are listed for transactions only, from the last 30 days.

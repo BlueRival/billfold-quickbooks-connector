@@ -49,6 +49,15 @@ connector keeps and the unified model are in the core repository, https://github
   amount plus tax gave 5.50, which is 5 percent of 110. Each tax is rounded to the cent on the document.
 - A document kept as `TaxInclusive` whose lines have no `TaxInclusiveAmt` is read as tax exclusive (BlueRival/billfold#244). QuickBooks takes
   one: `Amount` is without tax there, and the tax is added to it (Canadian sandbox company, 2026-12-24).
+- The tax of a new document, settled in sandbox companies in the US, Canada and the UK on 2026-12-26. QuickBooks works
+  out the tax. Only a US company has the pseudo code TAX, so a create reads the tax codes and tells the two apart by it.
+  - US: a line takes TAX or NON only (fault 6100), and the document names the code in `TxnTaxCodeRef`. TAX without that
+    code is saved with no tax and no error. A bill or vendor credit keeps both and charges no tax, with no error, so a
+    tax on a purchase is refused. A document kept as `TaxInclusive` is refused (fault 6000).
+  - Outside the US: every line needs a tax code. Without one an invoice or a bill is refused (fault 6000, no element), so
+    a document there never has tax mode `none`.
+  - Amounts that include tax are not written: QuickBooks rounds them to another total unless it is given the tax of
+    each rate (#17).
 - Unsettled until a company with such codes is available: whether the plain TaxCode query ever answers with
   inactive codes (the connector filters them by `Active` either way; the sandbox company has none, and a TaxCode
   cannot be made inactive through the API).
@@ -203,7 +212,8 @@ connector keeps and the unified model are in the core repository, https://github
   - So before a document create, the adapter reads the contact and each distinct item and account the input names,
     once each, in field order. One not there (fault 610 on the read) is `rejected` (`other`) at its field
     (`contactId`, `lines.N.itemId`, `lines.N.accountId`) and nothing is sent. Any other failure of a read is
-    answered as it is. Tax and tracking are not written, so they are not read.
+    answered as it is. A tax rate is checked
+    against the tax codes before that. Tracking is not written, so it is not read.
   - Fault 2500 on any other write is `rejected` (`other`), not `internal`.
 
 ## Webhooks, decided 2026-12-25 (issue 10)

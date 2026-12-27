@@ -5,6 +5,7 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/bill
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/vendorcredit
 
+import { ok } from '@billfold/server/connector';
 import type {
   CallContext,
   HandlerOf,
@@ -20,11 +21,13 @@ import {
 } from './map/document';
 import { documentBody, PURCHASE, SALE } from './map/document-body';
 import type { Deal, DocumentWrite } from './map/document-body';
+import { documentTax } from './map/document-tax';
 import { deletedOf } from './deleted';
 import { getOf, listOf } from './reads';
 import { checkReferences } from './references';
+import { codesOf } from './tax';
 import { createOne, deleteOne } from './writes';
-import type { Writable } from './writes';
+import type { Body, Writable } from './writes';
 import {
   BillQueryResponse,
   BillResponse,
@@ -61,6 +64,21 @@ const VENDOR_CREDIT = VendorCreditResponse.transform(({ VendorCredit }) =>
   vendorCreditFrom(VendorCredit),
 );
 
+/** The record to create. Only a document with tax needs the tax codes of the company. */
+async function bodyOf(
+  ctx: CallContext,
+  [settings, deal]: readonly [Settings, Deal],
+  input: DocumentWrite,
+): Promise<Result<Body>> {
+  const codes =
+    input.taxMode === 'none' ? ok([]) : await codesOf(ctx, settings, false);
+  if (!codes.ok) {
+    return codes;
+  }
+  const tax = documentTax(input, deal.role, codes.value);
+  return tax.ok ? documentBody(input, deal, tax.value) : tax;
+}
+
 /** Creates a document of one entity, or refuses it before anything is sent. */
 function creatorOf<R>(target: Writable<R>, deal: Deal) {
   return async (
@@ -68,11 +86,12 @@ function creatorOf<R>(target: Writable<R>, deal: Deal) {
     input: DocumentWrite,
     options?: CreateOptions,
   ): Promise<Result<R>> => {
-    const body = documentBody(input, deal);
+    const books = [target.settings, deal] as const;
+    const body = await bodyOf(ctx, books, input);
     if (!body.ok) {
       return body;
     }
-    const named = await checkReferences(ctx, [target.settings, deal], input);
+    const named = await checkReferences(ctx, books, input);
     return named.ok
       ? await createOne(ctx, target, { body: body.value, ...options })
       : named;
