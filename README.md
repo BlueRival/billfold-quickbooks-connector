@@ -107,35 +107,6 @@ documents, not yet with a webhook that Intuit sent.
   tax rate.
 - Deleted records are listed for transactions only, from the last 30 days.
 
-## Live tests
-
-The live tests run the client suite against a QuickBooks sandbox company, use credits and journal entries in its payments,
-and compare the reports of QuickBooks with the
-ones that core computes. They do not run with the unit tests.
-
-```sh
-npm run test:live
-```
-
-Run `npm run sign-in` once before them. It signs you in to the sandbox company, prints its ID and writes the credentials
-file. Both need these environment variables:
-
-| Variable                      | What it holds                                                                                            |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `QUICKBOOKS_CLIENT_ID`        | The sandbox client ID of your app.                                                                       |
-| `QUICKBOOKS_CLIENT_SECRET`    | The sandbox client secret of your app.                                                                   |
-| `QUICKBOOKS_ENVIRONMENT`      | `sandbox`. The tests refuse any other value.                                                             |
-| `QUICKBOOKS_COMPANY_ID`       | The ID of the sandbox company, which `npm run sign-in` prints.                                           |
-| `QUICKBOOKS_CREDENTIALS_FILE` | The path of the file for the credentials. Each refresh writes it again.                                  |
-| `QUICKBOOKS_REDIRECT_URI`     | Only for `npm run sign-in`: a redirect URI of your app.                                                  |
-| `QUICKBOOKS_RECORD_TO`        | Optional. The path of a file to append each request and answer to, with their times, one JSON line each. |
-
-The recording keeps no headers and no bodies of sign-in calls, but it holds the sandbox company's data. Scrub it before
-any of it goes into the repository.
-
-The client suite creates records in the sandbox company and leaves them there. Use a sandbox company that holds nothing
-you need.
-
 ## Versions and Support
 
 | Version | Branch | What to expect                                  |

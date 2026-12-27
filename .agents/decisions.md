@@ -290,7 +290,7 @@ From calls to the US, the Canadian and the UK sandbox companies. A change is a s
 
 ## Credits and journal entries in new payments, decided 2026-12-26 (issue 15)
 
-From calls to the US and the UK sandbox companies, and the live test in those and the Canadian one.
+From calls to the US, the UK and the Canadian sandbox companies.
 
 - A payment line links a CreditMemo, a bill payment line a VendorCredit, and both a JournalEntry. `Amount` is positive for
   each. An invoice of 100 with a credit of 30 is a payment of 70, and one of 0 when the credit covers it all. A delete
