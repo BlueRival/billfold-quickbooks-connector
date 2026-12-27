@@ -116,15 +116,17 @@ ones that core computes. They do not run with the unit tests.
 npm run test:live
 ```
 
-They need these environment variables:
+Run `npm run sign-in` once before them. It signs you in to the sandbox company, prints its ID and writes the credentials
+file. Both need these environment variables:
 
 | Variable                      | What it holds                                                                                            |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `QUICKBOOKS_CLIENT_ID`        | The sandbox client ID of your app.                                                                       |
 | `QUICKBOOKS_CLIENT_SECRET`    | The sandbox client secret of your app.                                                                   |
 | `QUICKBOOKS_ENVIRONMENT`      | `sandbox`. The tests refuse any other value.                                                             |
-| `QUICKBOOKS_COMPANY_ID`       | The ID of the sandbox company, from the companies that `finishSignIn` gave.                              |
-| `QUICKBOOKS_CREDENTIALS_FILE` | The path of a file that holds the `credentials` that `finishSignIn` gave. Each refresh writes it again.  |
+| `QUICKBOOKS_COMPANY_ID`       | The ID of the sandbox company, which `npm run sign-in` prints.                                           |
+| `QUICKBOOKS_CREDENTIALS_FILE` | The path of the file for the credentials. Each refresh writes it again.                                  |
+| `QUICKBOOKS_REDIRECT_URI`     | Only for `npm run sign-in`: a redirect URI of your app.                                                  |
 | `QUICKBOOKS_RECORD_TO`        | Optional. The path of a file to append each request and answer to, with their times, one JSON line each. |
 
 The recording keeps no headers and no bodies of sign-in calls, but it holds the sandbox company's data. Scrub it before
