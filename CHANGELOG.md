@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.28 - 2026-12-27
+
+- Fixed: a list with archived tax rates held an inactive one twice.
+
 ## 0.0.27 - 2026-12-27
 
 - Added: use credits and journal entries in new payments and bill payments.
