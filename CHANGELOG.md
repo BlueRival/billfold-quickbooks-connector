@@ -1,5 +1,21 @@
 # Change log
 
+## 0.0.17 - 2026-12-27
+
+- Internal: the size and complexity limits apply to all of the code.
+
+## 0.0.16 - 2026-12-27
+
+- Internal: the documents say who may approve a pull request.
+
+## 0.0.15 - 2026-12-27
+
+- Internal: use v0.0.8 of the shared release workflow.
+
+## 0.0.14 - 2026-12-27
+
+- Internal: the real run installs what its script needs.
+
 ## 0.0.13 - 2026-12-24
 
 - QuickBooks: a tax inclusive document without inclusive line amounts no longer stops the list it is in.
