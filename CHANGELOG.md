@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.29 - 2026-12-27
+
+- Internal: Bump oxlint from 1.98.0 to 1.99.0
+
 ## 0.0.28 - 2026-12-27
 
 - Fixed: a list with archived tax rates held an inactive one twice.
