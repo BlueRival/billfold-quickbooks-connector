@@ -86,8 +86,8 @@ documents, not yet with a webhook that Intuit sent.
 
 - Accounts and contacts are read, created, changed and archived. An account's type is set on create only, and so are a
   contact's role, currency and addresses. A contact's tax number is not read or written.
-- Invoices, bills, credit notes, vendor credits and journal entries are read, created, changed and deleted. Payments and
-  bill payments are read, created and deleted. Each is posted as it is created.
+- Invoices, bills, credit notes, vendor credits and journal entries are read, created, changed and deleted. Payments, bill
+  payments and refunds are read, created and deleted. Each is posted as it is created.
 - A change of a document or a journal entry keeps its currency, and a document keeps its contact. New lines replace all
   lines. They are refused for a document that has a class, a discount or a line with only a description, and for a
   journal entry with tax, because this connector does not write those and they would be lost. A document that was voided
@@ -99,6 +99,12 @@ documents, not yet with a webhook that Intuit sent.
 - A new payment can use credit notes and journal entries together with money, and a new bill payment vendor credits and
   journal entries. A bill payment that uses a credit comes to exactly the bills less the credits, because QuickBooks
   changes any other amount.
+- A refund of a customer is an expense on the receivable account in QuickBooks, and a refund from a vendor a deposit on the
+  payable account, each tied to a credit by a payment of 0. Billfold reads the two together as one refund and leaves
+  that payment out. A new refund pays back one credit note, one vendor credit or one unused payment, with its whole
+  amount.
+- A deposit that also holds other money is not read as a vendor refund. A refund receipt is a sale that is paid back at
+  once, and is not read. The list of deleted refunds can name other purchases and deposits that were deleted.
 - Tax rates are read, not yet written. Classes and departments are created and changed as tracking options; the two
   categories are fixed.
 - A new item is a service or a non-inventory item. An inventory item is read and changed, not created, and no item

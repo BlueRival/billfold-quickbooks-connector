@@ -80,10 +80,12 @@ describe('webhooks', () => {
       'creditmemo',
       'customer',
       'department',
+      'deposit',
       'invoice',
       'item',
       'journalentry',
       'payment',
+      'purchase',
       'vendor',
       'vendorcredit',
     ].map(name => event(`qbo.${name}.created.v1`));

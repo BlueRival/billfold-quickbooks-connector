@@ -10,6 +10,8 @@ import {
   ItemCreate,
   JournalEntryCreate,
   PaymentCreate,
+  RefundCreate,
+  VendorRefundCreate,
   TrackingOptionCreate,
   VendorCreditCreate,
 } from '@billfold/server';
@@ -25,7 +27,10 @@ const record = (entity: string, more = {}) =>
   reply({ [entity]: { Id: '1', SyncToken: '0', ...more } });
 const CUSTOMER = record('Customer');
 const VENDOR = record('Vendor');
-const PAID_FROM = record('Account', {
+const LEFT = { CurrencyRef: { value: 'USD' }, Balance: 5 };
+const HELD = {
+  Id: '84',
+  SyncToken: '0',
   Name: 'Checking',
   AccountType: 'Bank',
   Active: true,
@@ -33,7 +38,8 @@ const PAID_FROM = record('Account', {
     CreateTime: '2026-12-19T10:25:02-08:00',
     LastUpdatedTime: '2026-12-19T10:25:02-08:00',
   },
-});
+};
+const PAID_FROM = record('Account', HELD);
 
 const SALE = {
   post: true,
@@ -163,6 +169,55 @@ const CREATES: readonly (readonly [string, Create, readonly HttpResponse[]])[] =
       async ctx =>
         await objects.bill_payment?.create?.(ctx, BILL_PAYMENT, options),
       [PAID_FROM, record('Bill', { Balance: 1 })],
+    ],
+    [
+      'refund',
+      async ctx =>
+        await objects.refund?.create?.(
+          ctx,
+          RefundCreate.parse({
+            ...PAID,
+            contactId: 'customer:58',
+            accountId: '35',
+            allocations: [
+              { documentType: 'credit_note', documentId: '131', amount: 100 },
+            ],
+          }),
+          options,
+        ),
+      [
+        record('CreditMemo', { ...LEFT, CustomerRef: { value: '58' } }),
+        PAID_FROM,
+        reply({
+          QueryResponse: {
+            Account: [{ ...HELD, AccountType: 'Accounts Receivable' }],
+          },
+        }),
+      ],
+    ],
+    [
+      'vendor_refund',
+      async ctx =>
+        await objects.vendor_refund?.create?.(
+          ctx,
+          VendorRefundCreate.parse({
+            ...PAID,
+            contactId: 'vendor:41',
+            accountId: '35',
+            allocations: [
+              { documentType: 'vendor_credit', documentId: '25', amount: 100 },
+            ],
+          }),
+          options,
+        ),
+      [
+        record('VendorCredit', {
+          ...LEFT,
+          VendorRef: { value: '41' },
+          APAccountRef: { value: '33' },
+        }),
+        PAID_FROM,
+      ],
     ],
     [
       'journal_entry',

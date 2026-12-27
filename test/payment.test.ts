@@ -201,7 +201,10 @@ describe('the payments of QuickBooks v3-75', () => {
   });
 
   it.each<readonly [string, JsonValue]>([
-    ['a line for a check', { ...PAYMENT, Line: [linked(100, 'Check', '9')] }],
+    [
+      'a line for a transfer',
+      { ...PAYMENT, Line: [linked(100, 'Transfer', '9')] },
+    ],
     ['a line for no record', { ...PAYMENT, Line: [{ Amount: 100 }] }],
     ['an amount finer than the currency', { ...PAYMENT, TotalAmt: 125.001 }],
   ])('refuses %s', async (_, record) => {
@@ -503,7 +506,7 @@ describe('payments used for journal entries in QuickBooks v3-75', () => {
     ],
     [
       'unreadable',
-      [reply({ Payment: { ...PAYMENT, Line: [linked(9, 'Check', '9')] } })],
+      [reply({ Payment: { ...PAYMENT, Line: [linked(9, 'Transfer', '9')] } })],
       'response_invalid',
     ],
     [

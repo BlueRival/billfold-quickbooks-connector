@@ -389,6 +389,20 @@ export const BILL_PAYMENT = paidOf({
   },
 });
 
+/**
+ * A refund pays back one credit, or one payment that was left unused, with its whole amount, and
+ * names the account of its money. DocNumber and CheckNum hold 21 characters (sandbox, 2026-12-27).
+ */
+const repaidOf = (values: readonly string[]) =>
+  paidOf({
+    accountId: CREATE_REQUIRED,
+    allocations: { ...CREATE_REQUIRED, maxItems: 1 },
+    'allocations.amount': { ...CREATE_REQUIRED, equals: 'amount' },
+    'allocations.documentType': { ...CREATE_REQUIRED, values },
+  });
+export const REFUND = repaidOf(['credit_note', 'payment']);
+export const VENDOR_REFUND = repaidOf(['vendor_credit']);
+
 // Every journal entry is posted. One that is changed keeps its currency. The delete does not check the
 // SyncToken (sandbox, 2026-12-20), so the connector compares it with the record that it read. A tax
 // rate on a line is dropped in the US with no error, so it is not written.

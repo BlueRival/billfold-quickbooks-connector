@@ -1,0 +1,248 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/workflows/manage-linked-transactions",
+  "operation": "delete",
+  "id": "400",
+  "input": {},
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "QueryResponse": {
+        "Deposit": [
+          {
+            "SyncToken": "1",
+            "TxnDate": "2026-12-11",
+            "CurrencyRef": {
+              "value": "USD",
+              "name": "United States Dollar"
+            },
+            "ExchangeRate": 1,
+            "PrivateNote": "Sent back",
+            "Id": "400",
+            "DepositToAccountRef": {
+              "value": "35"
+            },
+            "TotalAmt": 10,
+            "Line": [
+              {
+                "Id": "1",
+                "LineNum": 1,
+                "Amount": 10,
+                "DetailType": "DepositLineDetail",
+                "DepositLineDetail": {
+                  "Entity": {
+                    "value": "41",
+                    "name": "Hill Supplies",
+                    "type": "VENDOR"
+                  },
+                  "AccountRef": {
+                    "value": "33"
+                  },
+                  "CheckNum": "R-1"
+                }
+              }
+            ],
+            "domain": "QBO",
+            "sparse": false,
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          }
+        ],
+        "Account": [
+          {
+            "Id": "33",
+            "SyncToken": "0",
+            "Name": "Accounts Payable (A/P)",
+            "AccountType": "Accounts Payable",
+            "Active": true,
+            "CurrencyRef": {
+              "value": "USD",
+              "name": "United States Dollar"
+            },
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          }
+        ],
+        "BillPayment": [
+          {
+            "Id": "310",
+            "SyncToken": "0",
+            "TxnDate": "2026-12-11",
+            "CurrencyRef": {
+              "value": "USD",
+              "name": "United States Dollar"
+            },
+            "VendorRef": {
+              "value": "41",
+              "name": "Hill Supplies"
+            },
+            "PayType": "Check",
+            "CheckPayment": {
+              "PrintStatus": "NotSet"
+            },
+            "TotalAmt": 0,
+            "Line": [
+              {
+                "Amount": 10,
+                "LinkedTxn": [
+                  {
+                    "TxnId": "400",
+                    "TxnType": "Deposit"
+                  }
+                ]
+              },
+              {
+                "Amount": 10,
+                "LinkedTxn": [
+                  {
+                    "TxnId": "25",
+                    "TxnType": "VendorCredit"
+                  }
+                ]
+              }
+            ],
+            "domain": "QBO",
+            "sparse": false,
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          }
+        ]
+      },
+      "Deposit": {
+        "SyncToken": "1",
+        "TxnDate": "2026-12-11",
+        "CurrencyRef": {
+          "value": "USD",
+          "name": "United States Dollar"
+        },
+        "ExchangeRate": 1,
+        "PrivateNote": "Sent back",
+        "Id": "400",
+        "DepositToAccountRef": {
+          "value": "35"
+        },
+        "TotalAmt": 10,
+        "Line": [
+          {
+            "Id": "1",
+            "LineNum": 1,
+            "Amount": 10,
+            "DetailType": "DepositLineDetail",
+            "DepositLineDetail": {
+              "Entity": {
+                "value": "41",
+                "name": "Hill Supplies",
+                "type": "VENDOR"
+              },
+              "AccountRef": {
+                "value": "33"
+              },
+              "CheckNum": "R-1"
+            }
+          }
+        ],
+        "domain": "QBO",
+        "sparse": false,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        }
+      },
+      "BillPayment": {
+        "Id": "310",
+        "SyncToken": "0",
+        "TxnDate": "2026-12-11",
+        "CurrencyRef": {
+          "value": "USD",
+          "name": "United States Dollar"
+        },
+        "VendorRef": {
+          "value": "41",
+          "name": "Hill Supplies"
+        },
+        "PayType": "Check",
+        "CheckPayment": {
+          "PrintStatus": "NotSet"
+        },
+        "TotalAmt": 0,
+        "Line": [
+          {
+            "Amount": 10,
+            "LinkedTxn": [
+              {
+                "TxnId": "400",
+                "TxnType": "Deposit"
+              }
+            ]
+          },
+          {
+            "Amount": 10,
+            "LinkedTxn": [
+              {
+                "TxnId": "25",
+                "TxnType": "VendorCredit"
+              }
+            ]
+          }
+        ],
+        "domain": "QBO",
+        "sparse": false,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        }
+      },
+      "VendorCredit": {
+        "Id": "25",
+        "SyncToken": "0",
+        "CurrencyRef": {
+          "value": "USD",
+          "name": "United States Dollar"
+        },
+        "VendorRef": {
+          "value": "41",
+          "name": "Hill Supplies"
+        },
+        "APAccountRef": {
+          "value": "33"
+        },
+        "TotalAmt": 30,
+        "Balance": 30,
+        "domain": "QBO",
+        "sparse": false,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        }
+      },
+      "Account": {
+        "Id": "35",
+        "SyncToken": "0",
+        "Name": "Checking",
+        "AccountType": "Bank",
+        "Active": true,
+        "CurrencyRef": {
+          "value": "USD",
+          "name": "United States Dollar"
+        },
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        }
+      },
+      "time": "2026-12-27T09:53:53.008-08:00"
+    }
+  },
+  "request": {
+    "Id": "400",
+    "SyncToken": "1"
+  }
+}

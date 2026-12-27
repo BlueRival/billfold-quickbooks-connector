@@ -28,6 +28,9 @@ const TYPES = new Map<string, ObjectType>([
   ['vendorcredit', 'vendor_credit'],
   ['billpayment', 'bill_payment'],
   ['journalentry', 'journal_entry'],
+  // Both hold other money too. The webhook does not say which it is.
+  ['purchase', 'refund'],
+  ['deposit', 'vendor_refund'],
 ]);
 
 const Events = z.array(
