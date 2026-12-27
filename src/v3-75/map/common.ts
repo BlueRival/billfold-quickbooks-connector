@@ -16,6 +16,17 @@ export type Issue = NonNullable<BillfoldError['issues']>[number];
 /** The given id names a record of another connection, or of another kind. */
 export const NOT_OURS = 'This id did not come from this connection.';
 
+/** What is wrong with a new name. QuickBooks reads a colon as the end of the name of a parent. */
+export const nameIssues = (name = ''): readonly Issue[] =>
+  /[:\t\n\r]/u.test(name)
+    ? [
+        {
+          path: 'name',
+          message: 'A name cannot have a colon, a tab or a line break.',
+        },
+      ]
+    : [];
+
 /** A time with an offset, as the same instant in UTC. */
 export const utc = (time: string): string => new Date(time).toISOString();
 

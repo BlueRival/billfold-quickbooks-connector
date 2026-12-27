@@ -99,7 +99,8 @@ documents, not yet with a webhook that Intuit sent.
 - A new payment can use credit notes and journal entries together with money, and a new bill payment vendor credits and
   journal entries. A bill payment that uses a credit comes to exactly the bills less the credits, because QuickBooks
   changes any other amount.
-- Tax rates, tracking categories and tracking options are read, not yet written.
+- Tax rates are read, not yet written. Classes and departments are created and changed as tracking options; the two
+  categories are fixed.
 - A new item is a service or a non-inventory item. An inventory item is read and changed, not created, and no item
   becomes one. Each side of an item, its sales and its purchases, needs an account. An item that is only bought has no
   description but that of its purchase. A description can be replaced, not removed. In the US an item is not given a

@@ -12,7 +12,8 @@ export const Segment = z.object({
   Name: z.string().min(1),
   ParentRef: z.object({ value: z.string().min(1) }).optional(),
   Active: z.boolean(),
-  MetaData,
+  // Left out of the answer to a new department (sandbox, 2026-12-27).
+  MetaData: MetaData.optional(),
 });
 export type Segment = z.infer<typeof Segment>;
 

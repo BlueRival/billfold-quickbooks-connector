@@ -9,6 +9,7 @@ import type { UpdateOptions } from '@billfold/server';
 import { createError, err, ok } from '@billfold/server/connector';
 import type {
   CallContext,
+  Classifier,
   HttpRequest,
   JsonValue,
   Result,
@@ -31,6 +32,8 @@ export interface Writable<R> {
   readonly saved: z.ZodType<Mapped<R>>;
   /** The unified path of each field, by its QuickBooks name. */
   readonly fields: ReadonlyMap<string, string>;
+  /** Reads a refusal in place of the usual classifier. */
+  readonly classifier?: Classifier;
 }
 
 /** One entity that can be changed. */
@@ -47,10 +50,10 @@ export interface Change {
 
 async function send<R>(
   ctx: CallContext,
-  { saved, fields }: Writable<R>,
+  { saved, fields, classifier = classifyFor(fields) }: Writable<R>,
   request: HttpRequest,
 ): Promise<Result<R>> {
-  const found = await ctx.http.json(request, saved, classifyFor(fields));
+  const found = await ctx.http.json(request, saved, classifier);
   return recordOf(found, 'response_invalid');
 }
 
@@ -106,6 +109,29 @@ async function versionOf<R>(
   });
 }
 
+/** Sends a change of the record that has this SyncToken, as one sparse update. */
+export async function updateAt<R>(
+  ctx: CallContext,
+  target: Writable<R>,
+  {
+    id,
+    syncToken,
+    body,
+  }: {
+    readonly id: string;
+    readonly syncToken: string;
+    readonly body: Body;
+  },
+): Promise<Result<R>> {
+  const { settings, entity } = target;
+  const request = writeOf(settings, ctx, {
+    path: entity,
+    operation: `${entity}.update`,
+    body: { Id: id, SyncToken: syncToken, sparse: true, ...body },
+  });
+  return await send(ctx, target, request);
+}
+
 /** Sends one step of a change. */
 async function sendStep<R>(
   ctx: CallContext,
@@ -113,19 +139,9 @@ async function sendStep<R>(
   change: Change,
 ): Promise<Result<R>> {
   const version = await versionOf(ctx, target, change);
-  if (!version.ok) {
-    return version;
-  }
-  const { settings, entity } = target;
-  const body = {
-    Id: change.id,
-    SyncToken: version.value,
-    sparse: true,
-    ...change.body,
-  };
-  const operation = `${entity}.update`;
-  const request = writeOf(settings, ctx, { path: entity, operation, body });
-  return await send(ctx, target, request);
+  return version.ok
+    ? await updateAt(ctx, target, { ...change, syncToken: version.value })
+    : version;
 }
 
 /**

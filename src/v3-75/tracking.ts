@@ -1,4 +1,5 @@
-// Reads classes and departments as tracking categories and options.
+// Reads classes and departments as tracking categories and options. The writes are in
+// ./tracking-writes.
 // Written from:
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/class
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/department
@@ -9,6 +10,7 @@ import type { Settings } from '../options';
 import { idParts } from './map/common';
 import { CATEGORIES, KINDS, optionFrom } from './map/tracking';
 import { listOf, readOne } from './reads';
+import { trackingWrites } from './tracking-writes';
 import {
   ClassQueryResponse,
   ClassResponse,
@@ -64,5 +66,6 @@ export function optionsOf(settings: Settings): HandlerOf<'tracking_option'> {
             schema: READS[parts.prefix],
           });
     },
+    ...trackingWrites(settings),
   };
 }
