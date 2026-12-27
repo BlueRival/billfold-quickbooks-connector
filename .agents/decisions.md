@@ -118,7 +118,13 @@ connector keeps and the unified model are in the core repository, https://github
   (`homeAmount`), which adds up to zero over all lines. A company with one currency leaves those three out, with no
   error, and `debt_amt` and `credit_amt` are its home amounts. A line that exists in the home currency only, such as an
   exchange gain, is in the home currency, whatever currency its row names.
-- Account writes (sandbox calls, 2026-12-20): every write sends a new `requestid`, so a retry returns the first answer
+- Create with a key: the host's key is the `requestid`. The same one gave the first record back after 24 hours, also with
+  another body and also after the record was deleted (sandbox, 2026-12-24 and 2026-12-25), so `createKeySeconds` is
+  86,400: what was measured.
+  - A payment sent again looks like too much, because the first one lowered what its documents owe, and QuickBooks cuts
+    a payment that is too much with no error. So before such a payment is refused, its key is sent with an empty body.
+    A key that was used answers its record. A new one answers fault 2020 and makes nothing (sandbox, 2026-12-25).
+- Account writes (sandbox calls, 2026-12-20): every write without a key from the host sends a new `requestid`, so a retry returns the first answer
   and never writes twice; writes are `retrySafe`. Create sends Name and AccountType; `current_asset` is sent with the
   sub type `OtherCurrentAssets` and `inventory` with `Inventory`, so the account reads back as the type written.
   `fixed_asset` is sent with `OtherFixedAssets` and `equity` with `OwnersEquity` (sandbox, 2026-12-19): without a

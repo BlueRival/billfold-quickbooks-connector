@@ -66,12 +66,12 @@ const writersOf = (
   targets: Targets,
 ): Pick<HandlerOf<'contact'>, 'create' | 'update'> => ({
   // Core lets through only a contact with one role.
-  create: async (ctx, input) => {
+  create: async (ctx, input, options) => {
     const role = input.isCustomer ? 'customer' : 'vendor';
     const { body, issues } = contactBody(role, input);
     return issues.length > 0
       ? err(createError('unsupported', { issues }))
-      : await createOne(ctx, targets[role], body);
+      : await createOne(ctx, targets[role], { body, ...options });
   },
   // Core lets through no change of role and no addresses.
   update: async (ctx, ...[contactId, changes, { expectedVersion }]) => {

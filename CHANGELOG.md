@@ -1,5 +1,9 @@
 # Change log
 
+## 0.0.18 - 2026-12-27
+
+- Added: a create takes a `key`, so it can be sent again without a second record.
+
 ## 0.0.17 - 2026-12-27
 
 - Internal: the size and complexity limits apply to all of the code.

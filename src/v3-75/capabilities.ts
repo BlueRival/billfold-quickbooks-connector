@@ -39,6 +39,10 @@ const READS = {
 // Deleted transactions are listed from Change Data Capture, which reaches back 30 days.
 const TRANSACTION_READS = { ...READS, deletedWithinDays: 30 } as const;
 
+// A second create with the same `requestid` answered the first record after 24 hours (sandbox,
+// 2026-12-24). Intuit states no time, so this is what was measured.
+const KEYED = { createKeySeconds: 86_400 } as const;
+
 const WRITE = { read: true, create: 'optional', update: 'optional' } as const;
 
 // Name and Description hold at most 100 characters (the Account page, and fault 2050 in the
@@ -47,6 +51,7 @@ const WRITE = { read: true, create: 'optional', update: 'optional' } as const;
 // is read only.
 export const ACCOUNT = {
   ...READS,
+  ...KEYED,
   optimisticConcurrency: true,
   fields: {
     ...readOnly(
@@ -90,6 +95,7 @@ const ADDRESS_PART = { ...READ, create: 'optional' } as const;
 
 export const CONTACT = {
   ...READS,
+  ...KEYED,
   optimisticConcurrency: true,
   fields: {
     ...readOnly([...RECORD, 'addresses.countryCode'], ['taxNumber']),
@@ -258,6 +264,7 @@ const documentOf = (
 ) =>
   ({
     ...TRANSACTION_READS,
+    ...KEYED,
     createModes: ['posted'],
     fields: { ...readOnly(read, unread), ...DOCUMENT_WRITES, ...writes },
   }) as const;
@@ -322,6 +329,7 @@ const PAYMENT_WRITES = {
 const paidOf = (writes: Readonly<Record<string, FieldCapability>>) =>
   ({
     ...TRANSACTION_READS,
+    ...KEYED,
     createModes: ['posted'],
     fields: { ...readOnly(PAYMENT_FIELDS, []), ...PAYMENT_WRITES, ...writes },
   }) as const;
@@ -340,6 +348,7 @@ export const BILL_PAYMENT = paidOf({
 // on a line is dropped in the US with no error, so it is not written.
 export const JOURNAL_ENTRY = {
   ...TRANSACTION_READS,
+  ...KEYED,
   createModes: ['posted'],
   fields: {
     ...readOnly(

@@ -10,6 +10,7 @@ import type {
   HandlerOf,
   Result,
 } from '@billfold/server/connector';
+import type { CreateOptions } from '@billfold/server';
 import type { Settings } from '../options';
 import {
   billFrom,
@@ -62,13 +63,19 @@ const VENDOR_CREDIT = VendorCreditResponse.transform(({ VendorCredit }) =>
 
 /** Creates a document of one entity, or refuses it before anything is sent. */
 function creatorOf<R>(target: Writable<R>, deal: Deal) {
-  return async (ctx: CallContext, input: DocumentWrite): Promise<Result<R>> => {
+  return async (
+    ctx: CallContext,
+    input: DocumentWrite,
+    options?: CreateOptions,
+  ): Promise<Result<R>> => {
     const body = documentBody(input, deal);
     if (!body.ok) {
       return body;
     }
     const named = await checkReferences(ctx, [target.settings, deal], input);
-    return named.ok ? await createOne(ctx, target, body.value) : named;
+    return named.ok
+      ? await createOne(ctx, target, { body: body.value, ...options })
+      : named;
   };
 }
 
