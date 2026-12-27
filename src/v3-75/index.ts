@@ -40,6 +40,7 @@ import { billPaymentsOf, paymentsOf } from './payment';
 import { refundsOf, vendorRefundsOf } from './refund';
 import { reportsOf } from './reports';
 import { taxRatesOf } from './tax';
+import { taxWrites } from './tax-writes';
 import { categories, optionsOf } from './tracking';
 
 // The vendor computes the reports that list the cash basis; core computes the others on accrual.
@@ -91,7 +92,7 @@ const objectsOf = (settings: Settings): Adapter['objects'] => ({
   item: itemsOf(settings),
   tracking_category: categories,
   tracking_option: optionsOf(settings),
-  tax_rate: taxRatesOf(settings),
+  tax_rate: { ...taxRatesOf(settings), ...taxWrites(settings) },
   invoice: invoicesOf(settings),
   credit_note: creditNotesOf(settings),
   bill: billsOf(settings),

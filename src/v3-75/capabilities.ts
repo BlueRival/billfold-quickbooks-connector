@@ -44,6 +44,7 @@ const TRANSACTION_READS = { ...READS, deletedWithinDays: 30 } as const;
 const KEYED = { createKeySeconds: 86_400 } as const;
 
 const WRITE = { read: true, create: 'optional', update: 'optional' } as const;
+const NEW = { ...READ, create: 'required' } as const;
 
 // Name and Description hold at most 100 characters (the Account page, and fault 2050 in the
 // sandbox). A type changes only with a sub type to match, and a sparse update that sends a type
@@ -216,8 +217,14 @@ export const TRACKING_OPTION = {
 // code apart from its name.
 export const TAX_RATE = {
   ...READS,
+  ...KEYED,
   modifiedSince: 'none',
-  fields: readOnly([...RECORD, 'name', 'ratePercent', 'appliesTo'], ['code']),
+  fields: {
+    ...readOnly([...RECORD, 'appliesTo'], ['code']),
+    name: { ...NEW, maxLength: 100 },
+    ratePercent: NEW,
+    reportedLikeId: { ...NEW, read: false },
+  },
 } as const;
 
 const LINE = [

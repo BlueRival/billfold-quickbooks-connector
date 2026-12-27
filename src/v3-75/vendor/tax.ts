@@ -37,6 +37,7 @@ export type TaxCode = z.infer<typeof TaxCode>;
 export const TaxRate = z.object({
   Id: z.string().min(1),
   RateValue: z.number().optional(),
+  AgencyRef: z.object({ value: z.string().min(1) }).optional(),
 });
 export type TaxRate = z.infer<typeof TaxRate>;
 

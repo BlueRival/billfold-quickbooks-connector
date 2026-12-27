@@ -251,7 +251,9 @@ describe('a create with a key', () => {
     const keyed = Object.entries(capabilities.objects).flatMap(([type, can]) =>
       can.createKeySeconds === undefined ? [] : [type],
     );
-    expect(new Set(keyed)).toEqual(new Set(CREATES.map(([type]) => type)));
+    // tax-write.test.ts has the key of a tax rate, which is made in several calls.
+    const tested = [...CREATES.map(([type]) => type), 'tax_rate'];
+    expect(new Set(keyed)).toEqual(new Set(tested));
   });
 });
 

@@ -331,3 +331,14 @@ sandbox:
 - A new refund whose tie is refused is deleted again. When the answer to the tie is lost, a create sent again with its key goes
   on from there.
 - Webhooks: the table of Intuit's page names `Purchase` and `Deposit`.
+
+## New tax rates, decided 2026-12-27 (issue 51)
+
+- Sandbox calls, 2026-12-27, of `taxservice/taxcode`: the header of `src/v3-75/tax-writes.ts` has what they answered.
+- A create needs `reportedLikeId`: a rate for sales whose agency the new one gets. A code with the rates of two agencies is
+  refused, because it does not tell which one is meant.
+- It is offered in the US only. There a new TaxRate gets a `TaxReturnLineRef` by itself. In the UK company the rates of
+  the system have one and a new rate has none, and no field takes it, so its tax would be missing from the VAT return.
+- It is not offered where `TaxPrefs.PartnerTaxEnabled` is present, true or false: Intuit says that a company with automated
+  sales tax hides the codes of an app and replaces them on a document. No company of that kind was at hand to try it.
+- There is no update and no delete: the API answers fault 500, "Operation is not supported".
