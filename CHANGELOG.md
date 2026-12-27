@@ -1,5 +1,10 @@
 # Change log
 
+## 0.0.37 - 2026-12-27
+
+- Added: create tax rates in a US company without automated sales tax.
+- Needs `@billfold/server` 0.0.86 or newer.
+
 ## 0.0.36 - 2026-12-27
 
 - Added: read, create and delete refunds of credit notes, unused payments and vendor credits.
