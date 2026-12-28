@@ -139,6 +139,14 @@ const READERS: Readonly<Partial<Record<string, Reader>>> = {
           classRef: detail.ClassRef,
           taxCodeRef: detail.TaxCodeRef,
         },
+  // A line that brings in a payment that waited names that payment, and no account.
+  DepositLineDetail: ({ DepositLineDetail: detail, Amount }) => ({
+    fields: { accountId: detail?.AccountRef?.value },
+    net: Amount,
+    gross: undefined,
+    classRef: detail?.ClassRef,
+    taxCodeRef: detail?.TaxCodeRef,
+  }),
   DescriptionOnly: () => ({ fields: {}, net: 0, gross: 0 }),
 };
 
@@ -257,15 +265,11 @@ function totalsOf(txn: Txn, money: Money): object {
   };
 }
 
-/** The fields every document has, with nothing for a field that has no value. */
-function sumsOf(txn: Txn, contactId: string): object {
+/** The lines, the sums and the currency of any transaction with lines. */
+export function linedOf(txn: Txn): object {
   const money = moneyIn(txn.CurrencyRef.value);
   const taxMode = taxModeOf(txn);
   return present({
-    ...recordOf(txn),
-    number: txn.DocNumber,
-    contactId,
-    issueDate: txn.TxnDate,
     currency: txn.CurrencyRef.value,
     exchangeRate: decimal(txn.ExchangeRate),
     taxMode,
@@ -280,6 +284,16 @@ function sumsOf(txn: Txn, contactId: string): object {
     ...totalsOf(txn, money),
   });
 }
+
+/** The fields every document has, with nothing for a field that has no value. */
+const sumsOf = (txn: Txn, contactId: string): object =>
+  present({
+    ...recordOf(txn),
+    number: txn.DocNumber,
+    contactId,
+    issueDate: txn.TxnDate,
+    ...linedOf(txn),
+  });
 
 /** The fields of a document that is in the books. */
 function documentOf(txn: Booked, contactId: string, balance: number): object {

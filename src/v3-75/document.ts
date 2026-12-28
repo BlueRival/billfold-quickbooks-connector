@@ -35,12 +35,11 @@ import type { Deal, DocumentChange, DocumentWrite } from './map/document-body';
 import { lostOf, withLines } from './map/document-change';
 import type { Current } from './map/document-change';
 import { documentTax } from './map/document-tax';
-import type { TaxBooks } from './map/document-tax';
 import { estimateStatusTo, orderStatusTo } from './map/status';
 import { deletedOf } from './deleted';
 import { getOf, listOf, readOne } from './reads';
 import { checkReferences } from './references';
-import { codesOf, ratesOf } from './tax';
+import { taxBooks } from './tax-books';
 import { changeOne, createOne, deleteOne } from './writes';
 import type { Body, Changeable, Writable } from './writes';
 import {
@@ -90,25 +89,6 @@ const PURCHASE_ORDER = PurchaseOrderResponse.transform(({ PurchaseOrder }) =>
   purchaseOrderFrom(PurchaseOrder),
 );
 
-/** What the tax of a document is written with. QuickBooks works out a tax on top of the amounts. */
-async function taxBooks(
-  ctx: CallContext,
-  settings: Settings,
-  mode: DocumentWrite['taxMode'],
-): Promise<Result<TaxBooks>> {
-  const none = new Map<string, number>();
-  if (mode === 'none') {
-    return ok({ codes: [], rates: none });
-  }
-  const codes = await codesOf(ctx, settings, false);
-  if (!codes.ok) {
-    return codes;
-  }
-  const rates =
-    mode === 'inclusive' ? await ratesOf(ctx, settings, codes.value) : ok(none);
-  return rates.ok ? ok({ codes: codes.value, rates: rates.value }) : rates;
-}
-
 /** The record to create, or the document that new lines make. */
 async function bodyOf(
   ctx: CallContext,
@@ -135,7 +115,8 @@ function creatorOf<R>(target: Writable<R>, deal: Deal) {
     if (!body.ok) {
       return body;
     }
-    const named = await checkReferences(ctx, books, input);
+    const roles = [target.settings, [deal.role]] as const;
+    const named = await checkReferences(ctx, roles, input);
     return named.ok
       ? await createOne(ctx, target, { body: body.value, ...options })
       : named;
@@ -161,7 +142,8 @@ async function changedBody(
   if (!body.ok) {
     return body;
   }
-  const named = await checkReferences(ctx, books, input);
+  const roles = [books[0], [books[1].role]] as const;
+  const named = await checkReferences(ctx, roles, input);
   return named.ok ? ok({ TxnTaxDetail: {}, ...body.value }) : named;
 }
 

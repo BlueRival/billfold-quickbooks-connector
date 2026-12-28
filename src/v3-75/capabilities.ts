@@ -433,6 +433,44 @@ const repaidOf = (values: readonly string[]) =>
 export const REFUND = repaidOf(['credit_note', 'payment']);
 export const VENDOR_REFUND = repaidOf(['vendor_credit']);
 
+// Money in or out with no invoice or bill (./bank). A purchase and a deposit have no number of their own:
+// DocNumber of the first and CheckNum of the second are the reference, 21 characters each. Money that is
+// received names an account on every line. Its contact, direction and account stay when it is changed.
+const { number: _number, ...BANK_WRITES } = DOCUMENT_WRITES;
+const NOT_CREATED = { ...WRITE, create: 'unsupported' } as const;
+export const BANK_TRANSACTION = {
+  ...TRANSACTION_READS,
+  ...KEYED,
+  optimisticConcurrency: true,
+  createModes: ['posted'],
+  fields: Object.fromEntries(
+    Object.entries({
+      ...readOnly(
+        [...ASKED, 'direction', 'accountId', 'date', 'reference'],
+        ['lines.discountPercent', 'lines.taxAmount'],
+      ),
+      ...BANK_WRITES,
+      ...PURCHASE_LINE,
+      direction: CREATE_REQUIRED,
+      accountId: CREATE_REQUIRED,
+      contactId: CREATE,
+      date: WRITE_REQUIRED,
+      reference: { ...WRITE, maxLength: 21 },
+    }).filter(([name]) => name !== 'issueDate'),
+  ),
+  cases: [
+    {
+      when: { direction: 'received' },
+      fields: {
+        'lines.itemId': NOT_CREATED,
+        'lines.quantity': NOT_CREATED,
+        'lines.unitPrice': NOT_CREATED,
+        'lines.accountId': WRITE_REQUIRED,
+      },
+    },
+  ],
+} as const;
+
 // Every journal entry is posted. One that is changed keeps its currency. The delete does not check the
 // SyncToken (sandbox, 2026-12-20), so the connector compares it with the record that it read. A tax
 // rate on a line is dropped in the US with no error, so it is not written.

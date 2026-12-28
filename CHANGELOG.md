@@ -1,5 +1,12 @@
 # Change log
 
+## 0.1.2 - 2026-12-28
+
+- Bank transactions can be read, created, changed and deleted.
+- Webhooks for purchases, deposits, sales receipts and refund receipts name bank transactions.
+- The `sourceId` of a ledger line that comes from a bank transaction is the id of that bank transaction, with its kind in front.
+- The connector needs `@billfold/server` 0.1.3 or later in 0.1.
+
 ## 0.1.1 - 2026-12-28
 
 - Estimates and purchase orders can be read, created, changed and deleted.

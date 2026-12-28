@@ -14,25 +14,27 @@ import { z } from 'zod';
 import { readJson } from './json';
 
 /** The entities with webhooks that are records of the unified model. */
-const TYPES = new Map<string, ObjectType>([
-  ['account', 'account'],
-  ['customer', 'contact'],
-  ['vendor', 'contact'],
-  ['item', 'item'],
-  ['class', 'tracking_option'],
-  ['department', 'tracking_option'],
-  ['invoice', 'invoice'],
-  ['creditmemo', 'credit_note'],
-  ['estimate', 'estimate'],
-  ['purchaseorder', 'purchase_order'],
-  ['payment', 'payment'],
-  ['bill', 'bill'],
-  ['vendorcredit', 'vendor_credit'],
-  ['billpayment', 'bill_payment'],
-  ['journalentry', 'journal_entry'],
-  // Both hold other money too. The webhook does not say which it is.
-  ['purchase', 'refund'],
-  ['deposit', 'vendor_refund'],
+const TYPES = new Map<string, readonly ObjectType[]>([
+  ['account', ['account']],
+  ['customer', ['contact']],
+  ['vendor', ['contact']],
+  ['item', ['item']],
+  ['class', ['tracking_option']],
+  ['department', ['tracking_option']],
+  ['invoice', ['invoice']],
+  ['creditmemo', ['credit_note']],
+  ['estimate', ['estimate']],
+  ['purchaseorder', ['purchase_order']],
+  ['payment', ['payment']],
+  ['bill', ['bill']],
+  ['vendorcredit', ['vendor_credit']],
+  ['billpayment', ['bill_payment']],
+  ['journalentry', ['journal_entry']],
+  // The webhook does not say which of the two it is.
+  ['purchase', ['refund', 'bank_transaction']],
+  ['deposit', ['vendor_refund', 'bank_transaction']],
+  ['salesreceipt', ['bank_transaction']],
+  ['refundreceipt', ['bank_transaction']],
 ]);
 
 const Events = z.array(
@@ -41,8 +43,7 @@ const Events = z.array(
 
 function typesOf(event: string): readonly ObjectType[] {
   const [, entity = ''] = event.split('.');
-  const type = TYPES.get(entity);
-  return type === undefined ? [] : [type];
+  return TYPES.get(entity) ?? [];
 }
 
 export const webhooks: WebhookReader = {

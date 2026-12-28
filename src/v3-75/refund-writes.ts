@@ -21,13 +21,13 @@ import { NOT_OURS, idParts } from './map/common';
 import { lineOf } from './map/refund-body';
 import type { Money } from './map/refund-body';
 import type { Candidate } from './map/refund';
-import { readOne } from './reads';
+import { moneyAccountOf } from './money-account';
 import { queryOf } from './request';
 import { creditOf, fits, refused, refusedOver } from './refund-credit';
 import type { Asked, Credit, RefundWrite } from './refund-credit';
 import { oneOf, tiesOf } from './refund-reads';
 import type { RefundKind } from './refund-reads';
-import { AccountQueryResponse, AccountResponse } from './vendor/account';
+import { AccountQueryResponse } from './vendor/account';
 import type { Txn as Payment } from './vendor/payment';
 import { createOne, createdBefore, deleteOne, updateAt } from './writes';
 import type { Body, Changeable } from './writes';
@@ -90,19 +90,12 @@ async function accountOf<R>(
     const issues = [{ path: 'accountId', message: NO_ACCOUNT }];
     return err(createError('validation_failed', { issues }));
   }
-  const found = await readOne(ctx, {
-    settings,
-    path: `account/${encodeURIComponent(accountId)}`,
+  return await moneyAccountOf(ctx, settings, {
+    accountId,
     operation: `${kind.path}.create`,
-    schema: AccountResponse.transform(({ Account }) => Account.AccountType),
+    types: accountTypes,
+    message: WRONG_ACCOUNT,
   });
-  const issues = [{ path: 'accountId', message: WRONG_ACCOUNT }];
-  if (!found.ok) {
-    return found.error.code === 'not_found' ? refused(issues) : found;
-  }
-  return accountTypes.includes(found.value)
-    ? ok({ id: accountId, type: found.value })
-    : err(createError('rejected', { reason: 'account_not_allowed', issues }));
 }
 
 const ACCOUNTS = AccountQueryResponse.transform(

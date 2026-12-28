@@ -391,7 +391,7 @@ describe('the invoices of QuickBooks v3-75', () => {
     ['an amount finer than the currency', { ...INVOICE, TotalAmt: 97.205 }],
     [
       'a line of a kind it does not know',
-      { ...INVOICE, Line: [{ Amount: 1, DetailType: 'DepositLineDetail' }] },
+      { ...INVOICE, Line: [{ Amount: 1, DetailType: 'TDSLineDetail' }] },
     ],
     [
       'a discount line without an amount',

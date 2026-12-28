@@ -38,7 +38,7 @@ export type DocumentWrite =
 export type DocumentChange =
   InvoiceUpdate | CreditNoteUpdate | EstimateUpdate | PurchaseOrderUpdate;
 
-interface Built {
+export interface Built {
   readonly body: Body;
   readonly issues: readonly Issue[];
 }
@@ -114,7 +114,7 @@ type Show = (minor: number) => number;
 
 /** What a line is written with. */
 interface Books {
-  readonly deal: Deal;
+  readonly deal: Pick<Deal, 'detail'>;
   readonly show: Show;
 }
 
@@ -237,28 +237,37 @@ function linesTo(
   return { lines, issues };
 }
 
+/** A transaction with these lines and this head, or every reason it cannot be written. */
+export function linedBody(
+  currency: DocumentWrite['currency'],
+  deal: Pick<Deal, 'detail'>,
+  { tax, head }: { readonly tax: DocumentTax; readonly head: Built },
+): Result<Body> {
+  const show = amountsIn(currency);
+  if (!show.ok) {
+    return show;
+  }
+  const made = linesTo(tax.lines, { deal, show: show.value });
+  const issues = [...head.issues, ...made.issues];
+  if (issues.length > 0) {
+    return err(createError('validation_failed', { issues }));
+  }
+  return ok({
+    CurrencyRef: { value: currency },
+    ...head.body,
+    ...tax.body,
+    ...(tax.taxes === undefined ? {} : taxLines(tax.taxes, show.value)),
+    Line: made.lines,
+  });
+}
+
 /** The record to create, or every reason it cannot be written. */
 export function documentBody(
   input: DocumentWrite,
   deal: Deal,
   tax: DocumentTax,
 ): Result<Body> {
-  const show = amountsIn(input.currency);
-  if (!show.ok) {
-    return show;
-  }
-  const contact = contactTo(input.contactId, deal);
-  const made = linesTo(tax.lines, { deal, show: show.value });
-  const issues = [...contact.issues, ...made.issues];
-  if (issues.length > 0) {
-    return err(createError('validation_failed', { issues }));
-  }
-  return ok({
-    ...contact.body,
-    CurrencyRef: { value: input.currency },
-    ...headOf(input),
-    ...tax.body,
-    ...(tax.taxes === undefined ? {} : taxLines(tax.taxes, show.value)),
-    Line: made.lines,
-  });
+  const { body, issues } = contactTo(input.contactId, deal);
+  const head = { body: { ...body, ...headOf(input) }, issues };
+  return linedBody(input.currency, deal, { tax, head });
 }

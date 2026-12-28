@@ -2,6 +2,7 @@
 
 import {
   AccountCreate,
+  BankTransactionCreate,
   BillCreate,
   BillPaymentCreate,
   ContactCreate,
@@ -240,6 +241,23 @@ const CREATES: readonly (readonly [string, Create, readonly HttpResponse[]])[] =
         }),
         PAID_FROM,
       ],
+    ],
+    [
+      'bank_transaction',
+      async ctx =>
+        await objects.bank_transaction?.create?.(
+          ctx,
+          BankTransactionCreate.parse({
+            direction: 'received',
+            accountId: '84',
+            date: '2026-12-11',
+            currency: 'USD',
+            taxMode: 'none',
+            lines: PURCHASE.lines,
+          }),
+          options,
+        ),
+      [PAID_FROM, record('Account')],
     ],
     [
       'journal_entry',

@@ -1,0 +1,117 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/refundreceipt",
+  "operation": "list",
+  "input": {
+    "pageSize": 2,
+    "cursor": "eyJjb25uZWN0b3JJZCI6InF1aWNrYm9va3MiLCJhZGFwdGVySWQiOiJ2My03NSIsImN1cnNvciI6ImV5SjJJam94TENKd1lYSjBJam96TENKd2IzTnBkR2x2YmlJNk1YMCJ9"
+  },
+  "cursorFromRequest": true,
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "QueryResponse": {
+        "RefundReceipt": [
+          {
+            "Id": "530",
+            "SyncToken": "0",
+            "TxnDate": "2026-12-01",
+            "CurrencyRef": {
+              "value": "USD",
+              "name": "United States Dollar"
+            },
+            "ExchangeRate": 1.5,
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            },
+            "DocNumber": "1008",
+            "CustomerRef": {
+              "value": "58",
+              "name": "Green Acres"
+            },
+            "DepositToAccountRef": {
+              "value": "35"
+            },
+            "PrivateNote": "At the counter",
+            "TotalAmt": 20,
+            "Balance": 0,
+            "Line": [
+              {
+                "Id": "1",
+                "Amount": 20,
+                "DetailType": "SalesItemLineDetail",
+                "SalesItemLineDetail": {
+                  "ItemRef": {
+                    "value": "4"
+                  },
+                  "Qty": 2,
+                  "UnitPrice": 10,
+                  "TaxCodeRef": {
+                    "value": "NON"
+                  }
+                }
+              },
+              {
+                "Amount": 20,
+                "DetailType": "SubTotalLineDetail",
+                "SubTotalLineDetail": {}
+              }
+            ],
+            "PaymentRefNum": "To Print"
+          },
+          {
+            "Id": "531",
+            "SyncToken": "0",
+            "TxnDate": "2026-12-01",
+            "CurrencyRef": {
+              "value": "USD",
+              "name": "United States Dollar"
+            },
+            "ExchangeRate": 1.5,
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            },
+            "DocNumber": "1009",
+            "CustomerRef": {
+              "value": "58",
+              "name": "Green Acres"
+            },
+            "DepositToAccountRef": {
+              "value": "35"
+            },
+            "PrivateNote": "At the counter",
+            "TotalAmt": 20,
+            "Balance": 0,
+            "Line": [
+              {
+                "Id": "1",
+                "Amount": 20,
+                "DetailType": "SalesItemLineDetail",
+                "SalesItemLineDetail": {
+                  "ItemRef": {
+                    "value": "4"
+                  },
+                  "Qty": 2,
+                  "UnitPrice": 10,
+                  "TaxCodeRef": {
+                    "value": "NON"
+                  }
+                }
+              },
+              {
+                "Amount": 20,
+                "DetailType": "SubTotalLineDetail",
+                "SubTotalLineDetail": {}
+              }
+            ],
+            "PaymentRefNum": "To Print"
+          }
+        ]
+      }
+    }
+  }
+}

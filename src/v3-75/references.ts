@@ -17,7 +17,7 @@ import type { CallContext, Result } from '@billfold/server/connector';
 import { z } from 'zod';
 import type { Settings } from '../options';
 import { idParts } from './map/common';
-import type { Deal, DocumentWrite } from './map/document-body';
+import type { DocumentWrite } from './map/document-body';
 import type { Kind } from './map/tracking';
 import { readOne } from './reads';
 
@@ -81,10 +81,15 @@ function lineNames(
   ];
 }
 
+type Role = 'customer' | 'vendor';
+/** The parts of a transaction that name other records. */
+export type Naming = Partial<Pick<DocumentWrite, 'contactId'>> &
+  Pick<DocumentWrite, 'lines'>;
+
 /** Every record the input names, in the order of its fields. A contact of another role is left
  * to the body, which refuses it. */
-function namesOf(input: DocumentWrite, deal: Deal): readonly Named[] {
-  const contact = idParts(input.contactId, [deal.role]);
+function namesOf(input: Naming, roles: readonly Role[]): readonly Named[] {
+  const contact = idParts(input.contactId ?? '', roles);
   return [
     ...(contact === undefined
       ? []
@@ -105,10 +110,10 @@ function namesOf(input: DocumentWrite, deal: Deal): readonly Named[] {
 /** Reads each record the input names once, and refuses the first one that is not there. */
 export async function checkReferences(
   ctx: CallContext,
-  [settings, deal]: readonly [Settings, Deal],
-  input: DocumentWrite,
+  [settings, roles]: readonly [Settings, readonly Role[]],
+  input: Naming,
 ): Promise<Result<void>> {
-  return await checkNamed(ctx, settings, namesOf(input, deal));
+  return await checkNamed(ctx, settings, namesOf(input, roles));
 }
 
 /** Refuses a parent account that is not there. Sandbox calls, 2026-12-20 (billfold#141): one

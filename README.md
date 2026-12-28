@@ -86,12 +86,15 @@ documents, not yet with a webhook that Intuit sent.
 
 - Accounts and contacts are read, created, changed and archived. An account's type is set on create only, and so are a
   contact's role, currency and addresses. A contact's tax number is not read or written.
-- Invoices, bills, credit notes, vendor credits, estimates, purchase orders and journal entries are read, created, changed and deleted. Payments, bill
+- Invoices, bills, credit notes, vendor credits, estimates, purchase orders, bank transactions and journal entries are read, created, changed and deleted. Payments, bill
   payments and refunds are read, created and deleted. Each is posted as it is created.
 - A change of a document or a journal entry keeps its currency, and a document keeps its contact. New lines replace all
   lines. They are refused for a document that has a class, a discount or a line with only a description, and for a
   journal entry with tax, because this connector does not write those and they would be lost. A document that was voided
   is not changed, and the number of a document can be replaced, not removed.
+- Bank transactions are purchases, deposits, sales receipts and refund receipts. Money that is spent is created as a purchase, and
+  money that is received as a deposit, or as a credit on a credit card. Transfers between two accounts, and deposits that only
+  bring in payments that waited, are left out. The lines of a sales receipt or a refund receipt cannot be changed.
 - An estimate and a purchase order are open once they are created. Their status can be changed to any other, and neither
   can be voided. QuickBooks keeps no expected date of a purchase order.
 - A new document can have tax on top of its amounts, with a tax rate on its lines. In a US company, invoices, estimates
