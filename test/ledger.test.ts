@@ -358,26 +358,27 @@ describe('QuickBooks ledger lines', () => {
   });
 
   it.each([
-    ['Credit Memo', 'credit_note'],
-    ['Credit Note', 'credit_note'],
-    ['Payment', 'payment'],
-    ['Vendor Credit', 'vendor_credit'],
-    ['Supplier Credit', 'vendor_credit'],
-    ['Bill Payment (Check)', 'bill_payment'],
-    ['Bill Payment (Cheque)', 'bill_payment'],
-    ['Bill Payment (Credit Card)', 'bill_payment'],
-    ['Deposit', 'bank_transaction'],
-    ['Check', 'bank_transaction'],
-    ['Cheque', 'bank_transaction'],
-    ['Cheque Expense', 'bank_transaction'],
-    ['Expense', 'bank_transaction'],
-    ['Cash Expense', 'bank_transaction'],
-    ['Credit Card Expense', 'bank_transaction'],
-    ['Credit Card Credit', 'bank_transaction'],
-    ['Transfer', 'bank_transaction'],
-    ['Sales Receipt', 'other'],
-    ['Inventory Adjust', 'other'],
-  ])('names the source of a %s as %s', async (type, source) => {
+    ['Credit Memo', 'credit_note', '150'],
+    ['Credit Note', 'credit_note', '150'],
+    ['Payment', 'payment', '150'],
+    ['Vendor Credit', 'vendor_credit', '150'],
+    ['Supplier Credit', 'vendor_credit', '150'],
+    ['Bill Payment (Check)', 'bill_payment', '150'],
+    ['Bill Payment (Cheque)', 'bill_payment', '150'],
+    ['Bill Payment (Credit Card)', 'bill_payment', '150'],
+    ['Deposit', 'bank_transaction', 'deposit:150'],
+    ['Check', 'bank_transaction', 'purchase:150'],
+    ['Cheque', 'bank_transaction', 'purchase:150'],
+    ['Cheque Expense', 'bank_transaction', 'purchase:150'],
+    ['Expense', 'bank_transaction', 'purchase:150'],
+    ['Cash Expense', 'bank_transaction', 'purchase:150'],
+    ['Credit Card Expense', 'bank_transaction', 'purchase:150'],
+    ['Credit Card Credit', 'bank_transaction', 'purchase:150'],
+    ['Transfer', 'bank_transaction', 'transfer:150'],
+    ['Sales Receipt', 'bank_transaction', 'salesreceipt:150'],
+    ['Refund', 'bank_transaction', 'refundreceipt:150'],
+    ['Inventory Adjust', 'other', '150'],
+  ])('names the source of a %s as %s', async (type, source, id) => {
     const { found } = await linesOf(
       NOVEMBER,
       report([
@@ -390,7 +391,7 @@ describe('QuickBooks ledger lines', () => {
       ]),
     );
     expect(found).toMatchObject({
-      items: [{ sourceType: source, sourceId: '150' }],
+      items: [{ sourceType: source, sourceId: id }],
     });
   });
 

@@ -13,7 +13,6 @@ import type {
 } from '@billfold/server/connector';
 import { describe, expect, it } from 'vitest';
 import { adapterOf } from '../src/v3-75';
-import { SALE as SALE_DEAL } from '../src/v3-75/map/document-body';
 import { checkReferences } from '../src/v3-75/references';
 import { callContext, mockHttp, reply, SETTINGS } from './mock';
 
@@ -500,7 +499,7 @@ describe('records a QuickBooks document names', () => {
     const { http, sent } = mockHttp([exists('Item', '4')]);
     const result = await checkReferences(
       callContext(http),
-      [SETTINGS, SALE_DEAL],
+      [SETTINGS, ['customer']],
       {
         ...SALE,
         contactId: RemoteId.parse('vendor:41'),

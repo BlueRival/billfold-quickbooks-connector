@@ -44,6 +44,13 @@ export const Line = z.object({
       TaxInclusiveAmt: z.number().optional(),
     })
     .optional(),
+  DepositLineDetail: z
+    .object({
+      AccountRef: Ref.optional(),
+      ClassRef: Ref.optional(),
+      TaxCodeRef: Ref.optional(),
+    })
+    .optional(),
   DiscountLineDetail: z
     .object({
       DiscountAccountRef: Ref.optional(),
@@ -55,14 +62,14 @@ export const Line = z.object({
 export type Line = z.infer<typeof Line>;
 
 /** Any line: a group holds lines that are not groups. */
-const AnyLine = Line.extend({
+export const AnyLine = Line.extend({
   GroupLineDetail: z
     .object({ Line: z.array(Line).readonly().default([]) })
     .optional(),
 });
 export type AnyLine = z.infer<typeof AnyLine>;
 
-const Txn = z.object({
+export const Txn = z.object({
   Id: z.string().min(1),
   SyncToken: z.string().min(1),
   DocNumber: z.string().optional(),

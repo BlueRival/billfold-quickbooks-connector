@@ -1,0 +1,60 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/deposit",
+  "operation": "get",
+  "id": "deposit:510",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "Deposit": {
+        "Id": "510",
+        "SyncToken": "0",
+        "TxnDate": "2026-12-01",
+        "CurrencyRef": {
+          "value": "USD",
+          "name": "United States Dollar"
+        },
+        "ExchangeRate": 1.5,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        },
+        "DepositToAccountRef": {
+          "value": "35",
+          "name": "Checking"
+        },
+        "PrivateNote": "Bank interest",
+        "TotalAmt": 12,
+        "GlobalTaxCalculation": "TaxExcluded",
+        "TxnTaxDetail": {
+          "TotalTax": 2
+        },
+        "Line": [
+          {
+            "Id": "1",
+            "Amount": 10,
+            "Description": "Interest",
+            "DetailType": "DepositLineDetail",
+            "DepositLineDetail": {
+              "AccountRef": {
+                "value": "79"
+              },
+              "Entity": {
+                "value": "58",
+                "name": "Green Acres",
+                "type": "CUSTOMER"
+              },
+              "CheckNum": "C-2",
+              "TaxCodeRef": {
+                "value": "5"
+              },
+              "TaxApplicableOn": "Sales"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

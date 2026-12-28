@@ -8,6 +8,7 @@ import type { Settings } from '../options';
 import { accountsOf } from './account';
 import {
   ACCOUNT,
+  BANK_TRANSACTION,
   BILL,
   BILL_PAYMENT,
   CONTACT,
@@ -26,6 +27,7 @@ import {
   VENDOR_CREDIT,
   VENDOR_REFUND,
 } from './capabilities';
+import { bankTransactionsOf } from './bank';
 import { classify } from './classify';
 import { companyOf } from './company';
 import { contactsOf } from './contact';
@@ -74,6 +76,7 @@ const CAPABILITIES: Adapter['capabilities'] = {
     bill_payment: { ...BILL_PAYMENT, ...TOLD },
     refund: { ...REFUND, ...TOLD },
     vendor_refund: { ...VENDOR_REFUND, ...TOLD },
+    bank_transaction: { ...BANK_TRANSACTION, ...TOLD },
     journal_entry: { ...JOURNAL_ENTRY, ...TOLD },
     ledger_line: LEDGER_LINE,
   },
@@ -109,6 +112,7 @@ const objectsOf = (settings: Settings): Adapter['objects'] => ({
   bill_payment: billPaymentsOf(settings),
   refund: refundsOf(settings),
   vendor_refund: vendorRefundsOf(settings),
+  bank_transaction: bankTransactionsOf(settings),
   journal_entry: journalEntriesOf(settings),
 });
 

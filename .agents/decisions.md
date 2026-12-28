@@ -354,3 +354,36 @@ sandbox:
   - They have no `Balance`. The lines, the tax, the limits of the number and the note, the keys and the deleted list are as on
     invoices and bills: a US order drops its tax with no error, and an order does not give back `TaxInclusiveAmt`.
   - An item line of an order needs an item with a purchase account (fault 6000, "Select an account for this transaction.").
+
+## Bank transactions, decided 2026-12-28 (issue 63)
+
+From the pages of Purchase, Deposit, SalesReceipt and RefundReceipt, and calls by hand to the sandbox companies in the US, the
+UK and Canada:
+
+- Four entities are one type. `Purchase` is spent, or received when `Credit` is true. `Deposit` is received. `SalesReceipt` is
+  received and `RefundReceipt` is spent. An id names its entity, for example `deposit:12`.
+- Left out: a purchase or deposit that is a refund (issue 49), a `Transfer`, and a deposit whose lines all bring in payments that
+  waited (`LinkedTxn`, no `DetailType`). In a deposit with other lines too, such a line has no account.
+- The list of deleted records names every deleted purchase and deposit, refunds too, because one that is gone does not say what
+  it was.
+- `CashBack` lowers `TotalAmt` and is not a line, so it is read as a line below zero. It needs a balance sheet account (fault
+  6000).
+- `DocNumber` of a purchase is the reference. A deposit has none: `CheckNum` on its lines is, and `Entity` on its lines is the
+  contact, when there is one of them. Both references hold 21 characters (faults 2050 and 6000). A receipt has a number and
+  `PaymentRefNum`; that of a refund receipt always answers "To Print", whatever was sent, so it is not written.
+- New money: spent is a purchase. Received is a deposit, and on a credit card a purchase with `Credit`, because a deposit on a card
+  is fault 6430. The account is a bank, a credit card or another current asset; an expense account is fault 6430. Receipts are not
+  created, because a deposit holds the same money and needs no item and no customer.
+- `PaymentType` follows the account: Cash on a card becomes CreditCard, and CreditCard on a bank account becomes Cash. Check is kept.
+- A deposit takes no items. In the US its tax code is dropped with no error, and that of a purchase is saved without its tax,
+  so tax is offered outside the US only. `TaxApplicableOn` decides whether the tax of a deposit line is on sales; without it, it
+  is on purchases.
+- `TaxInclusive` on a deposit still takes the amount as net, and gives no `TaxInclusiveAmt` back.
+- A sparse update of a purchase needs `PaymentType`, and one of a deposit `DepositToAccountRef` (fault 2020). New lines of a
+  purchase replace the old ones. New lines in a sparse update of a deposit are added to the old ones, so a deposit is then sent
+  whole, which clears what it does not name.
+- New lines are refused when the old ones hold what they cannot name again: a class, cash back, several contacts or checks, an
+  employee, or a payment that waited. The lines of a receipt are not changed.
+- `requestid` works for both. The change feed lists the deleted records of all four.
+- The general ledger names them "Sales Receipt", "Refund", "Deposit", and for a purchase Check, Cheque, Expense and the like, so
+  the source of a ledger line has the id with its entity. A transfer is `transfer:12`, which no bank transaction has.

@@ -63,7 +63,12 @@ function homeOnly(capabilities: Capabilities, home: string): Capabilities {
 }
 
 const SALES = new Set(['invoice', 'credit_note', 'estimate']);
-const PURCHASES = new Set(['bill', 'vendor_credit', 'purchase_order']);
+const PURCHASES = new Set([
+  'bill',
+  'vendor_credit',
+  'purchase_order',
+  'bank_transaction',
+]);
 
 /** The tax modes of a type of document in a company, or nothing for any other type. */
 function modesOf(type: string, isUs: boolean): readonly TaxMode[] | undefined {
@@ -96,7 +101,8 @@ const withoutItemTax = (fields: Fields): Fields =>
     ),
   );
 
-// Sandbox, 2026-12-26: a US bill is saved without its tax, and no error; outside the US a document
+// Sandbox, 2026-12-26: a US bill is saved without its tax, and no error, and so are a US purchase and
+// deposit (2026-12-28); outside the US a document
 // with a line that has no tax code is refused (fault 6000), and a US one whose amounts include tax too. A company that does not say its
 // country keeps them all.
 function withTax(

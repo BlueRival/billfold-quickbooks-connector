@@ -26,6 +26,9 @@ import { netOf, rateTaxes } from './inclusive';
 import type { GrossLine, RateTax } from './inclusive';
 import { DOCUMENT_CODE, NOT_TAXABLE, sharesOf } from './tax';
 
+/** What the tax of a transaction is made from. */
+export type Taxed = Pick<DocumentWrite, 'taxMode' | 'lines'>;
+
 /** A line, its tax code, and its amount without tax when the amount given includes it. */
 export interface LineTax {
   readonly line: DocumentLineWrite;
@@ -87,16 +90,13 @@ function codesOf(found: readonly Found[]): Result<readonly string[]> {
 
 /** Each line with its tax code. */
 const withCodes = (
-  { lines }: DocumentWrite,
+  { lines }: Taxed,
   codes: readonly string[],
 ): readonly LineTax[] =>
   lines.map((line, index) => ({ line, code: codes[index] }));
 
 /** In the US the document has the tax code, and a line says only whether it is taxed. */
-function usTax(
-  input: DocumentWrite,
-  codes: readonly string[],
-): Result<DocumentTax> {
+function usTax(input: Taxed, codes: readonly string[]): Result<DocumentTax> {
   const taxed = codes.filter(code => code !== NOT_TAXABLE);
   const [only] = taxed;
   const other = codes.findIndex(code => code !== NOT_TAXABLE && code !== only);
@@ -116,7 +116,7 @@ function usTax(
 }
 
 /** The tax of a document that has none: its lines name no rate. */
-function noTax(input: DocumentWrite): Result<DocumentTax> {
+function noTax(input: Taxed): Result<DocumentTax> {
   const issues = input.lines.flatMap(({ taxRateId }, index) =>
     taxRateId === undefined ? [] : [{ path: at(index), message: UNTAXED }],
   );
@@ -127,7 +127,7 @@ function noTax(input: DocumentWrite): Result<DocumentTax> {
 
 /** The tax code of each line, as the ids of the company's tax rates, or why a line has none. */
 function lineCodes(
-  input: DocumentWrite,
+  input: Taxed,
   role: Role,
   {
     company,
@@ -153,7 +153,7 @@ interface TaxedLine extends GrossLine {
 
 /** Each line with what the rates of its code charge, or every line whose code has no known rate. */
 function grossLines(
-  input: DocumentWrite,
+  input: Taxed,
   codes: readonly string[],
   books: TaxBooks,
 ): Result<readonly TaxedLine[]> {
@@ -173,7 +173,7 @@ function grossLines(
 
 /** The tax of a document whose amounts include it. */
 function taxInside(
-  input: DocumentWrite,
+  input: Taxed,
   codes: readonly string[],
   books: TaxBooks,
 ): Result<DocumentTax> {
@@ -194,7 +194,7 @@ function taxInside(
 
 /** Why the company does not take the tax mode, if it does not. */
 function modeRefusal(
-  { taxMode }: DocumentWrite,
+  { taxMode }: Taxed,
   role: Role,
   isUs: boolean,
 ): string | undefined {
@@ -206,7 +206,7 @@ function modeRefusal(
 
 /** The tax of a new document, from the tax codes of the company, or why it cannot be written. */
 export function documentTax(
-  input: DocumentWrite,
+  input: Taxed,
   role: Role,
   books: TaxBooks,
 ): Result<DocumentTax> {

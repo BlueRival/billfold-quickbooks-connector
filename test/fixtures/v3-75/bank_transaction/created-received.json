@@ -1,0 +1,172 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/deposit",
+  "operation": "create",
+  "input": {
+    "direction": "received",
+    "accountId": "35",
+    "contactId": "customer:58",
+    "date": "2026-12-01",
+    "exchangeRate": "1.5",
+    "currency": "USD",
+    "taxMode": "exclusive",
+    "reference": "C-2",
+    "memo": "Bank interest",
+    "lines": [
+      {
+        "description": "Interest",
+        "accountId": "79",
+        "amount": 1000,
+        "taxRateId": "5",
+        "tracking": []
+      }
+    ]
+  },
+  "request": {
+    "CurrencyRef": {
+      "value": "USD"
+    },
+    "DepositToAccountRef": {
+      "value": "35"
+    },
+    "TxnDate": "2026-12-01",
+    "ExchangeRate": 1.5,
+    "PrivateNote": "Bank interest",
+    "GlobalTaxCalculation": "TaxExcluded",
+    "Line": [
+      {
+        "Amount": 10,
+        "Description": "Interest",
+        "DetailType": "DepositLineDetail",
+        "DepositLineDetail": {
+          "AccountRef": {
+            "value": "79"
+          },
+          "TaxCodeRef": {
+            "value": "5"
+          },
+          "TaxApplicableOn": "Sales",
+          "Entity": {
+            "value": "58",
+            "type": "Customer"
+          },
+          "CheckNum": "C-2"
+        }
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "Account": {
+        "Id": "35",
+        "SyncToken": "0",
+        "Name": "Checking",
+        "AccountType": "Bank",
+        "Active": true,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        }
+      },
+      "Vendor": {
+        "Id": "41",
+        "SyncToken": "0"
+      },
+      "Customer": {
+        "Id": "58",
+        "SyncToken": "0"
+      },
+      "Item": {
+        "Id": "11",
+        "SyncToken": "0"
+      },
+      "QueryResponse": {
+        "TaxCode": [
+          {
+            "Id": "5",
+            "SyncToken": "0",
+            "Name": "Standard",
+            "Active": true,
+            "Taxable": true,
+            "SalesTaxRateList": {
+              "TaxRateDetail": [
+                {
+                  "TaxRateRef": {
+                    "value": "5"
+                  },
+                  "TaxTypeApplicable": "TaxOnAmount",
+                  "TaxOrder": 0
+                }
+              ]
+            },
+            "PurchaseTaxRateList": {
+              "TaxRateDetail": [
+                {
+                  "TaxRateRef": {
+                    "value": "6"
+                  },
+                  "TaxTypeApplicable": "TaxOnAmount",
+                  "TaxOrder": 0
+                }
+              ]
+            },
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          }
+        ]
+      },
+      "Deposit": {
+        "Id": "510",
+        "SyncToken": "0",
+        "TxnDate": "2026-12-01",
+        "CurrencyRef": {
+          "value": "USD",
+          "name": "United States Dollar"
+        },
+        "ExchangeRate": 1.5,
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        },
+        "DepositToAccountRef": {
+          "value": "35",
+          "name": "Checking"
+        },
+        "PrivateNote": "Bank interest",
+        "TotalAmt": 12,
+        "GlobalTaxCalculation": "TaxExcluded",
+        "TxnTaxDetail": {
+          "TotalTax": 2
+        },
+        "Line": [
+          {
+            "Id": "1",
+            "Amount": 10,
+            "Description": "Interest",
+            "DetailType": "DepositLineDetail",
+            "DepositLineDetail": {
+              "AccountRef": {
+                "value": "79"
+              },
+              "Entity": {
+                "value": "58",
+                "name": "Green Acres",
+                "type": "CUSTOMER"
+              },
+              "CheckNum": "C-2",
+              "TaxCodeRef": {
+                "value": "5"
+              },
+              "TaxApplicableOn": "Sales"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

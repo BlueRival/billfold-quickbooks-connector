@@ -172,6 +172,7 @@ describe('QuickBooks deleted records', () => {
       ]),
     );
     expect(days).toEqual({
+      bank_transaction: 30,
       account: undefined,
       contact: undefined,
       item: undefined,
