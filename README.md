@@ -134,4 +134,7 @@ Report a vulnerability privately as described in
 
 ## License
 
-MIT. See [LICENSE](https://github.com/BlueRival/billfold-quickbooks-connector/blob/main/LICENSE).
+Apache License 2.0. If you need a different license, write to oss@bluerival.com and we will discuss the details.
+
+See [LICENSE](https://github.com/BlueRival/billfold-quickbooks-connector/blob/main/LICENSE) and [NOTICE](https://github.com/BlueRival/billfold-quickbooks-connector/blob/main/NOTICE). Versions up to 0.0.39 keep the MIT
+license they were released under.
