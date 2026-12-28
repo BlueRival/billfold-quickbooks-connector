@@ -1,9 +1,11 @@
-// Invoice, CreditMemo, Bill and VendorCredit to the unified documents.
+// Invoice, CreditMemo, Bill, VendorCredit, Estimate and PurchaseOrder to the unified documents.
 // Written from:
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/invoice
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/creditmemo
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/bill
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/vendorcredit
+// - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/estimate
+// - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/purchaseorder
 // What the pages leave open was settled in the sandbox on 2026-12-20:
 // - A void sets every amount to 0 (see ./txn for how a void is read).
 // - An invoice made from a statement charge is returned with its subtotal line only, so the
@@ -27,20 +29,26 @@ import {
   Bill as UnifiedBill,
   CreditNote,
   DocumentLine,
+  Estimate as UnifiedEstimate,
   Invoice as UnifiedInvoice,
+  PurchaseOrder as UnifiedPurchaseOrder,
   VendorCredit as UnifiedVendorCredit,
 } from '@billfold/server';
 import type { DocumentStatus, TaxMode } from '@billfold/server';
 import type {
   AnyLine,
   Bill,
+  Booked,
   CreditMemo,
+  Estimate,
   Invoice,
   Line,
+  PurchaseOrder,
   Txn,
   VendorCredit,
 } from '../vendor/document';
 import { decimal, present } from './common';
+import { estimateStatus, orderStatus } from './status';
 import { DOCUMENT_CODE, NOT_TAXABLE } from './tax';
 import {
   customer,
@@ -250,20 +258,17 @@ function totalsOf(txn: Txn, money: Money): object {
 }
 
 /** The fields every document has, with nothing for a field that has no value. */
-function documentOf(txn: Txn, contactId: string, balance: number): object {
+function sumsOf(txn: Txn, contactId: string): object {
   const money = moneyIn(txn.CurrencyRef.value);
   const taxMode = taxModeOf(txn);
-  const voided = voidedNote(txn);
   return present({
     ...recordOf(txn),
-    status: statusOf(voided, balance),
     number: txn.DocNumber,
     contactId,
     issueDate: txn.TxnDate,
     currency: txn.CurrencyRef.value,
     exchangeRate: decimal(txn.ExchangeRate),
     taxMode,
-    memo: memoOf(txn, voided),
     lines: linesFrom(txn.Line, {
       money,
       inclusive: taxMode === 'inclusive',
@@ -273,7 +278,17 @@ function documentOf(txn: Txn, contactId: string, balance: number): object {
       isUs: txn.GlobalTaxCalculation === undefined,
     }),
     ...totalsOf(txn, money),
-    balance: money(balance),
+  });
+}
+
+/** The fields of a document that is in the books. */
+function documentOf(txn: Booked, contactId: string, balance: number): object {
+  const voided = voidedNote(txn);
+  return present({
+    ...sumsOf(txn, contactId),
+    status: statusOf(voided, balance),
+    memo: memoOf(txn, voided),
+    balance: moneyIn(txn.CurrencyRef.value)(balance),
   });
 }
 
@@ -312,3 +327,26 @@ export const vendorCreditFrom = (
     ...documentOf(txn, vendor(txn.VendorRef), txn.Balance),
     allocations: [],
   }).data;
+
+/** The unified estimate. QuickBooks has no void of it. */
+export const estimateFrom = (txn: Estimate): UnifiedEstimate | undefined =>
+  UnifiedEstimate.safeParse(
+    present({
+      ...sumsOf(txn, customer(txn.CustomerRef)),
+      status: estimateStatus(txn),
+      memo: memoOf(txn, undefined),
+      expiryDate: txn.ExpirationDate,
+    }),
+  ).data;
+
+/** The unified purchase order. QuickBooks has no void of it either. */
+export const purchaseOrderFrom = (
+  txn: PurchaseOrder,
+): UnifiedPurchaseOrder | undefined =>
+  UnifiedPurchaseOrder.safeParse(
+    present({
+      ...sumsOf(txn, vendor(txn.VendorRef)),
+      status: orderStatus(txn),
+      memo: memoOf(txn, undefined),
+    }),
+  ).data;

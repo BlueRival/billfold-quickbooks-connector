@@ -213,6 +213,8 @@ describe('the inspection of a QuickBooks company', () => {
     ['US', 'credit_note', ['none', 'exclusive'], 'optional'],
     ['US', 'bill', ['none'], 'unsupported'],
     ['US', 'vendor_credit', ['none'], 'unsupported'],
+    ['US', 'estimate', ['none', 'exclusive'], 'optional'],
+    ['US', 'purchase_order', ['none'], 'unsupported'],
     ['CA', 'invoice', ['exclusive', 'inclusive'], 'optional'],
     ['GB', 'credit_note', ['exclusive', 'inclusive'], 'optional'],
     ['GB', 'bill', ['exclusive'], 'optional'],

@@ -6,10 +6,12 @@ import {
   BillPaymentCreate,
   ContactCreate,
   CreditNoteCreate,
+  EstimateCreate,
   InvoiceCreate,
   ItemCreate,
   JournalEntryCreate,
   PaymentCreate,
+  PurchaseOrderCreate,
   RefundCreate,
   VendorRefundCreate,
   TrackingOptionCreate,
@@ -132,6 +134,26 @@ const CREATES: readonly (readonly [string, Create, readonly HttpResponse[]])[] =
           options,
         ),
       [CUSTOMER, record('Item')],
+    ],
+    [
+      'estimate',
+      async ctx =>
+        await objects.estimate?.create?.(
+          ctx,
+          EstimateCreate.parse(SALE),
+          options,
+        ),
+      [CUSTOMER, record('Item')],
+    ],
+    [
+      'purchase_order',
+      async ctx =>
+        await objects.purchase_order?.create?.(
+          ctx,
+          PurchaseOrderCreate.parse(PURCHASE),
+          options,
+        ),
+      [VENDOR, record('Account')],
     ],
     [
       'credit_note',

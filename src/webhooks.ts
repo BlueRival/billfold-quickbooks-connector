@@ -23,6 +23,8 @@ const TYPES = new Map<string, ObjectType>([
   ['department', 'tracking_option'],
   ['invoice', 'invoice'],
   ['creditmemo', 'credit_note'],
+  ['estimate', 'estimate'],
+  ['purchaseorder', 'purchase_order'],
   ['payment', 'payment'],
   ['bill', 'bill'],
   ['vendorcredit', 'vendor_credit'],

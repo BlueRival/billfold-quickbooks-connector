@@ -1,12 +1,16 @@
-// The parts of Invoice, CreditMemo, Bill and VendorCredit that the connector reads.
+// The parts of Invoice, CreditMemo, Bill, VendorCredit, Estimate and PurchaseOrder that the connector reads.
 // Written from:
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/invoice
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/creditmemo
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/bill
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/vendorcredit
+// - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/estimate
+// - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/purchaseorder
 // and checked against the sandbox on 2026-12-20: amounts come as JSON numbers, a group line holds
 // its item lines in GroupLineDetail.Line, and a description line has an Amount only when one was
-// typed in.
+// typed in. Checked on 2026-12-28: an Estimate and a PurchaseOrder have no Balance and always a status, and
+// LinkedTxn names the invoices or bills that were made from them. The DueDate and ExpectedDate of a
+// PurchaseOrder, which Intuit's schema has, are dropped with no error and never given.
 
 import { z } from 'zod';
 import { MetaData } from './metadata';
@@ -71,7 +75,6 @@ const Txn = z.object({
     .object({ TxnTaxCodeRef: Ref.optional(), TotalTax: z.number().optional() })
     .optional(),
   TotalAmt: z.number(),
-  Balance: z.number(),
   ClassRef: Ref.optional(),
   DepartmentRef: Ref.optional(),
   Line: z.array(AnyLine).readonly().default([]),
@@ -79,26 +82,47 @@ const Txn = z.object({
 });
 export type Txn = z.infer<typeof Txn>;
 
-export const Invoice = Txn.extend({
+/** A transaction that is in the books. */
+const Booked = Txn.extend({ Balance: z.number() });
+export type Booked = z.infer<typeof Booked>;
+
+export const Invoice = Booked.extend({
   CustomerRef: Ref,
   DueDate: z.string().optional(),
 });
 export type Invoice = z.infer<typeof Invoice>;
 
-export const CreditMemo = Txn.extend({
+export const CreditMemo = Booked.extend({
   CustomerRef: Ref,
   RemainingCredit: z.number().optional(),
 });
 export type CreditMemo = z.infer<typeof CreditMemo>;
 
-export const Bill = Txn.extend({
+export const Bill = Booked.extend({
   VendorRef: Ref,
   DueDate: z.string().optional(),
 });
 export type Bill = z.infer<typeof Bill>;
 
-export const VendorCredit = Txn.extend({ VendorRef: Ref });
+export const VendorCredit = Booked.extend({ VendorRef: Ref });
 export type VendorCredit = z.infer<typeof VendorCredit>;
+
+export const Estimate = Txn.extend({
+  CustomerRef: Ref,
+  TxnStatus: z.string(),
+  ExpirationDate: z.string().optional(),
+  LinkedTxn: z
+    .array(z.object({ TxnType: z.string() }))
+    .readonly()
+    .default([]),
+});
+export type Estimate = z.infer<typeof Estimate>;
+
+export const PurchaseOrder = Txn.extend({
+  VendorRef: Ref,
+  POStatus: z.string(),
+});
+export type PurchaseOrder = z.infer<typeof PurchaseOrder>;
 
 // A query that finds nothing answers with an empty QueryResponse (sandbox call, 2026-12-20).
 export const InvoiceQueryResponse = z.object({
@@ -115,8 +139,18 @@ export const VendorCreditQueryResponse = z.object({
     VendorCredit: z.array(VendorCredit).default([]),
   }),
 });
+export const EstimateQueryResponse = z.object({
+  QueryResponse: z.object({ Estimate: z.array(Estimate).default([]) }),
+});
+export const PurchaseOrderQueryResponse = z.object({
+  QueryResponse: z.object({
+    PurchaseOrder: z.array(PurchaseOrder).default([]),
+  }),
+});
 
 export const InvoiceResponse = z.object({ Invoice });
 export const CreditMemoResponse = z.object({ CreditMemo });
 export const BillResponse = z.object({ Bill });
 export const VendorCreditResponse = z.object({ VendorCredit });
+export const EstimateResponse = z.object({ Estimate });
+export const PurchaseOrderResponse = z.object({ PurchaseOrder });

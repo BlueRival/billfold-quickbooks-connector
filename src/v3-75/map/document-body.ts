@@ -1,9 +1,11 @@
-// A unified invoice, credit note, bill or vendor credit, new or changed, to its QuickBooks record.
+// A unified document, new or changed, to its QuickBooks record.
 // Written from:
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/invoice
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/creditmemo
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/bill
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/vendorcredit
+// - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/estimate
+// - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/purchaseorder
 // A sales line names its item (SalesItemLineDetail), and the item names the account. A purchase
 // line names an item (ItemBasedExpenseLineDetail) or an account (AccountBasedExpenseLineDetail).
 // The capabilities say that an account line has no item, quantity or unit price, and that
@@ -15,8 +17,12 @@ import type {
   CreditNoteCreate,
   CreditNoteUpdate,
   DocumentLineWrite,
+  EstimateCreate,
+  EstimateUpdate,
   InvoiceCreate,
   InvoiceUpdate,
+  PurchaseOrderCreate,
+  PurchaseOrderUpdate,
 } from '@billfold/server';
 import { createError, err, ok } from '@billfold/server/connector';
 import type { Result } from '@billfold/server/connector';
@@ -27,8 +33,10 @@ import type { DocumentTax, LineTax } from './document-tax';
 import type { RateTax } from './inclusive';
 
 // An invoice and a bill have the same fields, and so do a credit note and a vendor credit.
-export type DocumentWrite = InvoiceCreate | CreditNoteCreate;
-export type DocumentChange = InvoiceUpdate | CreditNoteUpdate;
+export type DocumentWrite =
+  InvoiceCreate | CreditNoteCreate | EstimateCreate | PurchaseOrderCreate;
+export type DocumentChange =
+  InvoiceUpdate | CreditNoteUpdate | EstimateUpdate | PurchaseOrderUpdate;
 
 interface Built {
   readonly body: Body;
@@ -196,12 +204,16 @@ export function contactTo(contactId: string, deal: Deal): Built {
     : { body: { [deal.contactRef]: { value: parts.id } }, issues: [] };
 }
 
-/** The fields of the document itself. Only invoices and bills have a due date. */
+/** The fields of the document itself. Only invoices and bills have a due date, and estimates an expiry date. */
 export function headOf(input: DocumentChange): Body {
   return {
     ...textOf('DocNumber', input.number),
     ...textOf('TxnDate', input.issueDate),
     ...textOf('DueDate', 'dueDate' in input ? input.dueDate : undefined),
+    ...textOf(
+      'ExpirationDate',
+      'expiryDate' in input ? input.expiryDate : undefined,
+    ),
     ...numberOf('ExchangeRate', input.exchangeRate),
     ...textOf('PrivateNote', input.memo),
   };

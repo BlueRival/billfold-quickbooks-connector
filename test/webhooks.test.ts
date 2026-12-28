@@ -39,7 +39,7 @@ describe('webhooks', () => {
       event('qbo.vendor.updated.v1'),
       event('qbo.customer.merged.v1'),
       event('qbo.invoice.voided.v1', 'c2'),
-      event('qbo.estimate.created.v1'),
+      event('qbo.timeactivity.created.v1'),
     ]);
     expect(await read(body)).toEqual({
       ok: true,
@@ -81,11 +81,13 @@ describe('webhooks', () => {
       'customer',
       'department',
       'deposit',
+      'estimate',
       'invoice',
       'item',
       'journalentry',
       'payment',
       'purchase',
+      'purchaseorder',
       'vendor',
       'vendorcredit',
     ].map(name => event(`qbo.${name}.created.v1`));

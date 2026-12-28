@@ -1,9 +1,12 @@
-// Reads, creates, changes and deletes invoices, credit notes, bills and vendor credits.
+// Reads, creates, changes and deletes invoices, credit notes, bills, vendor credits, estimates and
+// purchase orders.
 // Written from:
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/invoice
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/creditmemo
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/bill
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/vendorcredit
+// - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/estimate
+// - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/purchaseorder
 
 import { createError, err, ok } from '@billfold/server/connector';
 import type {
@@ -16,7 +19,9 @@ import type { Settings } from '../options';
 import {
   billFrom,
   creditNoteFrom,
+  estimateFrom,
   invoiceFrom,
+  purchaseOrderFrom,
   vendorCreditFrom,
 } from './map/document';
 import {
@@ -31,6 +36,7 @@ import { lostOf, withLines } from './map/document-change';
 import type { Current } from './map/document-change';
 import { documentTax } from './map/document-tax';
 import type { TaxBooks } from './map/document-tax';
+import { estimateStatusTo, orderStatusTo } from './map/status';
 import { deletedOf } from './deleted';
 import { getOf, listOf, readOne } from './reads';
 import { checkReferences } from './references';
@@ -42,8 +48,12 @@ import {
   BillResponse,
   CreditMemoQueryResponse,
   CreditMemoResponse,
+  EstimateQueryResponse,
+  EstimateResponse,
   InvoiceQueryResponse,
   InvoiceResponse,
+  PurchaseOrderQueryResponse,
+  PurchaseOrderResponse,
   VendorCreditQueryResponse,
   VendorCreditResponse,
 } from './vendor/document';
@@ -55,6 +65,7 @@ const fieldsOf = (contactRef: string): ReadonlyMap<string, string> =>
     ['DocNumber', 'number'],
     ['TxnDate', 'issueDate'],
     ['DueDate', 'dueDate'],
+    ['ExpirationDate', 'expiryDate'],
     ['CurrencyRef', 'currency'],
     ['ExchangeRate', 'exchangeRate'],
     ['PrivateNote', 'memo'],
@@ -71,6 +82,12 @@ const CREDIT_MEMO = CreditMemoResponse.transform(({ CreditMemo }) =>
 const BILL = BillResponse.transform(({ Bill }) => billFrom(Bill));
 const VENDOR_CREDIT = VendorCreditResponse.transform(({ VendorCredit }) =>
   vendorCreditFrom(VendorCredit),
+);
+const ESTIMATE = EstimateResponse.transform(({ Estimate }) =>
+  estimateFrom(Estimate),
+);
+const PURCHASE_ORDER = PurchaseOrderResponse.transform(({ PurchaseOrder }) =>
+  purchaseOrderFrom(PurchaseOrder),
 );
 
 /** What the tax of a document is written with. QuickBooks works out a tax on top of the amounts. */
@@ -154,9 +171,17 @@ type Changer<R> = (
   ...rest: readonly [changes: DocumentChange, options: UpdateOptions]
 ) => Promise<Result<R>>;
 
+/** What a change says about the status of a document that has one of its own. */
+type StatusTo = (changes: DocumentChange, current: Current) => Body;
+const noStatus: StatusTo = () => ({});
+
 /** Changes a document of one entity, or refuses it before the change is sent. */
 const changerOf =
-  <R extends Current>(target: Changeable<R>, deal: Deal): Changer<R> =>
+  <R extends Current>(
+    target: Changeable<R>,
+    deal: Deal,
+    statusTo: StatusTo = noStatus,
+  ): Changer<R> =>
   async (ctx, id, ...[changes, options]) => {
     const { settings, entity, saved } = target;
     const current = await readOne(ctx, {
@@ -169,11 +194,13 @@ const changerOf =
       return current;
     }
     const pair = [changes, current.value] as const;
-    const body = await changedBody(ctx, [settings, deal], pair);
+    const made = await changedBody(ctx, [settings, deal], pair);
+    if (!made.ok) {
+      return made;
+    }
     const { expectedVersion = current.value.version } = options;
-    return body.ok
-      ? await changeOne(ctx, target, { id, expectedVersion, body: body.value })
-      : body;
+    const body = { ...made.value, ...statusTo(...pair) };
+    return await changeOne(ctx, target, { id, expectedVersion, body });
   };
 
 export function invoicesOf(settings: Settings): HandlerOf<'invoice'> {
@@ -285,6 +312,64 @@ export function vendorCreditsOf(
     get: getOf(target),
     create: creatorOf(target, PURCHASE),
     update: changerOf(target, PURCHASE),
+    delete: async (ctx, id, options) =>
+      await deleteOne(ctx, target, { id, ...options }),
+  };
+}
+
+export function estimatesOf(settings: Settings): HandlerOf<'estimate'> {
+  const target = {
+    settings,
+    entity: 'estimate',
+    saved: ESTIMATE,
+    fields: SALE_FIELDS,
+    version: EstimateResponse.transform(({ Estimate }) => Estimate.SyncToken),
+  };
+  return {
+    list: listOf(settings, [
+      {
+        name: 'Estimate',
+        active: false,
+        schema: EstimateQueryResponse.transform(({ QueryResponse }) =>
+          QueryResponse.Estimate.map(estimateFrom),
+        ),
+      },
+    ]),
+    listDeleted: deletedOf(settings, 'Estimate'),
+    get: getOf(target),
+    create: creatorOf(target, SALE),
+    update: changerOf(target, SALE, estimateStatusTo),
+    delete: async (ctx, id, options) =>
+      await deleteOne(ctx, target, { id, ...options }),
+  };
+}
+
+export function purchaseOrdersOf(
+  settings: Settings,
+): HandlerOf<'purchase_order'> {
+  const target = {
+    settings,
+    entity: 'purchaseorder',
+    saved: PURCHASE_ORDER,
+    fields: PURCHASE_FIELDS,
+    version: PurchaseOrderResponse.transform(
+      ({ PurchaseOrder }) => PurchaseOrder.SyncToken,
+    ),
+  };
+  return {
+    list: listOf(settings, [
+      {
+        name: 'PurchaseOrder',
+        active: false,
+        schema: PurchaseOrderQueryResponse.transform(({ QueryResponse }) =>
+          QueryResponse.PurchaseOrder.map(purchaseOrderFrom),
+        ),
+      },
+    ]),
+    listDeleted: deletedOf(settings, 'PurchaseOrder'),
+    get: getOf(target),
+    create: creatorOf(target, PURCHASE),
+    update: changerOf(target, PURCHASE, orderStatusTo),
     delete: async (ctx, id, options) =>
       await deleteOne(ctx, target, { id, ...options }),
   };
