@@ -1,6 +1,6 @@
 {
   "name": "@billfold/quickbooks",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "QuickBooks Online connector for Billfold.",
   "keywords": [
     "accounting",
