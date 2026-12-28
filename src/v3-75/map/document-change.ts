@@ -19,14 +19,8 @@ import type { DocumentChange, DocumentWrite } from './document-body';
 /** What a change needs to know of the document it changes. */
 export type Current = Pick<
   Invoice,
-  | 'contactId'
-  | 'currency'
-  | 'issueDate'
-  | 'lines'
-  | 'status'
-  | 'taxMode'
-  | 'version'
->;
+  'contactId' | 'currency' | 'issueDate' | 'lines' | 'taxMode' | 'version'
+> & { readonly status: string };
 
 const VOID = 'A document that was voided cannot be changed.';
 const NO_NUMBER = 'A number can be replaced, not removed.';

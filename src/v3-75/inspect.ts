@@ -62,8 +62,8 @@ function homeOnly(capabilities: Capabilities, home: string): Capabilities {
   return { ...capabilities, currencies: 'home_only', objects };
 }
 
-const SALES = new Set(['invoice', 'credit_note']);
-const PURCHASES = new Set(['bill', 'vendor_credit']);
+const SALES = new Set(['invoice', 'credit_note', 'estimate']);
+const PURCHASES = new Set(['bill', 'vendor_credit', 'purchase_order']);
 
 /** The tax modes of a type of document in a company, or nothing for any other type. */
 function modesOf(type: string, isUs: boolean): readonly TaxMode[] | undefined {

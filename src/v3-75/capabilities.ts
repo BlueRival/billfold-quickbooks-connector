@@ -328,6 +328,25 @@ export const BILL = documentOf(OWED, UNREAD_DOCUMENT, {
   ...PURCHASE_LINE,
 });
 
+// An estimate and a purchase order are not in the books, so nothing of them is owed. Each is open once it is
+// made, and any status follows any other (sandbox, 2026-12-28). An order's DueDate and ExpectedDate are
+// dropped with no error.
+const ASKED = DOCUMENT.filter(name => name !== 'balance');
+const STATUS = { ...WRITE, create: 'unsupported' } as const;
+export const ESTIMATE = documentOf([...ASKED, 'expiryDate'], UNREAD_DOCUMENT, {
+  ...SALE_LINE,
+  expiryDate: WRITE,
+  status: {
+    ...STATUS,
+    values: ['open', 'accepted', 'declined', 'invoiced', 'closed'],
+  },
+});
+export const PURCHASE_ORDER = documentOf(
+  ASKED,
+  [...UNREAD_DOCUMENT, 'expectedDate'],
+  { ...PURCHASE_LINE, status: { ...STATUS, values: ['open', 'closed'] } },
+);
+
 // Where a credit was used is recorded on the payment that used it.
 const UNREAD_CREDIT = [
   ...UNREAD_DOCUMENT,

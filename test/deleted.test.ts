@@ -14,6 +14,8 @@ const TRANSACTIONS = [
   ['credit_note', 'CreditMemo'],
   ['bill', 'Bill'],
   ['vendor_credit', 'VendorCredit'],
+  ['estimate', 'Estimate'],
+  ['purchase_order', 'PurchaseOrder'],
   ['payment', 'Payment'],
   ['bill_payment', 'BillPayment'],
   ['journal_entry', 'JournalEntry'],

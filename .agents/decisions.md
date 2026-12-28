@@ -342,3 +342,15 @@ sandbox:
 - It is not offered where `TaxPrefs.PartnerTaxEnabled` is present, true or false: Intuit says that a company with automated
   sales tax hides the codes of an app and replaces them on a document. No company of that kind was at hand to try it.
 - There is no update and no delete: the API answers fault 500, "Operation is not supported".
+- Estimates and purchase orders (issue 61, sandbox companies in the US and the UK, 2026-12-28):
+  - Statuses. Estimate: `Pending` open, `Accepted`, `Rejected` declined, `Converted` invoiced, `Closed` closed. Purchase order:
+    `Open`, `Closed`. Any status follows any other. Neither has a draft or a void, and "Voided" in their note means nothing.
+  - An invoice made from an estimate sets it to `Converted` in the US and to `Closed` in the UK. `LinkedTxn` names the invoice in
+    both, so a closed estimate with an invoice reads as `invoiced`, also when a host writes `closed` to it.
+  - A `TxnStatus` that is not known is ignored with no error; a `POStatus` that is not known is fault 2010.
+  - New lines set a closed order to `Open`, unless `POStatus` comes with them, so the connector sends the status it had. An
+    estimate keeps its status.
+  - The `DueDate` and `ExpectedDate` of a purchase order are dropped with no error, so `expectedDate` is neither read nor written.
+  - They have no `Balance`. The lines, the tax, the limits of the number and the note, the keys and the deleted list are as on
+    invoices and bills: a US order drops its tax with no error, and an order does not give back `TaxInclusiveAmt`.
+  - An item line of an order needs an item with a purchase account (fault 6000, "Select an account for this transaction.").
