@@ -3,12 +3,15 @@
 // - https://developer.intuit.com/app/developer/qbo/docs/learn/rest-api-features
 // - https://developer.intuit.com/app/developer/qbo/docs/learn/explore-the-quickbooks-online-api/minor-versions
 // - https://developer.intuit.com/app/developer/qbo/docs/learn/learn-basic-field-definitions (Request ID)
+// - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/attachable (upload)
 
 import type {
   CallContext,
+  HttpPart,
   HttpRequest,
   JsonValue,
 } from '@billfold/server/connector';
+import type { NewAttachment } from '@billfold/server';
 import type { Settings } from '../options';
 
 const BASE = {
@@ -76,4 +79,57 @@ export function queryOf(
   const asked = { path: 'query', operation: 'query' };
   const request = readOf(settings, ctx, asked);
   return { ...request, query: { ...request.query, query: statement } };
+}
+
+/** The two parts of an upload: what is said about the file, and the file. */
+const partsOf = (
+  { name, contentType, content }: NewAttachment,
+  on: Readonly<Record<string, string>>,
+): readonly HttpPart[] => [
+  {
+    name: 'file_metadata_0',
+    fileName: 'metadata.json',
+    contentType: 'application/json',
+    value: {
+      text: JSON.stringify({
+        AttachableRef: [{ EntityRef: on }],
+        FileName: name,
+        ContentType: contentType,
+      }),
+    },
+  },
+  {
+    name: 'file_content_0',
+    fileName: 'content',
+    contentType,
+    value: { base64: content },
+  },
+];
+
+/**
+ * An upload of a file to one record. It carries no `requestid`, since the same one twice makes two files
+ * (sandbox, 2026-12-28), so it is not sent again when its answer is lost.
+ */
+export function uploadOf(
+  settings: Settings,
+  ctx: CallContext,
+  {
+    file,
+    on,
+    timeoutMs,
+  }: {
+    readonly file: NewAttachment;
+    /** The type and the id of the record. */
+    readonly on: Readonly<Record<string, string>>;
+    readonly timeoutMs: number;
+  },
+): HttpRequest {
+  const asked = { path: 'upload', operation: 'attachable.upload' };
+  return {
+    ...readOf(settings, ctx, asked),
+    method: 'POST',
+    retrySafe: false,
+    timeoutMs,
+    body: { kind: 'multipart', parts: partsOf(file, on) },
+  };
 }

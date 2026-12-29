@@ -1,0 +1,48 @@
+{
+  "source": "sandbox 2026-12-28",
+  "operation": "attachments.add",
+  "id": "161",
+  "input": {
+    "name": "note.txt",
+    "contentType": "text/plain",
+    "content": "aGVsbG8="
+  },
+  "request": "--part-92bac59e4746445af994f3b08acbefb592656453c2945b59e189b9f2729ec3d0\r\nContent-Disposition: form-data; name=\"file_metadata_0\"; filename=\"metadata.json\"\r\nContent-Type: application/json\r\n\r\n{\"AttachableRef\":[{\"EntityRef\":{\"type\":\"BillPayment\",\"value\":\"161\"}}],\"FileName\":\"note.txt\",\"ContentType\":\"text/plain\"}\r\n--part-92bac59e4746445af994f3b08acbefb592656453c2945b59e189b9f2729ec3d0\r\nContent-Disposition: form-data; name=\"file_content_0\"; filename=\"content\"\r\nContent-Type: text/plain\r\n\r\nhello\r\n--part-92bac59e4746445af994f3b08acbefb592656453c2945b59e189b9f2729ec3d0--\r\n",
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "AttachableResponse": [
+        {
+          "Attachable": {
+            "FileName": "note.txt",
+            "FileAccessUri": "/v3/company/company-1/download/5002",
+            "TempDownloadUri": "https://files.example.com/documents/5002?key=example",
+            "Size": 5,
+            "ContentType": "text/plain",
+            "domain": "QBO",
+            "sparse": false,
+            "Id": "5002",
+            "SyncToken": "0",
+            "MetaData": {
+              "CreateTime": "2026-12-28T10:25:02-08:00",
+              "LastUpdatedTime": "2026-12-28T10:25:02-08:00"
+            },
+            "AttachableRef": [
+              {
+                "EntityRef": {
+                  "value": "161",
+                  "type": "BillPayment"
+                },
+                "IncludeOnSend": false
+              }
+            ]
+          }
+        }
+      ],
+      "time": "2026-12-28T10:25:03.000-08:00"
+    }
+  }
+}

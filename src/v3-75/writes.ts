@@ -175,6 +175,25 @@ export interface Deletable {
   readonly version: z.ZodType<string>;
 }
 
+/** Deletes the record that has this SyncToken. */
+export async function deleteAt(
+  ctx: CallContext,
+  { settings, entity }: Pick<Deletable, 'settings' | 'entity'>,
+  { id, syncToken }: { readonly id: string; readonly syncToken: string },
+): Promise<Result<void>> {
+  const request = writeOf(settings, ctx, {
+    path: entity,
+    operation: `${entity}.delete`,
+    body: { Id: id, SyncToken: syncToken },
+  });
+  const sent = {
+    ...request,
+    query: { ...request.query, operation: 'delete' },
+  };
+  const found = await ctx.http.json(sent, DELETED);
+  return found.ok ? ok(undefined) : found;
+}
+
 /**
  * Deletes a transaction. The delete carries its Id and SyncToken. Sandbox, 2026-12-20: the
  * SyncToken is not checked, so it is read first; that read also tells a missing record (fault 610)
@@ -198,12 +217,9 @@ export async function deleteOne(
   if ((expectedVersion ?? token.value) !== token.value) {
     return err(createError('conflict'));
   }
-  const body = { Id: id, SyncToken: token.value };
-  const request = writeOf(settings, ctx, { path: entity, operation, body });
-  const sent = {
-    ...request,
-    query: { ...request.query, operation: 'delete' },
-  };
-  const found = await ctx.http.json(sent, DELETED);
-  return found.ok ? ok(undefined) : found;
+  return await deleteAt(
+    ctx,
+    { settings, entity },
+    { id, syncToken: token.value },
+  );
 }

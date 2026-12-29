@@ -154,6 +154,30 @@ export const classifyArchive: Classifier = response =>
       }
     : classify(response);
 
+const Upload = z.object({ AttachableResponse: z.array(Fault).min(1) });
+
+/**
+ * Classifies the answer to an upload, which has a refusal under status 200. Fault 6041 is a name whose
+ * ending is not that of a type QuickBooks takes (sandbox, 2026-12-28).
+ */
+export const classifyUpload: Classifier = response => {
+  const [refusal] =
+    readJson(response.bodyText, Upload)?.AttachableResponse ?? [];
+  const vendorCode = refusal?.Fault.Error[0]?.code;
+  if (vendorCode === undefined) {
+    return classify(response);
+  }
+  return vendorCode === '6041'
+    ? {
+        kind: 'error',
+        code: 'rejected',
+        reason: 'other',
+        vendorCode,
+        paths: ['file.name'],
+      }
+    : (BY_CODE[vendorCode] ?? { kind: 'error', code: 'internal', vendorCode });
+};
+
 /**
  * Classifies like `classify`, and adds the unified path of the field a refusal names. `fields`
  * maps a QuickBooks field name to its unified path; a name it does not hold adds no path.

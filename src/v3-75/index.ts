@@ -6,6 +6,7 @@ import { AdapterId } from '@billfold/server/connector';
 import type { Adapter } from '@billfold/server/connector';
 import type { Settings } from '../options';
 import { accountsOf } from './account';
+import { attachmentsOf, FILES, under, underPrefix } from './attachments';
 import {
   ACCOUNT,
   BANK_TRANSACTION,
@@ -56,28 +57,31 @@ const ACCRUAL = { basis: ['accrual'] } as const;
 // The types that webhooks.ts reads webhooks for.
 const TOLD = { webhooks: true } as const;
 
+// The types whose records take files. An account takes none (fault 6000), nor do a class and a department.
+const WITH_FILES = { ...TOLD, attachments: FILES } as const;
+
 const CAPABILITIES: Adapter['capabilities'] = {
   contactRoles: 'separate',
   currencies: 'any',
   objects: {
     account: { ...ACCOUNT, ...TOLD },
-    contact: { ...CONTACT, ...TOLD },
-    item: { ...ITEM, ...TOLD },
+    contact: { ...CONTACT, ...WITH_FILES },
+    item: { ...ITEM, ...WITH_FILES },
     tracking_category: TRACKING_CATEGORY,
     tracking_option: { ...TRACKING_OPTION, ...TOLD },
     tax_rate: TAX_RATE,
-    invoice: { ...INVOICE, ...TOLD },
-    credit_note: { ...CREDIT_NOTE, ...TOLD },
-    bill: { ...BILL, ...TOLD },
-    vendor_credit: { ...VENDOR_CREDIT, ...TOLD },
-    estimate: { ...ESTIMATE, ...TOLD },
-    purchase_order: { ...PURCHASE_ORDER, ...TOLD },
-    payment: { ...PAYMENT, ...TOLD },
-    bill_payment: { ...BILL_PAYMENT, ...TOLD },
-    refund: { ...REFUND, ...TOLD },
-    vendor_refund: { ...VENDOR_REFUND, ...TOLD },
-    bank_transaction: { ...BANK_TRANSACTION, ...TOLD },
-    journal_entry: { ...JOURNAL_ENTRY, ...TOLD },
+    invoice: { ...INVOICE, ...WITH_FILES },
+    credit_note: { ...CREDIT_NOTE, ...WITH_FILES },
+    bill: { ...BILL, ...WITH_FILES },
+    vendor_credit: { ...VENDOR_CREDIT, ...WITH_FILES },
+    estimate: { ...ESTIMATE, ...WITH_FILES },
+    purchase_order: { ...PURCHASE_ORDER, ...WITH_FILES },
+    payment: { ...PAYMENT, ...WITH_FILES },
+    bill_payment: { ...BILL_PAYMENT, ...WITH_FILES },
+    refund: { ...REFUND, ...WITH_FILES },
+    vendor_refund: { ...VENDOR_REFUND, ...WITH_FILES },
+    bank_transaction: { ...BANK_TRANSACTION, ...WITH_FILES },
+    journal_entry: { ...JOURNAL_ENTRY, ...WITH_FILES },
     ledger_line: LEDGER_LINE,
   },
   reports: {
@@ -95,25 +99,47 @@ const LIMITS: Adapter['limits'] = [
   { kind: 'rate', scope: 'tenant', limit: 10, windowMs: 1000 },
 ];
 
+const withFiles = <H extends object>(
+  handler: H,
+  attachments: ReturnType<typeof attachmentsOf>,
+) => ({ ...handler, attachments });
+
+const recordsOf = (settings: Settings): Adapter['objects'] => {
+  const on = (type: string) => attachmentsOf(settings, under(type));
+  const contacts = underPrefix({ customer: 'Customer', vendor: 'Vendor' });
+  const money = underPrefix({
+    purchase: 'Purchase',
+    deposit: 'Deposit',
+    salesreceipt: 'SalesReceipt',
+    refundreceipt: 'RefundReceipt',
+  });
+  return {
+    contact: withFiles(contactsOf(settings), attachmentsOf(settings, contacts)),
+    item: withFiles(itemsOf(settings), on('Item')),
+    invoice: withFiles(invoicesOf(settings), on('Invoice')),
+    credit_note: withFiles(creditNotesOf(settings), on('CreditMemo')),
+    bill: withFiles(billsOf(settings), on('Bill')),
+    vendor_credit: withFiles(vendorCreditsOf(settings), on('VendorCredit')),
+    estimate: withFiles(estimatesOf(settings), on('Estimate')),
+    purchase_order: withFiles(purchaseOrdersOf(settings), on('PurchaseOrder')),
+    payment: withFiles(paymentsOf(settings), on('Payment')),
+    bill_payment: withFiles(billPaymentsOf(settings), on('BillPayment')),
+    refund: withFiles(refundsOf(settings), on('Purchase')),
+    vendor_refund: withFiles(vendorRefundsOf(settings), on('Deposit')),
+    bank_transaction: withFiles(
+      bankTransactionsOf(settings),
+      attachmentsOf(settings, money),
+    ),
+    journal_entry: withFiles(journalEntriesOf(settings), on('JournalEntry')),
+  };
+};
+
 const objectsOf = (settings: Settings): Adapter['objects'] => ({
+  ...recordsOf(settings),
   account: accountsOf(settings),
-  contact: contactsOf(settings),
-  item: itemsOf(settings),
   tracking_category: categories,
   tracking_option: optionsOf(settings),
   tax_rate: { ...taxRatesOf(settings), ...taxWrites(settings) },
-  invoice: invoicesOf(settings),
-  credit_note: creditNotesOf(settings),
-  bill: billsOf(settings),
-  vendor_credit: vendorCreditsOf(settings),
-  estimate: estimatesOf(settings),
-  purchase_order: purchaseOrdersOf(settings),
-  payment: paymentsOf(settings),
-  bill_payment: billPaymentsOf(settings),
-  refund: refundsOf(settings),
-  vendor_refund: vendorRefundsOf(settings),
-  bank_transaction: bankTransactionsOf(settings),
-  journal_entry: journalEntriesOf(settings),
 });
 
 export function adapterOf(settings: Settings): Adapter {

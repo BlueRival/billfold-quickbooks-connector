@@ -387,3 +387,26 @@ UK and Canada:
 - `requestid` works for both. The change feed lists the deleted records of all four.
 - The general ledger names them "Sales Receipt", "Refund", "Deposit", and for a purchase Check, Cheque, Expense and the like, so
   the source of a ledger line has the id with its entity. A transfer is `transfer:12`, which no bank transaction has.
+
+## Files, decided 2026-12-28 (issue 65)
+
+From the page of Attachable, and calls by hand to the US sandbox company:
+
+- Customers, vendors, items and every type of transaction take files. An account, a class and a department do not (fault 6000).
+- The parts of an upload are named `file_metadata_0` and `file_content_0`. The name and the content type come from the metadata. A
+  refusal has status 200 and a fault for the file.
+- `requestid` does nothing for an upload: the same one twice makes two files. So an upload is not sent again when its answer is lost.
+- Files with the same name are all kept, so `add` never gives `duplicate_name`.
+- The page allows 100 MB for a whole upload, and a file of 99,000,000 bytes was taken. That is the limit offered.
+- The page says a name holds 1,000 characters. The sandbox took 959, and fewer with accents or other scripts: it takes 97
+  characters of two bytes and 48 of three or four beside the ending. A longer one is a system failure (code 10000), so the connector
+  counts first and gives `rejected`.
+- `<b>` is taken out of a name, so `<` is not allowed. `&amp;` is saved as `&`, and a space at the start is dropped.
+- The ending of the name decides whether a file is taken (fault 6041), along with the content type. A PDF name with the type
+  `text/plain` is taken. `image/tif`, which the page lists, is refused, and `image/tiff` is taken. The page also spells the type of an
+  `.xls` file `application/vnd/ms-excel`; `application/vnd.ms-excel` is taken.
+- The query finds nothing for a record that is not there, with no error, so an empty list reads the record too.
+- A file can be on several records. Deleting it takes it from all of them. A sparse update with the other records takes it from
+  one, and keeps its name and its note. An old `SyncToken` is refused then (fault 5010).
+- `TempDownloadUri` of the record is read in place of `/download/<id>`, which gives the same kind of address in one more
+  request. It takes no token.

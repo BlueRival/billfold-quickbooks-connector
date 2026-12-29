@@ -260,6 +260,9 @@ export async function byIds<T>(
   return ok(all);
 }
 
+/** Whether a value is safe to put in a statement. */
+export const isSafe = (value: string): boolean => SAFE_ID.test(value);
+
 /** The values once each, safe to put in a statement. */
 export const safe = (values: readonly string[]): readonly string[] =>
-  [...new Set(values)].filter(id => SAFE_ID.test(id));
+  [...new Set(values)].filter(isSafe);

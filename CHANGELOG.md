@@ -1,5 +1,10 @@
 # Change log
 
+## 0.1.3 - 2026-12-29
+
+- Files attached to records can be listed, downloaded, added and removed.
+- The connector needs `@billfold/server` 0.1.4 or later in 0.1.
+
 ## 0.1.2 - 2026-12-28
 
 - Bank transactions can be read, created, changed and deleted.
