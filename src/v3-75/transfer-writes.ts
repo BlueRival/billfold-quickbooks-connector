@@ -2,10 +2,9 @@
 // Written from:
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/transfer
 // - https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/creditcardpayment
-// Sandbox companies in the US and Canada, 2026-12-28: in a company with several currencies, a transfer in a
-// foreign currency with no ExchangeRate is saved at the rate 1, and one in the currency of the account that
-// the money goes to is taken too. Both would be another amount than the host gave, so they are refused before
-// anything is sent. A sparse update has to name both accounts and Amount.
+// Sandbox companies in the US and Canada, 2026-12-28: a transfer in the currency of the account that the money
+// goes to is taken too, which would be another amount than the host gave, so it is refused before anything is
+// sent. A sparse update has to name both accounts and Amount.
 
 import type {
   Transfer,
@@ -21,7 +20,6 @@ import type {
 import type { Settings } from '../options';
 import { transferBody } from './map/transfer';
 import type { Currencies, Move, Moved } from './map/transfer';
-import { readOne } from './reads';
 import {
   currenciesOf,
   heldAt,
@@ -30,7 +28,6 @@ import {
   unified,
 } from './transfer-reads';
 import type { Held } from './transfer-reads';
-import { PreferencesResponse } from './vendor/company';
 import { createOne, deleteAt, updateAt } from './writes';
 import type { Body, Writable } from './writes';
 
@@ -62,45 +59,19 @@ const invalid = (path: string, message: string) =>
 
 const LEAVES =
   'The amount is in the currency of the account that the money leaves, which is another one.';
-const RATE = 'A transfer in a foreign currency needs an exchange rate.';
 
-/** The home currency of a company with several currencies, or nothing in a company with one. */
-const HOME = PreferencesResponse.transform(({ Preferences }) => {
-  const { MultiCurrencyEnabled, HomeCurrency } = Preferences.CurrencyPrefs;
-  return { home: MultiCurrencyEnabled === true ? HomeCurrency.value : '' };
-});
-
-/** The currencies, when the money leaves an account that has the currency of the amount. */
-const leavingIn = (
-  { fromAccountId, currency }: TransferCreate,
-  currencies: Currencies,
-): Result<Currencies> =>
-  (currencies.get(fromAccountId) ?? currency) === currency
-    ? ok(currencies)
-    : invalid('currency', LEAVES);
-
-/** The currencies of the accounts of a new transfer, once nothing in it would be saved as another amount. */
+/** The currencies of the accounts of a new transfer, when the money leaves one that has the currency of the amount. */
 async function checked(
   ctx: CallContext,
   settings: Settings,
-  input: TransferCreate,
+  { fromAccountId, toAccountId, currency }: TransferCreate,
 ): Promise<Result<Currencies>> {
-  const operation = 'transfer.create';
-  const asked = { settings, path: 'preferences', operation, schema: HOME };
-  const found = await readOne(ctx, asked);
-  if (!found.ok) {
-    return found;
-  }
-  const { home } = found.value;
-  if (home === '') {
-    return ok(new Map());
-  }
-  if (input.exchangeRate === undefined && input.currency !== home) {
-    return invalid('exchangeRate', RATE);
-  }
-  const accounts = [input.fromAccountId, input.toAccountId];
+  const accounts = [fromAccountId, toAccountId];
   const currencies = await currenciesOf(ctx, settings, accounts);
-  return currencies.ok ? leavingIn(input, currencies.value) : currencies;
+  const known = currencies.ok ? currencies.value : new Map<string, string>();
+  return (known.get(fromAccountId) ?? currency) === currency
+    ? currencies
+    : invalid('currency', LEAVES);
 }
 
 const creatorOf =

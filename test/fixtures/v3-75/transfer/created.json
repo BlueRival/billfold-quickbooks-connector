@@ -17,22 +17,6 @@
         "content-type": "application/json"
       },
       "body": {
-        "Preferences": {
-          "CurrencyPrefs": {
-            "MultiCurrencyEnabled": true,
-            "HomeCurrency": {
-              "value": "CAD"
-            }
-          }
-        }
-      }
-    },
-    {
-      "status": 200,
-      "headers": {
-        "content-type": "application/json"
-      },
-      "body": {
         "QueryResponse": {
           "Account": [
             {

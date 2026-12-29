@@ -11,17 +11,18 @@ import type {
   CallContext,
   Classifier,
   HttpRequest,
-  JsonValue,
   Result,
 } from '@billfold/server/connector';
 import { z } from 'zod';
 import type { Settings } from '../options';
 import type { Mapped } from './map/common';
 import { classifyFor, classifyKey } from './classify';
+import { rateOf } from './rate';
 import { readOne, recordOf } from './reads';
 import { writeOf } from './request';
+import type { Body } from './request';
 
-export type Body = { readonly [key: string]: JsonValue };
+export type { Body } from './request';
 
 /** One entity that can be written. */
 export interface Writable<R> {
@@ -63,6 +64,9 @@ export interface Creation {
   readonly key?: string | undefined;
 }
 
+/**
+ * Creates a record. A transaction without a rate gets the one that QuickBooks has for its day (./rate).
+ */
 export async function createOne<R>(
   ctx: CallContext,
   target: Writable<R>,
@@ -70,7 +74,12 @@ export async function createOne<R>(
 ): Promise<Result<R>> {
   const { settings, entity: path } = target;
   const operation = `${path}.create`;
-  const request = writeOf(settings, ctx, { path, operation, body, key });
+  const rate = await rateOf(ctx, settings, { body, operation });
+  if (!rate.ok) {
+    return rate;
+  }
+  const rated = { ...body, ...rate.value };
+  const request = writeOf(settings, ctx, { path, operation, body: rated, key });
   return await send(ctx, target, request);
 }
 
