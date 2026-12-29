@@ -1,0 +1,45 @@
+{
+  "source": "sandbox 2026-12-28",
+  "operation": "attachments.list",
+  "id": "161",
+  "cursorFromRequest": true,
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "QueryResponse": {
+        "Attachable": [
+          {
+            "FileName": "receipt.png",
+            "FileAccessUri": "/v3/company/company-1/download/5001",
+            "TempDownloadUri": "https://files.example.com/documents/5001?key=example",
+            "Size": 10294,
+            "ContentType": "image/png",
+            "domain": "QBO",
+            "sparse": false,
+            "Id": "5001",
+            "SyncToken": "0",
+            "MetaData": {
+              "CreateTime": "2026-12-28T10:25:02-08:00",
+              "LastUpdatedTime": "2026-12-28T10:25:02-08:00"
+            },
+            "AttachableRef": [
+              {
+                "EntityRef": {
+                  "value": "161",
+                  "type": "BillPayment"
+                },
+                "IncludeOnSend": false
+              }
+            ]
+          }
+        ],
+        "startPosition": 1,
+        "maxResults": 1
+      },
+      "time": "2026-12-28T10:25:03.000-08:00"
+    }
+  }
+}

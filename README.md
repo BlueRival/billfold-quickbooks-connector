@@ -119,6 +119,10 @@ documents, not yet with a webhook that Intuit sent.
   becomes one. Each side of an item, its sales and its purchases, needs an account. An item that is only bought has no
   description but that of its purchase. A description can be replaced, not removed. In the US an item is not given a
   tax rate.
+- Files are listed, downloaded, added and removed on every type but accounts, tax rates and tracking options, which hold none in
+  QuickBooks. A file can have up to 99,000,000 bytes, and is a PDF, an image (PNG, JPEG, GIF or TIFF), a text, CSV or XML file, or
+  an Office document. Its name needs the ending of its type. A note without a file is left out. A file that is on
+  several records is taken from the one record only.
 - Deleted records are listed for transactions only, from the last 30 days.
 
 ## Versions and Support
