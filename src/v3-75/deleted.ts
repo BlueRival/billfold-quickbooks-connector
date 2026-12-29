@@ -10,7 +10,7 @@
 
 import { createError, err, ok } from '@billfold/server/connector';
 import type { CallContext, ObjectHandler } from '@billfold/server/connector';
-import { DeletedRecord } from '@billfold/server';
+import { DeletedRecord, RemoteId } from '@billfold/server';
 import type { Settings } from '../options';
 import { utc } from './map/common';
 import { askedFrom } from './reads';
@@ -59,5 +59,27 @@ export function deletedOf(settings: Settings, entity: string): ListDeleted {
     return isComplete(found.value.value)
       ? ok({ items: deletedFrom(found.value.value) })
       : err(createError('response_invalid'));
+  };
+}
+
+/** Lists the deleted records of several entities. An id gets the prefix that is given with the entity. */
+export function deletedOfAll(
+  settings: Settings,
+  entities: readonly (readonly [prefix: string, entity: string])[],
+): ListDeleted {
+  return async (ctx, query) => {
+    const items: DeletedRecord[] = [];
+    for (const [prefix, entity] of entities) {
+      const page = await deletedOf(settings, entity)(ctx, query);
+      if (!page.ok) {
+        return page;
+      }
+      const own = page.value.items.map(deleted => ({
+        ...deleted,
+        id: RemoteId.parse(`${prefix}:${deleted.id}`),
+      }));
+      items.push(...own);
+    }
+    return ok({ items });
   };
 }

@@ -75,7 +75,8 @@ type Cells = (column: string) => Cell;
 
 // The text of txn_type is the only sign of the kind of transaction, and it depends on the country.
 // The names were read from the reports of sandbox companies in the US (2026-12-20), and in the UK and
-// Canada (2026-12-23), with a transaction of each kind; those of the receipts on 2026-12-28.
+// Canada (2026-12-23), with a transaction of each kind; those of the receipts and of credit
+// card payments on 2026-12-28.
 const SOURCES: Readonly<Partial<Record<string, LedgerSource>>> = {
   Invoice: 'invoice',
   'Credit Memo': 'credit_note',
@@ -96,16 +97,18 @@ const SOURCES: Readonly<Partial<Record<string, LedgerSource>>> = {
   'Cash Expense': 'bank_transaction',
   'Credit Card Expense': 'bank_transaction',
   'Credit Card Credit': 'bank_transaction',
-  Transfer: 'bank_transaction',
+  Transfer: 'transfer',
+  'Credit Card Payment': 'transfer',
   'Sales Receipt': 'bank_transaction',
   Refund: 'bank_transaction',
 };
 
-// The id of a bank transaction names its entity (see ./bank). Anything else that is one is a purchase.
-// No bank transaction has the id of a transfer.
-const BANK_ENTITIES: Readonly<Partial<Record<string, string>>> = {
+// The id of a bank transaction and of a transfer names its entity (see ./bank and ./transfer). Any other bank
+// transaction is a purchase.
+const ENTITIES: Readonly<Partial<Record<string, string>>> = {
   Deposit: 'deposit',
   Transfer: 'transfer',
+  'Credit Card Payment': 'creditcardpayment',
   'Sales Receipt': 'salesreceipt',
   Refund: 'refundreceipt',
 };
@@ -119,8 +122,8 @@ function sourceOf(
   return {
     sourceType,
     sourceId:
-      sourceType === 'bank_transaction'
-        ? `${BANK_ENTITIES[type] ?? 'purchase'}:${id}`
+      sourceType === 'bank_transaction' || sourceType === 'transfer'
+        ? `${ENTITIES[type] ?? 'purchase'}:${id}`
         : id,
   };
 }

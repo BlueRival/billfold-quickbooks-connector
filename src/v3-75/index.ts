@@ -25,6 +25,7 @@ import {
   TAX_RATE,
   TRACKING_CATEGORY,
   TRACKING_OPTION,
+  TRANSFER,
   VENDOR_CREDIT,
   VENDOR_REFUND,
 } from './capabilities';
@@ -49,6 +50,7 @@ import { reportsOf } from './reports';
 import { taxRatesOf } from './tax';
 import { taxWrites } from './tax-writes';
 import { categories, optionsOf } from './tracking';
+import { transfersOf } from './transfer';
 
 // The vendor computes the reports that list the cash basis; core computes the others on accrual.
 const BOTH_BASES = { basis: ['accrual', 'cash'] } as const;
@@ -81,6 +83,7 @@ const CAPABILITIES: Adapter['capabilities'] = {
     refund: { ...REFUND, ...WITH_FILES },
     vendor_refund: { ...VENDOR_REFUND, ...WITH_FILES },
     bank_transaction: { ...BANK_TRANSACTION, ...WITH_FILES },
+    transfer: { ...TRANSFER, ...WITH_FILES },
     journal_entry: { ...JOURNAL_ENTRY, ...WITH_FILES },
     ledger_line: LEDGER_LINE,
   },
@@ -104,17 +107,23 @@ const withFiles = <H extends object>(
   attachments: ReturnType<typeof attachmentsOf>,
 ) => ({ ...handler, attachments });
 
+// The entities of the types whose ids name one, by the prefix of the id.
+const CONTACTS = underPrefix({ customer: 'Customer', vendor: 'Vendor' });
+const MONEY = underPrefix({
+  purchase: 'Purchase',
+  deposit: 'Deposit',
+  salesreceipt: 'SalesReceipt',
+  refundreceipt: 'RefundReceipt',
+});
+const MOVES = underPrefix({
+  transfer: 'Transfer',
+  creditcardpayment: 'CreditCardPaymentTxn',
+});
+
 const recordsOf = (settings: Settings): Adapter['objects'] => {
   const on = (type: string) => attachmentsOf(settings, under(type));
-  const contacts = underPrefix({ customer: 'Customer', vendor: 'Vendor' });
-  const money = underPrefix({
-    purchase: 'Purchase',
-    deposit: 'Deposit',
-    salesreceipt: 'SalesReceipt',
-    refundreceipt: 'RefundReceipt',
-  });
   return {
-    contact: withFiles(contactsOf(settings), attachmentsOf(settings, contacts)),
+    contact: withFiles(contactsOf(settings), attachmentsOf(settings, CONTACTS)),
     item: withFiles(itemsOf(settings), on('Item')),
     invoice: withFiles(invoicesOf(settings), on('Invoice')),
     credit_note: withFiles(creditNotesOf(settings), on('CreditMemo')),
@@ -128,8 +137,9 @@ const recordsOf = (settings: Settings): Adapter['objects'] => {
     vendor_refund: withFiles(vendorRefundsOf(settings), on('Deposit')),
     bank_transaction: withFiles(
       bankTransactionsOf(settings),
-      attachmentsOf(settings, money),
+      attachmentsOf(settings, MONEY),
     ),
+    transfer: withFiles(transfersOf(settings), attachmentsOf(settings, MOVES)),
     journal_entry: withFiles(journalEntriesOf(settings), on('JournalEntry')),
   };
 };

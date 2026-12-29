@@ -1,0 +1,69 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/changedatacapture",
+  "operation": "list_deleted",
+  "input": {
+    "since": "2026-12-01T00:00:00.000Z"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "CDCResponse": [
+        {
+          "QueryResponse": [
+            {
+              "Transfer": [
+                {
+                  "domain": "QBO",
+                  "status": "Deleted",
+                  "MetaData": {
+                    "LastUpdatedTime": "2026-12-03T08:00:00-08:00"
+                  },
+                  "Id": "602"
+                },
+                {
+                  "FromAccountRef": {
+                    "value": "35",
+                    "name": "Checking"
+                  },
+                  "ToAccountRef": {
+                    "value": "36",
+                    "name": "Savings"
+                  },
+                  "Amount": 125.5,
+                  "domain": "QBO",
+                  "sparse": false,
+                  "Id": "600",
+                  "SyncToken": "0",
+                  "MetaData": {
+                    "CreateTime": "2026-11-13T10:25:02-08:00",
+                    "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+                  },
+                  "TxnDate": "2026-12-01",
+                  "CurrencyRef": {
+                    "value": "USD",
+                    "name": "United States Dollar"
+                  },
+                  "ExchangeRate": 1.5,
+                  "PrivateNote": "Set aside"
+                }
+              ],
+              "CreditCardPaymentTxn": [
+                {
+                  "domain": "QBO",
+                  "status": "Deleted",
+                  "MetaData": {
+                    "LastUpdatedTime": "2026-12-03T08:00:00-08:00"
+                  },
+                  "Id": "612"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/transfer",
+  "operation": "update",
+  "id": "transfer:600",
+  "input": {
+    "fromAccountId": "36",
+    "toAccountId": "35",
+    "date": "2026-12-03",
+    "amount": 9000,
+    "exchangeRate": "1.6",
+    "memo": "Back"
+  },
+  "before": [
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "QueryResponse": {
+          "Transfer": [
+            {
+              "FromAccountRef": {
+                "value": "35",
+                "name": "Checking"
+              },
+              "ToAccountRef": {
+                "value": "36",
+                "name": "Savings"
+              },
+              "Amount": 125.5,
+              "domain": "QBO",
+              "sparse": false,
+              "Id": "600",
+              "SyncToken": "0",
+              "MetaData": {
+                "CreateTime": "2026-11-13T10:25:02-08:00",
+                "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+              },
+              "TxnDate": "2026-12-01",
+              "CurrencyRef": {
+                "value": "USD",
+                "name": "United States Dollar"
+              },
+              "ExchangeRate": 1.5,
+              "PrivateNote": "Set aside"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "QueryResponse": {
+          "Account": [
+            {
+              "Id": "35",
+              "SyncToken": "0",
+              "Name": "Account 35",
+              "AccountType": "Bank",
+              "Active": true,
+              "CurrencyRef": {
+                "value": "USD"
+              },
+              "MetaData": {
+                "CreateTime": "2026-11-13T10:25:02-08:00",
+                "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+              }
+            },
+            {
+              "Id": "36",
+              "SyncToken": "0",
+              "Name": "Account 36",
+              "AccountType": "Bank",
+              "Active": true,
+              "CurrencyRef": {
+                "value": "USD"
+              },
+              "MetaData": {
+                "CreateTime": "2026-11-13T10:25:02-08:00",
+                "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+              }
+            },
+            {
+              "Id": "37",
+              "SyncToken": "0",
+              "Name": "Account 37",
+              "AccountType": "Bank",
+              "Active": true,
+              "CurrencyRef": {
+                "value": "CAD"
+              },
+              "MetaData": {
+                "CreateTime": "2026-11-13T10:25:02-08:00",
+                "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+              }
+            },
+            {
+              "Id": "41",
+              "SyncToken": "0",
+              "Name": "Account 41",
+              "AccountType": "Bank",
+              "Active": true,
+              "CurrencyRef": {
+                "value": "USD"
+              },
+              "MetaData": {
+                "CreateTime": "2026-11-13T10:25:02-08:00",
+                "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "request": {
+    "Id": "600",
+    "SyncToken": "0",
+    "sparse": true,
+    "FromAccountRef": {
+      "value": "36"
+    },
+    "ToAccountRef": {
+      "value": "35"
+    },
+    "Amount": 90,
+    "TxnDate": "2026-12-03",
+    "ExchangeRate": 1.6,
+    "PrivateNote": "Back"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "Transfer": {
+        "FromAccountRef": {
+          "value": "36"
+        },
+        "ToAccountRef": {
+          "value": "35"
+        },
+        "Amount": 90,
+        "domain": "QBO",
+        "sparse": false,
+        "Id": "600",
+        "SyncToken": "1",
+        "MetaData": {
+          "CreateTime": "2026-11-13T10:25:02-08:00",
+          "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+        },
+        "TxnDate": "2026-12-03",
+        "CurrencyRef": {
+          "value": "USD",
+          "name": "United States Dollar"
+        },
+        "ExchangeRate": 1.6,
+        "PrivateNote": "Back"
+      }
+    }
+  }
+}

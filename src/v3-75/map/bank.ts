@@ -8,7 +8,7 @@
 // - A purchase with `Credit` gives money back to a card, so it is received. A purchase can be from no one,
 //   a customer, a vendor or an employee; the last is no contact.
 // - A deposit whose lines all bring in payments that waited moves money between two accounts of the
-//   company, so it is left out like a transfer. Its cash back is not a line and lowers the total, so
+//   company, so it is left out. Its cash back is not a line and lowers the total, so
 //   it is read as a line that takes something off.
 // - A deposit names who paid and the check on each line, so it has a contact or a reference when its
 //   lines name one.

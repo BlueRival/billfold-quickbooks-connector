@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.4 - 2026-12-29
+
+- `books.transfers` reads, creates, changes and deletes transfers between two accounts, and reads, changes and deletes payments of credit cards.
+- Ledger lines of transfers and of credit card payments have the source `transfer`. They were `bank_transaction` and `other`.
+- Needs `@billfold/server` 0.1.5 or later.
+
 ## 0.1.3 - 2026-12-29
 
 - Files attached to records can be listed, downloaded, added and removed.

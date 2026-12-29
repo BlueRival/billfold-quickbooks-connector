@@ -471,6 +471,34 @@ export const BANK_TRANSACTION = {
   ],
 } as const;
 
+// Money moved between two accounts (./transfer). A new one is a Transfer, which has no reference; a credit card
+// payment has one. An update has to name both accounts and Amount (fault 2020), and keeps the currency.
+export const TRANSFER = {
+  ...TRANSACTION_READS,
+  ...KEYED,
+  optimisticConcurrency: true,
+  createModes: ['posted'],
+  fields: {
+    ...readOnly(
+      [
+        ...RECORD,
+        'received',
+        'received.amount',
+        'received.currency',
+        'reference',
+      ],
+      [],
+    ),
+    fromAccountId: WRITE_REQUIRED,
+    toAccountId: WRITE_REQUIRED,
+    date: WRITE_REQUIRED,
+    amount: WRITE_REQUIRED,
+    currency: CREATE_REQUIRED,
+    exchangeRate: WRITE,
+    memo: { ...WRITE, maxLength: 4000 },
+  },
+} as const;
+
 // Every journal entry is posted. One that is changed keeps its currency. The delete does not check the
 // SyncToken (sandbox, 2026-12-20), so the connector compares it with the record that it read. A tax
 // rate on a line is dropped in the US with no error, so it is not written.

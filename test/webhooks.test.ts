@@ -88,6 +88,7 @@ describe('webhooks', () => {
       'payment',
       'purchase',
       'purchaseorder',
+      'transfer',
       'vendor',
       'vendorcredit',
     ].map(name => event(`qbo.${name}.created.v1`));
