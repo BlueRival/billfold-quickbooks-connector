@@ -409,11 +409,22 @@ From the pages of Transfer and CreditCardPayment, and calls by hand to the sandb
   amount of the other side is the amount at `ExchangeRate`, rounded half up to the smallest unit.
 - A transfer that leaves the home currency can only be created with the amount that comes in, which `received` holds. That is not
   written, so such a transfer is read, and only its date and its memo are changed.
-- Without `ExchangeRate`, a transfer in a foreign currency is saved at the rate 1 with no error, so the connector asks for the rate.
-  One in the currency of the account that the money goes to is taken as well, with another amount leaving, so it is refused.
-- A new transfer reads the preferences first. The accounts are read only in a company with several currencies.
+- A transfer in the currency of the account that the money goes to is taken as well, with another amount leaving, so it is refused. The
+  accounts are read before a new transfer for this.
 - The general ledger names them "Transfer" and "Credit Card Payment" in all three countries.
 - Intuit lists webhooks for Transfer, and none for a credit card payment.
+
+## Exchange rates of new records, decided 2026-12-28 (issue 69)
+
+From the page of ExchangeRate, and calls by hand to the sandbox companies in the US, Canada and the UK:
+
+- An invoice, a journal entry, a purchase and a transfer in a foreign currency with no `ExchangeRate` are saved at the rate 1, with no
+  error, also when QuickBooks has a rate for that day.
+- `exchangerate?sourcecurrencycode=USD&asofdate=2026-12-03` answers the rate of that day, 1 for the home currency, also in a company with
+  one currency. For a day in the future it answers an empty record.
+- So a new transaction without a rate gets the rate that QuickBooks has for its day, and is refused, naming `exchangeRate`, when it has
+  none. That is one read more for each such create, also in the home currency, because nothing else says which currency that is.
+- The place is `createOne`, through which every new record goes. A change keeps the rate that the record has.
 
 ## Files, decided 2026-12-28 (issue 65)
 

@@ -25,7 +25,9 @@ import { classify } from '../src/v3-75/classify';
 
 export interface MockHttp {
   readonly http: HttpClient;
+  /** What was sent, apart from the reads of an exchange rate. */
   readonly sent: readonly HttpRequest[];
+  readonly rates: readonly HttpRequest[];
 }
 
 /** A reply with a status and a body: a value is sent as JSON, a text as it is. */
@@ -50,18 +52,31 @@ function failure(meaning: Classification): BillfoldError {
   });
 }
 
-/** A mock that reads a response with the adapter's classifier unless the request brings one. */
+// The answer for the home currency.
+const HOME_RATE = reply({ ExchangeRate: { Rate: 1 } });
+
+/**
+ * A mock that reads a response with the adapter's classifier unless the request brings one. A new
+ * transaction without a rate asks for one, which `rate` answers, beside the replies.
+ */
 export function mockHttp(
   replies: readonly HttpResponse[],
   fallback: Classifier = classify,
+  rate: HttpResponse = HOME_RATE,
 ): MockHttp {
   const sent: HttpRequest[] = [];
+  const rates: HttpRequest[] = [];
   const next = (request: HttpRequest): HttpResponse => {
+    if (request.url.endsWith('/exchangerate')) {
+      rates.push(request);
+      return rate;
+    }
     sent.push(request);
     return replies[sent.length - 1] ?? reply({}, 599);
   };
   return {
     sent,
+    rates,
     http: {
       json: async (request, schema, own = fallback) => {
         const response = next(request);

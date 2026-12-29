@@ -96,9 +96,11 @@ documents, not yet with a webhook that Intuit sent.
 - Bank transactions are purchases, deposits, sales receipts and refund receipts. Money that is spent is created as a purchase, and
   money that is received as a deposit, or as a credit on a credit card. Deposits that only bring in payments that waited
   are left out. The lines of a sales receipt or a refund receipt cannot be changed.
+- A new record in a foreign currency without an exchange rate gets the rate that QuickBooks has for its day. When QuickBooks has none, as
+  for a day in the future, the create is refused and asks for a rate.
 - Transfers are the transfers and the credit card payments of QuickBooks. A new one is a transfer. Its accounts can be any on the
   balance sheet but receivables and payables. A transfer from an account in a foreign currency to one in the home currency can
-  be created; one in the other direction is read only, apart from its date and its memo. A new transfer in a foreign currency needs an exchange rate. The
+  be created; one in the other direction is read only, apart from its date and its memo. The
   reference is that of a credit card payment, and is not written.
 - An estimate and a purchase order are open once they are created. Their status can be changed to any other, and neither
   can be voided. QuickBooks keeps no expected date of a purchase order.

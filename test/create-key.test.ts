@@ -272,11 +272,7 @@ const CREATES: readonly (readonly [string, Create, readonly HttpResponse[]])[] =
           }),
           options,
         ),
-      [
-        reply({
-          Preferences: { CurrencyPrefs: { HomeCurrency: { value: 'USD' } } },
-        }),
-      ],
+      [reply({ QueryResponse: { Account: [] } })],
     ],
     [
       'journal_entry',

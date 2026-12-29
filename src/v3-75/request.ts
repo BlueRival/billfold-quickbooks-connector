@@ -14,6 +14,9 @@ import type {
 import type { NewAttachment } from '@billfold/server';
 import type { Settings } from '../options';
 
+/** The fields of a record to write. */
+export type Body = { readonly [key: string]: JsonValue };
+
 const BASE = {
   sandbox: 'https://sandbox-quickbooks.api.intuit.com',
   production: 'https://quickbooks.api.intuit.com',

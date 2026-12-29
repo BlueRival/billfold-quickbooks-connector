@@ -57,13 +57,6 @@ const ACCOUNTS = query(
   account('38', 'CAD'),
 );
 const DOWN = reply({}, 503);
-const company = (MultiCurrencyEnabled: boolean) =>
-  reply({
-    Preferences: {
-      CurrencyPrefs: { MultiCurrencyEnabled, HomeCurrency: { value: 'CAD' } },
-    },
-  });
-
 /** What came of a call, and what was sent for it. */
 const run = async <T>(
   call: (ctx: ReturnType<typeof callContext>) => Promise<T> | undefined,
@@ -228,14 +221,13 @@ describe('a transfer that QuickBooks has', () => {
 });
 
 describe('a new transfer', () => {
-  it('needs no accounts read in a company with one currency', async () => {
-    const { result, asked, bodies } = await create(
+  it('sends only what a transfer has', async () => {
+    const { result, bodies } = await create(
       { memo: 'Set aside' },
-      company(false),
+      ACCOUNTS,
       reply({ Transfer: moved() }),
     );
     expect(result).toMatchObject({ value: { id: 'transfer:600' } });
-    expect(asked).toEqual(['preferences', 'transfer']);
     expect(bodies).toEqual([
       {
         FromAccountRef: { value: '35' },
@@ -248,18 +240,8 @@ describe('a new transfer', () => {
     ]);
   });
 
-  it('is refused in a foreign currency without a rate', async () => {
-    const { result, bodies } = await create({}, company(true));
-    expect(result).toMatchObject(refused('validation_failed', 'exchangeRate'));
-    expect(bodies).toEqual([]);
-  });
-
   it('is refused in the currency of the account that the money goes to', async () => {
-    const { result, bodies } = await create(
-      { fromAccountId: '37', exchangeRate: '1.4' },
-      company(true),
-      ACCOUNTS,
-    );
+    const { result, bodies } = await create({ fromAccountId: '37' }, ACCOUNTS);
     expect(result).toMatchObject(refused('validation_failed', 'currency'));
     expect(bodies).toEqual([]);
   });
@@ -371,8 +353,8 @@ it.each([
         DOWN,
       ),
   ],
-  ['the preferences', async () => await create({}, DOWN)],
-  ['a create', async () => await create({}, company(false), DOWN)],
+  ['the accounts of a new one', async () => await create({}, DOWN)],
+  ['a create', async () => await create({}, ACCOUNTS, DOWN)],
   ['a change', async () => await change('transfer:600', { memo: 'x' }, DOWN)],
 ])('passes on the failure of %s', async (_what, call) => {
   expect((await call()).result).toMatchObject({
