@@ -233,21 +233,24 @@ interface AskedById<T> {
   readonly entity: string;
   readonly ids: readonly string[];
   readonly schema: z.ZodType<readonly T[]>;
+  /** Whether to find inactive list records too, which a query leaves out. */
+  readonly inactive?: boolean;
 }
 
 /** The records of every query, a hundred ids at a time, or the first failure. */
 export async function byIds<T>(
   ctx: CallContext,
   settings: Settings,
-  { entity, ids, schema }: AskedById<T>,
+  { entity, ids, schema, inactive = false }: AskedById<T>,
 ): Promise<Result<readonly T[]>> {
   const all: T[] = [];
+  const also = inactive ? ' and Active in (true, false)' : '';
   for (let start = 0; start < ids.length; start += AT_ONCE) {
     const list = ids
       .slice(start, start + AT_ONCE)
       .map(id => `'${id}'`)
       .join(', ');
-    const statement = `select * from ${entity} where Id in (${list}) maxresults 1000`;
+    const statement = `select * from ${entity} where Id in (${list})${also} maxresults 1000`;
     const found = await ctx.http.json(
       queryOf(settings, ctx, statement),
       schema,

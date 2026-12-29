@@ -362,7 +362,7 @@ UK and Canada:
 
 - Four entities are one type. `Purchase` is spent, or received when `Credit` is true. `Deposit` is received. `SalesReceipt` is
   received and `RefundReceipt` is spent. An id names its entity, for example `deposit:12`.
-- Left out: a purchase or deposit that is a refund (issue 49), a `Transfer`, and a deposit whose lines all bring in payments that
+- Left out: a purchase or deposit that is a refund (issue 49), a `Transfer` (a type of its own, issue 67), and a deposit whose lines all bring in payments that
   waited (`LinkedTxn`, no `DetailType`). In a deposit with other lines too, such a line has no account.
 - The list of deleted records names every deleted purchase and deposit, refunds too, because one that is gone does not say what
   it was.
@@ -386,7 +386,34 @@ UK and Canada:
   employee, or a payment that waited. The lines of a receipt are not changed.
 - `requestid` works for both. The change feed lists the deleted records of all four.
 - The general ledger names them "Sales Receipt", "Refund", "Deposit", and for a purchase Check, Cheque, Expense and the like, so
-  the source of a ledger line has the id with its entity. A transfer is `transfer:12`, which no bank transaction has.
+  the source of a ledger line has the id with its entity.
+
+## Transfers, decided 2026-12-28 (issue 67)
+
+From the pages of Transfer and CreditCardPayment, and calls by hand to the sandbox companies in the US, Canada and the UK:
+
+- Two entities are one type: `Transfer`, and `CreditCardPayment` ("essentially a more limited Transfer form"). An id names its
+  entity, for example `creditcardpayment:12`. A new one is always a `Transfer`.
+- The path of the second is `creditcardpayment`, and its name in an answer, a query, the change feed and a file is
+  `CreditCardPaymentTxn`.
+- `transfer/<id>` answers an invoice, a purchase and a credit card payment as if each were a transfer, and a change sent there turns
+  a credit card payment into one. A query finds only what is a transfer, so one record is read by a query before it is changed
+  or deleted.
+- The accounts can be any two of the balance sheet but receivables and payables (fault 6000). The same account twice is fault 9023.
+- A sparse update keeps what it does not name, but has to name both accounts and `Amount` (fault 2020). An old `SyncToken` is fault
+  5010. Neither entity can be voided. `requestid` works.
+- `Transfer` drops a `DocNumber` with no error, so a new transfer has no reference. `CheckNum` of a credit card payment is read as one.
+- A credit card payment has its note in `Memo`, and gives the same text as `PrivateNote`. `Memo` is written.
+- Between accounts with different currencies, `Amount` and `CurrencyRef` are always in the foreign one (fault 6000 for the home
+  currency), also when the money leaves the account in the home currency. The accounts are read to know which side that is. The
+  amount of the other side is the amount at `ExchangeRate`, rounded half up to the smallest unit.
+- A transfer that leaves the home currency can only be created with the amount that comes in, which `received` holds. That is not
+  written, so such a transfer is read, and only its date and its memo are changed.
+- Without `ExchangeRate`, a transfer in a foreign currency is saved at the rate 1 with no error, so the connector asks for the rate.
+  One in the currency of the account that the money goes to is taken as well, with another amount leaving, so it is refused.
+- A new transfer reads the preferences first. The accounts are read only in a company with several currencies.
+- The general ledger names them "Transfer" and "Credit Card Payment" in all three countries.
+- Intuit lists webhooks for Transfer, and none for a credit card payment.
 
 ## Files, decided 2026-12-28 (issue 65)
 

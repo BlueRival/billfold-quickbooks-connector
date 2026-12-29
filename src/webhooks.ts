@@ -35,6 +35,8 @@ const TYPES = new Map<string, readonly ObjectType[]>([
   ['deposit', ['vendor_refund', 'bank_transaction']],
   ['salesreceipt', ['bank_transaction']],
   ['refundreceipt', ['bank_transaction']],
+  // Intuit lists none for a credit card payment, which is a transfer too.
+  ['transfer', ['transfer']],
 ]);
 
 const Events = z.array(

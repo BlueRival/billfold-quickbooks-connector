@@ -16,6 +16,7 @@ import {
   RefundCreate,
   VendorRefundCreate,
   TrackingOptionCreate,
+  TransferCreate,
   VendorCreditCreate,
 } from '@billfold/server';
 import type { CallContext, HttpResponse } from '@billfold/server/connector';
@@ -258,6 +259,24 @@ const CREATES: readonly (readonly [string, Create, readonly HttpResponse[]])[] =
           options,
         ),
       [PAID_FROM, record('Account')],
+    ],
+    [
+      'transfer',
+      async ctx =>
+        await objects.transfer?.create?.(
+          ctx,
+          TransferCreate.parse({
+            ...PAID,
+            fromAccountId: '35',
+            toAccountId: '36',
+          }),
+          options,
+        ),
+      [
+        reply({
+          Preferences: { CurrencyPrefs: { HomeCurrency: { value: 'USD' } } },
+        }),
+      ],
     ],
     [
       'journal_entry',

@@ -71,8 +71,9 @@ export const FILES = {
   ],
 } as const;
 
-/** A record as QuickBooks names it, for example `Invoice` and `95`. */
+/** A record as QuickBooks names it, for example `Invoice` and `95`, and the path of its entity. */
 interface Place {
+  readonly entity: string;
   readonly type: string;
   readonly value: string;
 }
@@ -84,9 +85,11 @@ type PlaceOf = (recordId: string) => Place | undefined;
 export const under =
   (type: string): PlaceOf =>
   recordId =>
-    isSafe(recordId) ? { type, value: recordId } : undefined;
+    isSafe(recordId)
+      ? { entity: type.toLowerCase(), type, value: recordId }
+      : undefined;
 
-/** The records whose id says which entity they are, for example `vendor:58`. */
+/** The records whose id starts with the path of their entity, for example `vendor:58`. */
 export const underPrefix =
   (types: Readonly<Record<string, string>>): PlaceOf =>
   recordId => {
@@ -94,7 +97,7 @@ export const underPrefix =
     const type = types[parts?.prefix ?? ''];
     return parts === undefined || type === undefined || !isSafe(parts.id)
       ? undefined
-      : { type, value: parts.id };
+      : { entity: parts.prefix, type, value: parts.id };
   };
 
 const Cursor = z.strictObject({ v: z.literal(1), position: z.int().min(1) });
@@ -128,9 +131,9 @@ const isOn =
 async function without(
   ctx: CallContext,
   settings: Settings,
-  { type, value }: Place,
+  { entity, value }: Place,
 ): Promise<Result<Page<Attachment>>> {
-  const path = `${type.toLowerCase()}/${value}`;
+  const path = `${entity}/${value}`;
   const schema = z.looseObject({});
   const operation = 'attachable.list';
   const found = await readOne(ctx, { settings, path, operation, schema });
@@ -210,7 +213,7 @@ async function add(
   const request = uploadOf(settings, ctx, {
     file,
     timeoutMs: FILE_TIMEOUT_MS,
-    on: { ...place },
+    on: { type: place.type, value: place.value },
   });
   const made = await ctx.http.json(request, UploadResponse, classifyUpload);
   if (!made.ok) {

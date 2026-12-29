@@ -1,0 +1,149 @@
+{
+  "source": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/creditcardpayment",
+  "operation": "list",
+  "input": {
+    "pageSize": 2,
+    "cursor": "eyJjb25uZWN0b3JJZCI6InF1aWNrYm9va3MiLCJhZGFwdGVySWQiOiJ2My03NSIsImN1cnNvciI6ImV5SjJJam94TENKd1lYSjBJam94TENKd2IzTnBkR2x2YmlJNk1YMCJ9"
+  },
+  "cursorFromRequest": true,
+  "before": [
+    {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "QueryResponse": {
+          "CreditCardPaymentTxn": [
+            {
+              "CreditCardAccountRef": {
+                "value": "41",
+                "name": "Visa"
+              },
+              "BankAccountRef": {
+                "value": "35",
+                "name": "Checking"
+              },
+              "Amount": 80,
+              "PrintStatus": "NotSet",
+              "Memo": "November",
+              "PrivateNote": "November",
+              "CheckNum": "104",
+              "domain": "QBO",
+              "sparse": false,
+              "Id": "610",
+              "SyncToken": "0",
+              "MetaData": {
+                "CreateTime": "2026-11-13T10:25:02-08:00",
+                "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+              },
+              "TxnDate": "2026-12-02",
+              "CurrencyRef": {
+                "value": "USD",
+                "name": "United States Dollar"
+              },
+              "ExchangeRate": 1.5
+            },
+            {
+              "CreditCardAccountRef": {
+                "value": "41",
+                "name": "Visa"
+              },
+              "BankAccountRef": {
+                "value": "35",
+                "name": "Checking"
+              },
+              "Amount": 80,
+              "PrintStatus": "NotSet",
+              "Memo": "November",
+              "PrivateNote": "November",
+              "CheckNum": "105",
+              "domain": "QBO",
+              "sparse": false,
+              "Id": "611",
+              "SyncToken": "0",
+              "MetaData": {
+                "CreateTime": "2026-11-13T10:25:02-08:00",
+                "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+              },
+              "TxnDate": "2026-12-02",
+              "CurrencyRef": {
+                "value": "USD",
+                "name": "United States Dollar"
+              },
+              "ExchangeRate": 1.5
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "QueryResponse": {
+        "Account": [
+          {
+            "Id": "35",
+            "SyncToken": "0",
+            "Name": "Account 35",
+            "AccountType": "Bank",
+            "Active": true,
+            "CurrencyRef": {
+              "value": "USD"
+            },
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          },
+          {
+            "Id": "36",
+            "SyncToken": "0",
+            "Name": "Account 36",
+            "AccountType": "Bank",
+            "Active": true,
+            "CurrencyRef": {
+              "value": "USD"
+            },
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          },
+          {
+            "Id": "37",
+            "SyncToken": "0",
+            "Name": "Account 37",
+            "AccountType": "Bank",
+            "Active": true,
+            "CurrencyRef": {
+              "value": "CAD"
+            },
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          },
+          {
+            "Id": "41",
+            "SyncToken": "0",
+            "Name": "Account 41",
+            "AccountType": "Bank",
+            "Active": true,
+            "CurrencyRef": {
+              "value": "USD"
+            },
+            "MetaData": {
+              "CreateTime": "2026-11-13T10:25:02-08:00",
+              "LastUpdatedTime": "2026-11-14T09:00:00-08:00"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -79,22 +79,27 @@ Billfold keeps each company under Intuit's limits of 500 requests per minute and
 
 `readWebhook` of `@billfold/server` reads the webhooks of QuickBooks Online. Turn them on for the app in the Intuit
 developer portal, and pass the verifier token shown there as `secret`. Intuit sends them for every type of record this
-connector reads, apart from tax rates, tracking categories and ledger lines. This was tested with the bodies that Intuit
+connector reads, apart from tax rates, tracking categories, ledger lines and the payments of credit cards, which are transfers. This was tested with the bodies that Intuit
 documents, not yet with a webhook that Intuit sent.
 
 ## Known gaps
 
 - Accounts and contacts are read, created, changed and archived. An account's type is set on create only, and so are a
   contact's role, currency and addresses. A contact's tax number is not read or written.
-- Invoices, bills, credit notes, vendor credits, estimates, purchase orders, bank transactions and journal entries are read, created, changed and deleted. Payments, bill
+- Invoices, bills, credit notes, vendor credits, estimates, purchase orders, bank transactions, transfers and journal entries are read,
+  created, changed and deleted. Payments, bill
   payments and refunds are read, created and deleted. Each is posted as it is created.
 - A change of a document or a journal entry keeps its currency, and a document keeps its contact. New lines replace all
   lines. They are refused for a document that has a class, a discount or a line with only a description, and for a
   journal entry with tax, because this connector does not write those and they would be lost. A document that was voided
   is not changed, and the number of a document can be replaced, not removed.
 - Bank transactions are purchases, deposits, sales receipts and refund receipts. Money that is spent is created as a purchase, and
-  money that is received as a deposit, or as a credit on a credit card. Transfers between two accounts, and deposits that only
-  bring in payments that waited, are left out. The lines of a sales receipt or a refund receipt cannot be changed.
+  money that is received as a deposit, or as a credit on a credit card. Deposits that only bring in payments that waited
+  are left out. The lines of a sales receipt or a refund receipt cannot be changed.
+- Transfers are the transfers and the credit card payments of QuickBooks. A new one is a transfer. Its accounts can be any on the
+  balance sheet but receivables and payables. A transfer from an account in a foreign currency to one in the home currency can
+  be created; one in the other direction is read only, apart from its date and its memo. A new transfer in a foreign currency needs an exchange rate. The
+  reference is that of a credit card payment, and is not written.
 - An estimate and a purchase order are open once they are created. Their status can be changed to any other, and neither
   can be voided. QuickBooks keeps no expected date of a purchase order.
 - A new document can have tax on top of its amounts, with a tax rate on its lines. In a US company, invoices, estimates
