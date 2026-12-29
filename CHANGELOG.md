@@ -1,5 +1,9 @@
 # Change log
 
+## 0.1.5 - 2026-12-29
+
+- Fixed: a new record in a foreign currency without `exchangeRate` was saved at the rate 1. It gets the rate that QuickBooks has for its day, and is refused when there is none.
+
 ## 0.1.4 - 2026-12-29
 
 - `books.transfers` reads, creates, changes and deletes transfers between two accounts, and reads, changes and deletes payments of credit cards.
