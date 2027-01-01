@@ -1,5 +1,10 @@
 # Change log
 
+## 0.1.6 - 2027-01-01
+
+- SECURITY.md says that version 0 is strictly for non-production use, and that all our software is used at your own risk and has no warranty.
+- SECURITY.md no longer promises a time for an answer or a fix for version 0.
+
 ## 0.1.5 - 2026-12-29
 
 - Fixed: a new record in a foreign currency without `exchangeRate` was saved at the rate 1. It gets the rate that QuickBooks has for its day, and is refused when there is none.
